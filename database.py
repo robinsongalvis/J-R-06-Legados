@@ -78,6 +78,15 @@ class PerfilDifunto(Base):
     juego_favorito = Column(String, default="")
     
     pin_familia = Column(String, default="0000")
+    # El PIN dejó de guardarse en claro. Aquí va su huella PBKDF2 (ver main.py):
+    # con la base de datos en la mano ya no se puede leer el PIN de una familia.
+    # pin_familia se conserva solo para migrar los que venían de antes, y se
+    # vacía en cuanto se convierte.
+    pin_hash = Column(String, default="")
+    # Si el PIN sigue siendo uno trivial ('0000' y parecidos). Se anota al
+    # escribirlo, porque una vez hasheado ya no hay forma de averiguarlo sin
+    # probar, y probar en cada listado del panel costaría segundos.
+    pin_debil = Column(Integer, default=1)
     
     visitas = Column(Integer, default=0)
     ultima_visita = Column(DateTime, default=datetime.datetime.utcnow)
@@ -310,6 +319,19 @@ for _columna in _COLUMNAS_GESTION:
 
 # El árbol pasa de lista a jerarquía. Las columnas se agregan con el patrón
 # tolerante de siempre: si ya existen, la excepción se traga y sigue.
+# El PIN pasa de texto plano a huella. Mismo patrón tolerante: si la columna ya
+# existe, la excepción se traga y seguimos.
+_COLUMNAS_PIN = [
+    "pin_hash VARCHAR DEFAULT ''",
+    "pin_debil INTEGER DEFAULT 1",
+]
+for _columna in _COLUMNAS_PIN:
+    try:
+        with engine.begin() as conn:
+            conn.execute(text(f"ALTER TABLE perfiles ADD COLUMN {_columna}"))
+    except Exception:
+        pass
+
 _COLUMNAS_ARBOL = [
     "padre_id INTEGER",    # de quién desciende. NULL = cuelga del homenajeado
     "pareja_id INTEGER",   # con quién forma pareja, para dibujarlos juntos

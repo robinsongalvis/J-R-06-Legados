@@ -133,6 +133,8 @@
         .badge-pago.pagado { color: #4ade80; background: rgba(34,197,94,0.13); border-color: rgba(34,197,94,0.38); }
         .badge-pago.pendiente { color: #fb923c; background: rgba(251,146,60,0.13); border-color: rgba(251,146,60,0.38); }
         .badge-pago.cortesia { color: var(--gold-bright); background: rgba(212,175,55,0.13); border-color: rgba(212,175,55,0.38); }
+        /* PIN trivial ('0000' y parecidos): la familia todavía no lo cambió. */
+        .badge-pago.pin-debil { color: #f87171; background: rgba(248,113,113,0.12); border-color: rgba(248,113,113,0.4); margin-left: 6px; }
 
         .dato-contacto { display: block; font-size: 11px; color: #94a3b8; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
         .dato-contacto i { width: 12px; color: #64748b; margin-right: 4px; }
@@ -241,9 +243,9 @@
             <p class="text-slate-500 mb-6 text-sm text-center">Genera un nuevo acceso para la familia de <strong id="reset-target-name" class="text-slate-700"></strong>.</p>
             
             <div class="mb-6 relative bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                <label class="input-label text-slate-600 mb-3"><i class="fas fa-lock mr-1"></i> Nuevo PIN (4 dígitos)</label>
+                <label class="input-label text-slate-600 mb-3"><i class="fas fa-lock mr-1"></i> Nuevo PIN (4 a 20 caracteres)</label>
                 <div class="flex gap-2">
-                    <input type="text" id="inputNewPin" placeholder="Ej: 8421" class="input-pro text-center text-2xl font-bold tracking-widest flex-1 bg-white shadow-sm" maxlength="4" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                    <input type="text" id="inputNewPin" placeholder="Ej: 8421 o una palabra" class="input-pro text-center text-2xl font-bold tracking-widest flex-1 bg-white shadow-sm" maxlength="20" oninput="this.value = this.value.replace(/\s/g, '')">
                     <button type="button" onclick="generarPinRandom()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 px-5 rounded-xl transition-colors font-bold text-lg shadow-sm border border-indigo-100" title="Generar Automático"><i class="fas fa-dice"></i></button>
                 </div>
                 <p class="text-[10px] text-slate-400 mt-2 text-center"><i class="fas fa-info-circle"></i> Escríbelo manualmente o usa los dados para autogenerarlo.</p>
@@ -513,7 +515,7 @@
                             <div><label class="input-label">ID URL (Sin espacios)*</label><input type="text" id="n_id" required placeholder="ej: abuelo_carlos" class="input-pro font-mono text-blue-600" oninput="this.value = this.value.toLowerCase().replace(/[^a-z0-9_]/g, '')"></div>
                             <div class="bg-blue-50/50 p-3 rounded-xl border border-blue-100/50">
                                 <label class="input-label text-blue-700"><i class="fas fa-key mr-1"></i> PIN Familiar*</label>
-                                <input type="text" id="n_pin" required placeholder="Ej: 1234" class="input-pro text-center tracking-widest font-bold text-lg bg-white" maxlength="4" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                                <input type="text" id="n_pin" required placeholder="Ej: 1234 o una palabra" class="input-pro text-center tracking-widest font-bold text-lg bg-white" maxlength="20" oninput="this.value = this.value.replace(/\s/g, '')">
                             </div>
                             <div><label class="input-label">Nombre del Difunto*</label><input type="text" id="n_nombre" required placeholder="Ej: Carlos Roberto Galvis" class="input-pro"></div>
                             <div><label class="input-label">Fechas (Nac. - Fall.)*</label><input type="text" id="n_fechas" required placeholder="Ej: 1940 - 2021" class="input-pro"></div>
@@ -760,6 +762,12 @@
         const ETIQUETAS_PAGO = { pendiente: 'Por cobrar', pagado: 'Pagado', cortesia: 'Cortesía' };
         const ICONOS_PAGO = { pendiente: 'fa-clock', pagado: 'fa-circle-check', cortesia: 'fa-gift' };
 
+        // Avisa cuando el memorial sigue con un PIN trivial. El servidor manda
+        // solo la marca, nunca el PIN: por eso aquí no hay nada que ocultar.
+        function badgePin(perfil) {
+            if (!perfil.pin_debil) return '';
+            return `<span class="badge-pago pin-debil" title="PIN trivial (0000, 1234…): conviene cambiarlo"><i class="fas fa-triangle-exclamation"></i> PIN débil</span>`;
+        }
         function badgePago(estado) {
             const e = ETIQUETAS_PAGO[estado] ? estado : 'pendiente';
             return `<span class="badge-pago ${e}"><i class="fas ${ICONOS_PAGO[e]}"></i> ${ETIQUETAS_PAGO[e]}</span>`;
@@ -810,7 +818,7 @@
                                     <span class="bg-slate-100 border border-slate-200 text-slate-600 px-2 md:px-3 py-1 rounded-md text-[11px] md:text-xs font-mono shadow-sm">/${perfil.identificador}</span>
                                 </td>
                                 <td class="px-4 py-4 md:px-6 md:py-5 whitespace-nowrap">
-                                    ${badgePago(perfil.estado_pago)}
+                                    ${badgePago(perfil.estado_pago)}${badgePin(perfil)}
                                     ${lineasContacto(perfil)}
                                 </td>
                                 <td class="px-4 py-4 md:px-6 md:py-5 text-center whitespace-nowrap">
@@ -1001,14 +1009,19 @@
             document.getElementById('modalResetPin').classList.remove('active');
         }
 
+        // Seis dígitos, nunca uno de los triviales: si no, el panel marcaría
+        // "PIN débil" un PIN que acaba de generar él mismo.
+        const PINES_TRIVIALES = ['0000','1111','1234','4321','0123','9999','12345','123456'];
         function generarPinRandom() {
-            const randomPin = Math.floor(1000 + Math.random() * 9000);
-            document.getElementById('inputNewPin').value = randomPin;
+            let pin;
+            do { pin = String(Math.floor(100000 + Math.random() * 900000)); }
+            while (PINES_TRIVIALES.includes(pin) || /^(\d)\1+$/.test(pin));
+            document.getElementById('inputNewPin').value = pin;
         }
 
         function guardarNuevoPin() {
             const nuevoPin = document.getElementById('inputNewPin').value;
-            if(nuevoPin.length !== 4) { mostrarToast("El PIN debe tener exactamente 4 números.", 'error'); return; }
+            if(nuevoPin.length < 4 || nuevoPin.length > 20) { mostrarToast("El PIN debe tener entre 4 y 20 caracteres.", 'error'); return; }
             
             let btn = document.getElementById('btnConfirmReset');
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando...';
@@ -1018,15 +1031,20 @@
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({nuevo_pin: nuevoPin})
             })
-            .then(res => { if(!res.ok) throw new Error(); return res.json(); })
+            .then(async res => {
+                const data = await res.json().catch(() => ({}));
+                if(!res.ok) throw new Error(data.detail || 'Error al actualizar el PIN de seguridad.');
+                return data;
+            })
             .then(data => {
-                mostrarToast(`PIN actualizado: ${nuevoPin}. Envíalo a la familia con el botón verde de WhatsApp.`, 'exito', 8000);
+                const aviso = data.pin_debil ? ' Ojo: ese PIN es muy común; conviene uno menos obvio.' : '';
+                mostrarToast(`PIN actualizado: ${nuevoPin}. Envíalo a la familia con el botón verde de WhatsApp.${aviso}`, data.pin_debil ? 'error' : 'exito', 9000);
                 cerrarModalResetPin();
                 cargarDatos();
                 btn.innerHTML = 'Guardar PIN';
             })
             .catch(err => {
-                mostrarToast("Error al actualizar el PIN de seguridad.", 'error');
+                mostrarToast(err.message || "Error al actualizar el PIN de seguridad.", 'error');
                 btn.innerHTML = 'Guardar PIN';
             });
         }

@@ -34,7 +34,7 @@ p = db.PerfilDifunto(
     foto_portada="https://images.unsplash.com/photo-1444065707204-12decac917e8?q=80&w=1200&auto=format&fit=crop,https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?q=80&w=1200&auto=format&fit=crop",
     en_memoria_de="Su esposa Carmen y sus tres hijos",
     cancion_favorita="https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-    pin_familia="1234",
+    pin_familia="1234",   # en claro a propósito: el servidor lo convierte a huella al arrancar
     visitas=1287,
     ultima_visita=datetime.datetime.utcnow(),
     velas=342,

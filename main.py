@@ -12,11 +12,14 @@ from typing import List, Optional
 import re
 import hashlib
 import hmac
+import secrets
+import threading
 import json
 import base64
 import time
 from collections import defaultdict
 import httpx
+from starlette.concurrency import run_in_threadpool
 
 # ==========================================
 # HORA DE COLOMBIA
@@ -224,6 +227,157 @@ if not ADMIN_PASSWORD_HASH:
     else:
         raise ValueError("FATAL ERROR: ADMIN_PASSWORD_HASH env var missing. Refusing to start.")
 
+# ------------------------------------------------------------------
+# PIN FAMILIAR
+# Antes se guardaba tal cual en la base de datos. Quien llegara a ella tenía
+# el PIN de todas las familias, y el que viniera por defecto ('0000') abría
+# cualquier memorial que nadie se hubiera molestado en cambiar.
+#
+# Ahora se guarda una huella PBKDF2 con sal propia por memorial. Conviene ser
+# honestos sobre el alcance: un PIN de cuatro dígitos son diez mil
+# combinaciones, y quien tenga la base de datos puede probarlas todas. Las
+# 100.000 iteraciones encarecen cada prueba, y la sal impide resolver todos
+# los memoriales de una sola pasada. Pero eso solo sirve si el servidor frena
+# los intentos: por eso validar_pin_o_admin lleva el mismo bloqueo por IP que
+# el inicio de sesión. La protección de verdad es permitir PINes más largos:
+# se aceptan hasta 20 caracteres y se marca como débil el que siga siendo
+# trivial. El número de iteraciones viaja dentro de la huella, así que puede
+# cambiarse sin volver a migrar nada.
+# ------------------------------------------------------------------
+PIN_ITERACIONES = 100_000
+PINES_DEBILES = {"0000", "1111", "1234", "4321", "0123", "9999", "12345", "123456"}
+
+
+def hashear_pin(pin: str) -> str:
+    """Devuelve la huella del PIN, con su sal y sus iteraciones dentro."""
+    sal = secrets.token_bytes(16)
+    huella = hashlib.pbkdf2_hmac("sha256", str(pin).encode(), sal, PIN_ITERACIONES)
+    return f"pbkdf2${PIN_ITERACIONES}${sal.hex()}${huella.hex()}"
+
+
+def pin_coincide(pin: str, guardado: str) -> bool:
+    """Compara un PIN contra su huella. Nunca lanza: un formato raro es un no."""
+    if not guardado or not pin:
+        return False
+    try:
+        algoritmo, iteraciones, sal_hex, huella_hex = guardado.split("$")
+        if algoritmo != "pbkdf2":
+            return False
+        calculada = hashlib.pbkdf2_hmac(
+            "sha256", str(pin).encode(), bytes.fromhex(sal_hex), int(iteraciones)
+        )
+        return hmac.compare_digest(calculada.hex(), huella_hex)
+    except Exception:
+        return False
+
+
+def pin_es_debil(pin: str) -> bool:
+    return str(pin).strip() in PINES_DEBILES
+
+
+# Aciertos recientes, para no pagar una PBKDF2 (~100-200 ms) en cada acción de la
+# familia: la interfaz manda el PIN en cada petición. La clave lleva la huella,
+# así que un cambio de PIN invalida la entrada por sí solo. Solo se guardan
+# aciertos: un PIN equivocado paga el cálculo completo, y el bloqueo por IP
+# corta la racha. Vive en memoria del proceso; se vacía al redesplegar.
+_aciertos_pin = {}
+ACIERTOS_PIN_TTL = 1800
+ACIERTOS_PIN_MAX = 1000
+
+
+def _pin_coincide_cacheado(pin: str, guardado: str) -> bool:
+    clave = (guardado, hashlib.sha256(str(pin).encode("utf-8")).hexdigest())
+    ahora = time.time()
+    vence = _aciertos_pin.get(clave)
+    if vence and vence > ahora:
+        return True
+    if not pin_coincide(pin, guardado):
+        return False
+    if len(_aciertos_pin) >= ACIERTOS_PIN_MAX:
+        _aciertos_pin.clear()
+    _aciertos_pin[clave] = ahora + ACIERTOS_PIN_TTL
+    return True
+
+
+def verificar_pin_familiar(pin: str, perfil) -> bool:
+    """Comprueba el PIN de un memorial.
+
+    Si pin_familia tiene valor, es la escritura MÁS RECIENTE y manda: pasa en
+    las filas que la migración aún no convirtió y, durante un despliegue, si la
+    instancia vieja escribió un PIN nuevo en claro mientras la nueva ya corría.
+    La migración lo convierte a huella en cuanto puede. Comparar bytes evita el
+    TypeError de compare_digest con caracteres no ASCII.
+    """
+    antiguo = str(getattr(perfil, "pin_familia", "") or "")
+    if antiguo:
+        try:
+            return hmac.compare_digest(str(pin or "").encode("utf-8"), antiguo.encode("utf-8"))
+        except Exception:
+            return False
+    guardado = (getattr(perfil, "pin_hash", "") or "").strip()
+    return bool(guardado) and _pin_coincide_cacheado(pin or "", guardado)
+
+
+def asignar_pin(perfil, pin: str):
+    """Escribe el PIN de un memorial: guarda la huella y borra el texto plano."""
+    perfil.pin_hash = hashear_pin(pin)
+    perfil.pin_debil = 1 if pin_es_debil(pin) else 0
+    perfil.pin_familia = ""
+
+
+def migrar_pines_a_huella():
+    """Convierte a huella los PINes que todavía estén en texto plano.
+
+    Corre en un hilo aparte al arrancar (ver _lanzar_migracion_pines), para que
+    uvicorn abra el puerto sin esperar a los cálculos: con muchos memoriales,
+    hacerlo al importar podía hacer que Render diera el despliegue por fallido.
+    Mientras termina, verificar_pin_familiar acepta las filas sin convertir.
+
+    Cada fila se escribe de forma condicional — solo si sigue exactamente como
+    se leyó —, así dos procesos arrancando a la vez no se pisan, y un PIN que la
+    familia cambie mientras tanto nunca se sobreescribe con la huella del viejo.
+    Es idempotente: cuando no queda nada en claro, no hace nada.
+    """
+    try:
+        import database
+        from sqlalchemy import or_
+        db = database.SessionLocal()
+        try:
+            Perfil = database.PerfilDifunto
+            pendientes = db.query(Perfil.id, Perfil.pin_familia).filter(
+                Perfil.pin_familia.isnot(None), Perfil.pin_familia != ""
+            ).all()
+            convertidos = 0
+            for pid, claro in pendientes:
+                claro = str(claro)
+                n = db.query(Perfil).filter(Perfil.id == pid, Perfil.pin_familia == claro).update(
+                    {"pin_hash": hashear_pin(claro), "pin_debil": 1 if pin_es_debil(claro) else 0, "pin_familia": ""},
+                    synchronize_session=False,
+                )
+                convertidos += n
+                if convertidos and convertidos % 20 == 0:
+                    db.commit()   # que un corte a mitad no tire el avance
+            # Filas sin PIN de ningún tipo: quedan con el '0000' que siempre fue
+            # el valor por defecto, marcadas como débiles para que el panel avise.
+            huerfanas = db.query(Perfil).filter(
+                or_(Perfil.pin_hash.is_(None), Perfil.pin_hash == ""),
+                or_(Perfil.pin_familia.is_(None), Perfil.pin_familia == ""),
+            ).all()
+            for perfil in huerfanas:
+                asignar_pin(perfil, "0000")
+            db.commit()
+            if convertidos or huerfanas:
+                ids = ", ".join(h.identificador for h in huerfanas) or "ninguno"
+                print(f"PIN: {convertidos} memorial(es) pasaron de texto plano a huella; "
+                      f"{len(huerfanas)} sin PIN quedaron con 0000 ({ids}).", flush=True)
+        finally:
+            db.close()
+    except Exception as e:
+        # Solo el tipo: el mensaje de SQLAlchemy puede traer los valores de las columnas.
+        print(f"Aviso: no se pudieron migrar los PINes ({type(e).__name__}). "
+              f"Siguen valiendo los antiguos.", flush=True)
+
+
 def _firmar_cookie(data: dict) -> str:
     """Crea una cookie firmada con HMAC-SHA256"""
     data["t"] = int(time.time())
@@ -267,9 +421,16 @@ def validar_pin_o_admin(request: Request, perfil):
     """Permite acceso si es admin autenticado O si tiene el PIN familiar correcto."""
     if _es_admin(request):
         return  # Admin autenticado, acceso permitido
+    # Mismo freno por IP que el inicio de sesión (/api/verificar_pin), con el
+    # mismo alcance: una IP bloqueada ahí también lo está aquí, y recibe el 429
+    # ANTES de que se calcule ninguna huella.
+    alcance = f"pin:{perfil.identificador}"
+    verificar_bloqueo(request, alcance)
     pin = request.headers.get("x-family-pin", "")
-    if not pin or not hmac.compare_digest(str(pin), str(perfil.pin_familia)):
+    if not verificar_pin_familiar(pin, perfil):
+        registrar_fallo(request, alcance)
         raise HTTPException(status_code=403, detail="PIN familiar requerido o incorrecto")
+    limpiar_intentos(request, alcance)
 
 
 def exigir_pin_o_admin(request: Request, perfil):
@@ -757,7 +918,7 @@ def verificar_pin(identificador: str, req: PinRequest, request: Request, db: Ses
     perfil = db.query(database.PerfilDifunto).filter(database.PerfilDifunto.identificador == identificador).first()
     if not perfil: raise HTTPException(status_code=404)
 
-    if hmac.compare_digest(str(perfil.pin_familia), str(req.pin)):
+    if verificar_pin_familiar(req.pin, perfil):
         limpiar_intentos(request, alcance)
         return {"success": True}
 
@@ -779,11 +940,17 @@ def _estado_pago_valido(valor: str) -> str:
 def crear_perfil(perfil: PerfilDatos, request: Request, db: Session = Depends(get_db), admin: bool = Depends(verificar_admin)):
     existente = db.query(database.PerfilDifunto).filter(database.PerfilDifunto.identificador == perfil.identificador).first()
     if existente: raise HTTPException(status_code=400, detail="Ese identificador ya existe.")
-    nuevo_difunto = database.PerfilDifunto(identificador=perfil.identificador, nombre=perfil.nombre, fechas=perfil.fechas, biografia=perfil.biografia, foto_perfil="https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png", foto_portada="https://images.unsplash.com/photo-1444065707204-12decac917e8?q=80&w=1200&auto=format&fit=crop", en_memoria_de=perfil.en_memoria_de, esposa=perfil.esposa, hijos=perfil.hijos, cancion_favorita=perfil.cancion_favorita, juego_favorito=perfil.juego_favorito, pin_familia=perfil.pin_familia,
+    nuevo_difunto = database.PerfilDifunto(identificador=perfil.identificador, nombre=perfil.nombre, fechas=perfil.fechas, biografia=perfil.biografia, foto_perfil="https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png", foto_portada="https://images.unsplash.com/photo-1444065707204-12decac917e8?q=80&w=1200&auto=format&fit=crop", en_memoria_de=perfil.en_memoria_de, esposa=perfil.esposa, hijos=perfil.hijos, cancion_favorita=perfil.cancion_favorita, juego_favorito=perfil.juego_favorito,
         fecha_creacion=datetime.datetime.utcnow(),
         contacto_nombre=perfil.contacto_nombre.strip(), contacto_telefono=perfil.contacto_telefono.strip(),
         contacto_email=perfil.contacto_email.strip(), estado_pago=_estado_pago_valido(perfil.estado_pago),
         notas_internas=perfil.notas_internas.strip())
+    # El PIN entra hasheado desde el primer día: nunca llega a existir en
+    # claro dentro de la base de datos.
+    pin_inicial = str(perfil.pin_familia or '').strip()
+    if len(pin_inicial) < 4 or len(pin_inicial) > 20:
+        raise HTTPException(status_code=400, detail="El PIN debe tener entre 4 y 20 caracteres.")
+    asignar_pin(nuevo_difunto, pin_inicial)
     db.add(nuevo_difunto)
     db.commit()
     return {"mensaje": f"Perfil creado."}
@@ -813,7 +980,7 @@ def editar_perfil(identificador: str, datos_nuevos: PerfilDatos, request: Reques
 async def cambiar_foto_perfil(identificador: str, request: Request, archivo: UploadFile = File(...), db: Session = Depends(get_db)):
     perfil = db.query(database.PerfilDifunto).filter(database.PerfilDifunto.identificador == identificador).first()
     if not perfil: raise HTTPException(status_code=404)
-    validar_pin_o_admin(request, perfil)
+    await run_in_threadpool(validar_pin_o_admin, request, perfil)
     try:
         contenido = await archivo.read()
         es_video = archivo.content_type.startswith('video/')
@@ -838,7 +1005,7 @@ async def cambiar_foto_perfil(identificador: str, request: Request, archivo: Upl
 async def cambiar_foto_portada(identificador: str, request: Request, archivos: List[UploadFile] = File(...), db: Session = Depends(get_db)):
     perfil = db.query(database.PerfilDifunto).filter(database.PerfilDifunto.identificador == identificador).first()
     if not perfil: raise HTTPException(status_code=404)
-    validar_pin_o_admin(request, perfil)
+    await run_in_threadpool(validar_pin_o_admin, request, perfil)
     urls_guardadas = []
     try:
         for archivo in archivos[:4]: 
@@ -865,7 +1032,7 @@ async def cambiar_foto_portada(identificador: str, request: Request, archivos: L
 async def subir_fotos(identificador: str, request: Request, archivos: List[UploadFile] = File(...), db: Session = Depends(get_db)):
     perfil = db.query(database.PerfilDifunto).filter(database.PerfilDifunto.identificador == identificador).first()
     if not perfil: raise HTTPException(status_code=404)
-    validar_pin_o_admin(request, perfil)
+    await run_in_threadpool(validar_pin_o_admin, request, perfil)
     fotos_guardadas = []
     try:
         for archivo in archivos:
@@ -889,7 +1056,7 @@ async def subir_fotos(identificador: str, request: Request, archivos: List[Uploa
 async def subir_audio_voz(identificador: str, request: Request, archivo: UploadFile = File(...), db: Session = Depends(get_db)):
     perfil = db.query(database.PerfilDifunto).filter(database.PerfilDifunto.identificador == identificador).first()
     if not perfil: raise HTTPException(status_code=404)
-    validar_pin_o_admin(request, perfil)
+    await run_in_threadpool(validar_pin_o_admin, request, perfil)
     try:
         contenido = await archivo.read()
         file_obj = io.BytesIO(contenido)
@@ -1027,9 +1194,12 @@ def comentar_foto(foto_id: int, comentario: ComentarioNuevo, request: Request, t
 def reset_pin_perfil(identificador: str, datos: PinUpdate, request: Request, db: Session = Depends(get_db), admin: bool = Depends(verificar_admin)):
     perfil = db.query(database.PerfilDifunto).filter(database.PerfilDifunto.identificador == identificador).first()
     if not perfil: raise HTTPException(status_code=404)
-    perfil.pin_familia = datos.nuevo_pin
+    nuevo = str(datos.nuevo_pin or "").strip()
+    if len(nuevo) < 4 or len(nuevo) > 20:
+        raise HTTPException(status_code=400, detail="El PIN debe tener entre 4 y 20 caracteres.")
+    asignar_pin(perfil, nuevo)
     db.commit()
-    return {"mensaje": "PIN actualizado correctamente"}
+    return {"mensaje": "PIN actualizado correctamente", "pin_debil": bool(perfil.pin_debil)}
 
 @app.delete("/api/admin/eliminar_perfil/{identificador}")
 def eliminar_perfil_completo(identificador: str, request: Request, db: Session = Depends(get_db), admin: bool = Depends(verificar_admin)):
@@ -1067,10 +1237,7 @@ def obtener_mapa_coords(identificador: str, request: Request, db: Session = Depe
     if not perfil: raise HTTPException(status_code=404)
     privacidad = getattr(perfil, 'mapa_privacidad', 'publico') or 'publico'
     if privacidad in ('privado', 'invitados'):
-        if not _es_admin(request):
-            pin = request.headers.get("x-family-pin", "")
-            if not pin or pin != perfil.pin_familia:
-                raise HTTPException(status_code=403, detail="PIN familiar requerido")
+        validar_pin_o_admin(request, perfil)   # mismo freno de intentos que el resto
     return {
         "lat": getattr(perfil, 'mapa_lat', '') or '',
         "lng": getattr(perfil, 'mapa_lng', '') or '',
@@ -1207,7 +1374,7 @@ def estadisticas_admin(request: Request, db: Session = Depends(get_db), admin: b
     return {
         "total_perfiles": len(perfiles), "total_visitas": sum([p.visitas for p in perfiles]),
         "total_pendientes": sum(1 for p in perfiles if _estado_pago_valido(p.estado_pago) == "pendiente"),
-        "perfiles": [{"identificador": p.identificador, "nombre": p.nombre, "visitas": p.visitas, "ultima_visita": fecha_colombia_str(p.ultima_visita, vacio="Nueva"),
+        "perfiles": [{"identificador": p.identificador, "nombre": p.nombre, "visitas": p.visitas, "pin_debil": (bool(getattr(p, "pin_debil", 0)) if (getattr(p, "pin_hash", "") or "") else None), "ultima_visita": fecha_colombia_str(p.ultima_visita, vacio="Nueva"),
                       "fecha_creacion": fecha_colombia_str(p.fecha_creacion),
                       "contacto_nombre": p.contacto_nombre or "", "contacto_telefono": p.contacto_telefono or "",
                       "contacto_email": p.contacto_email or "", "estado_pago": _estado_pago_valido(p.estado_pago),
@@ -1325,7 +1492,12 @@ def descargar_respaldo(request: Request, db: Session = Depends(get_db), admin: b
             "hijos": p.hijos,
             "cancion_favorita": p.cancion_favorita,
             "juego_favorito": p.juego_favorito,
-            "pin_familia": p.pin_familia,
+            # El PIN ya no viaja al panel: ni el admin necesita verlo, y antes
+            # salía en claro en la respuesta de este listado.
+            "pin_debil": bool(getattr(p, "pin_debil", 0)),
+            # La huella (no el PIN) viaja en el respaldo para que un restaurado
+            # conserve el acceso de la familia sin que nadie vea la clave.
+            "pin_hash": getattr(p, "pin_hash", "") or "",
             "foto_perfil": p.foto_perfil,
             "foto_portada": p.foto_portada,
             "audio_voz": getattr(p, "audio_voz", ""),
@@ -1589,7 +1761,7 @@ def agregar_familiar(identificador: str, datos: FamiliarRequest, request: Reques
     db.refresh(nuevo)
     return {"id": nuevo.id, "mensaje": "Familiar agregado"}
 
-def _vinculo_valido(db: Session, perfil_id: int, vinculo_id, propio_id=None) -> int | None:
+def _vinculo_valido(db: Session, perfil_id: int, vinculo_id, propio_id=None) -> Optional[int]:
     """Comprueba que un padre_id o pareja_id se pueda usar, o revienta con 400.
 
     Tres cosas que hay que impedir, y ninguna es hipotética:
@@ -1647,7 +1819,7 @@ async def subir_foto_familiar(identificador: str, request: Request, archivo: Upl
     familiares no están ahí: quien arma el árbol las tiene en el teléfono."""
     perfil = db.query(database.PerfilDifunto).filter(database.PerfilDifunto.identificador == identificador).first()
     if not perfil: raise HTTPException(status_code=404)
-    validar_pin_o_admin(request, perfil)
+    await run_in_threadpool(validar_pin_o_admin, request, perfil)
     try:
         contenido = await archivo.read()
         respuesta = cloudinary.uploader.upload(
@@ -1700,3 +1872,10 @@ def eliminar_familiar(familiar_id: int, request: Request, db: Session = Depends(
     db.delete(familiar)
     db.commit()
     return {"mensaje": "Familiar eliminado", "hijos_reubicados": len(hijos)}
+
+
+
+@app.on_event("startup")
+def _lanzar_migracion_pines():
+    """Último paso del arranque, en segundo plano: dejar de tener PINes en claro."""
+    threading.Thread(target=migrar_pines_a_huella, name="migrar-pines", daemon=True).start()
