@@ -1874,6 +1874,18 @@ def eliminar_familiar(familiar_id: int, request: Request, db: Session = Depends(
     return {"mensaje": "Familiar eliminado", "hijos_reubicados": len(hijos)}
 
 
+# ------------------------------------------------------------------
+# LATIDO PARA EL DESPERTADOR
+# Render apaga el servicio gratuito tras 15 minutos sin visitas. El trabajo
+# .github/workflows/mantener-despierto.yml llama aquí cada 5 minutos para
+# que no lo apague. No toca la base de datos ni cuenta como visita de ningún
+# memorial: solo confirma que el proceso está vivo y respondiendo.
+# ------------------------------------------------------------------
+@app.get("/salud", include_in_schema=False)
+@app.head("/salud", include_in_schema=False)
+async def salud():
+    return {"ok": True}
+
 
 @app.on_event("startup")
 def _lanzar_migracion_pines():
