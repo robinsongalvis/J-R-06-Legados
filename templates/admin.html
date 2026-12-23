@@ -9,6 +9,7 @@
 
     <title>Dashboard PRO | Memorial Digital</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>if (window.tailwind) tailwind.config = { future: { hoverOnlyWhenSupported: true } };</script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     
@@ -21,103 +22,164 @@
             --gold: #d4af37;
             --gold-bright: #e3c15a;
             --gold-deep: #8a6d10;
+
+            /* Movimiento. Este panel se usa muchas veces al día: lo que se repite
+               no se anima, y lo que se abre termina antes de estorbar. */
+            --sale: cubic-bezier(0.23, 1, 0.32, 1);
+            --panel: cubic-bezier(0.32, 0.72, 0, 1);
+            --t-toque: 140ms;
+            --t-abrir: 220ms;
         }
 
         html { background-color: var(--admin-bg); }
         body {
             font-family: 'Inter', sans-serif;
             background-color: var(--admin-bg);
-            background-image: radial-gradient(circle, rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(180deg, var(--admin-bg), var(--admin-bg2));
-            background-size: 30px 30px, 100% 100%;
+            background-image: linear-gradient(180deg, var(--admin-bg), var(--admin-bg2));
+            -webkit-font-smoothing: antialiased;
             color: #f1f5f9;
             overflow-x: hidden;
         }
 
-        .glass-card {
-            background: rgba(22, 32, 47, 0.72);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid var(--admin-border);
-            border-radius: 20px;
-            box-shadow: 0 8px 30px rgba(0,0,0,0.25);
-            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        body.h-screen { height: 100dvh; }
+        button, a, [role="button"], input, select { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+        :focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+
+        /* Una sola respuesta para todo lo que se toca. */
+        button, .btn-premium, .accion, .sidebar-item { transition: transform var(--t-toque) var(--sale), background-color var(--t-toque) var(--sale), color var(--t-toque) var(--sale), border-color var(--t-toque) var(--sale), opacity var(--t-toque) var(--sale); }
+        button:active:not(:disabled), .btn-premium:active, .accion:active { transform: scale(0.97); }
+        button:disabled { opacity: 0.55; cursor: default; }
+
+        /* Las tarjetas informan, no se abren: por eso no se levantan. */
+        .glass-card { background: var(--admin-card); border: 1px solid var(--admin-border); border-radius: 20px; }
+
+        .btn-premium { background-color: var(--gold); color: #14100a; border-radius: 12px; padding: 12px 22px; min-height: 46px; font-weight: 600; }
+
+        /* Cifras del resumen */
+        .cifras { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 28px; }
+        .cifra { padding: 18px 20px; min-width: 0; }
+        .cifra p { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: #a5b4c4; }
+        .cifra p i { width: 18px; text-align: center; color: var(--gold-bright); }
+        .cifra h3 { margin-top: 10px; font-size: 34px; line-height: 40px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+        .cifra h3#estado-nube { display: flex; align-items: center; font-size: 20px; letter-spacing: -0.01em; white-space: nowrap; }
+        .cifra.cobrar p i { color: #fb923c; }
+        @media (max-width: 1179px) { .cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; } }
+        @media (max-width: 640px) { .cifra { padding: 14px 16px; } .cifra p { font-size: 13px; } .cifra h3 { margin-top: 6px; font-size: 28px; line-height: 34px; } .cifra h3#estado-nube { font-size: 17px; } }
+
+        /* Directorio: tabla en pantallas anchas, fichas en las demás. */
+        .directorio { width: 100%; text-align: left; border-collapse: collapse; }
+        .directorio th { padding: 12px; font-size: 13px; font-weight: 500; color: #a5b4c4; border-bottom: 1px solid var(--admin-border); }
+        .directorio td { padding: 16px 12px; border-bottom: 1px solid var(--admin-border); vertical-align: middle; }
+        .directorio tr:last-child td { border-bottom: none; }
+        .directorio .c-metrica { font-variant-numeric: tabular-nums; }
+        .directorio .c-metrica strong { display: block; font-size: 15px; }
+        .directorio .c-metrica small { font-size: 12px; color: #a5b4c4; }
+        .ruta { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: #a5b4c4; }
+        .solo-ficha { display: none; font-weight: 400; }
+        .acciones { display: flex; justify-content: flex-end; gap: 6px; }
+        .accion { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; background-color: rgba(255,255,255,0.06); color: #cbd5e1; font-size: 15px; }
+        .accion.verde { color: #34d399; }
+        .accion.rojo { color: #f87171; }
+
+        @media (max-width: 1179px) {
+            .directorio, .directorio tbody { display: block; }
+            .directorio thead { display: none; }
+            .directorio tr.table-row-anim { display: grid; grid-template-columns: 1fr auto; gap: 12px 16px; padding: 16px 12px; border-bottom: 1px solid var(--admin-border); }
+            .directorio tr.table-row-anim:last-child { border-bottom: none; }
+            .directorio .table-row-anim td { padding: 0; border: none; min-width: 0; }
+            .directorio .c-enlace { grid-column: 1 / -1; overflow-wrap: anywhere; }
+            .directorio tr:not(.table-row-anim), .directorio tr:not(.table-row-anim) td { display: block; }
+            .solo-ficha { display: inline; }
+            .directorio .c-nombre { grid-area: 1 / 1; }
+            .directorio .c-metrica { grid-area: 1 / 2; text-align: right; }
+            .directorio .c-pago, .directorio .c-acciones { grid-column: 1 / -1; }
+            .acciones { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+            .accion { width: 100%; height: 44px; }
         }
-        .glass-card:hover { transform: translateY(-6px); box-shadow: 0 20px 40px rgba(0,0,0,0.4), 0 0 0 1px rgba(212,175,55,0.15); background: rgba(22, 32, 47, 0.92); }
 
-        .btn-premium {
-            background: linear-gradient(135deg, var(--gold), #b8952c);
-            color: #14100a; border-radius: 14px; padding: 12px 24px;
-            transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(212, 175, 55, 0.25);
-            border: 1px solid rgba(255,255,255,0.15);
-        }
-        .btn-premium:hover { transform: translateY(-3px); box-shadow: 0 12px 25px rgba(212, 175, 55, 0.4); background: linear-gradient(135deg, var(--gold-bright), var(--gold)); }
-        .btn-premium:active { transform: scale(0.96); }
+        /* La sección entra con un fundido corto; al ir y venir no hay que esperar. */
+        .fade-in-up { animation: fadeInUp var(--t-abrir) var(--sale); }
+        @keyframes fadeInUp { from { opacity: 0; } }
 
-        .table-row-anim { transition: background 0.3s ease, border-color 0.3s ease; border-left: 3px solid transparent;}
-        .table-row-anim:hover { background: rgba(255,255,255,0.04); border-left: 3px solid var(--gold); }
-
-        .fade-in-up { opacity: 0; transform: translateY(30px); animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-        .delay-100 { animation-delay: 0.1s; } .delay-200 { animation-delay: 0.2s; } .delay-300 { animation-delay: 0.3s; }
-        @keyframes fadeInUp { to { opacity: 1; transform: translateY(0); } }
-
-        .qr-btn { transition: 0.3s; }
-        .qr-btn:hover { transform: scale(1.1) rotate(5deg); }
-
-        #login-screen { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(15px); z-index: 1000; display: flex; justify-content: center; align-items: center; transition: opacity 0.6s ease, visibility 0.6s; }
+        #login-screen { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(10, 15, 24, 0.94); z-index: 1000; display: flex; justify-content: center; align-items: center; padding-bottom: 6vh; transition: opacity var(--t-abrir) var(--sale), visibility 0s var(--t-abrir); }
         .hide-login { opacity: 0; visibility: hidden; }
-        .login-box { animation: scaleUp 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
-        @keyframes scaleUp { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .login-box { animation: scaleUp 300ms var(--sale); }
+        @keyframes scaleUp { from { transform: scale(0.96); opacity: 0; } }
 
-        .sidebar-item { border-left: 4px solid transparent; transition: background 0.3s ease, color 0.3s ease, border-color 0.3s ease; cursor: pointer; }
-        .sidebar-item:hover { background: rgba(255,255,255,0.05); color: white; }
-        .sidebar-active { border-left: 4px solid var(--gold); background: rgba(212,175,55,0.1); color: white; }
+        .sidebar-item { margin: 0 12px; border-radius: 12px; cursor: pointer; }
+        .sidebar-active { background-color: rgba(212,175,55,0.14); color: white; }
+
+        /* Selector de moderación */
+        .segmentos { display: inline-flex; max-width: 100%; overflow-x: auto; gap: 2px; padding: 4px; margin-bottom: 24px; border-radius: 14px; background: rgba(255,255,255,0.06); }
+        .mod-tab { min-height: 40px; padding: 0 14px; border: 0 !important; border-radius: 10px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+        .mod-tab.text-blue-600 { background-color: rgba(255,255,255,0.12); color: #ffffff !important; }
+
+        @media (hover: hover) and (pointer: fine) {
+            .btn-premium:hover { background-color: var(--gold-bright); }
+            .table-row-anim:hover { background-color: rgba(255,255,255,0.03); }
+            .accion:hover { background-color: rgba(255,255,255,0.13); color: #ffffff; }
+            .accion.verde:hover { background-color: rgba(52,211,153,0.2); color: #6ee7b7; }
+            .accion.rojo:hover { background-color: rgba(248,113,113,0.2); color: #fca5a5; }
+            .sidebar-item:hover { background-color: rgba(255,255,255,0.06); color: white; }
+            .sidebar-active:hover { background-color: rgba(212,175,55,0.18); }
+        }
 
         /* ESTILOS PARA MENÚ MÓVIL DESLIZABLE */
         #mobile-menu {
             position: fixed;
             top: 0;
-            left: -100%;
+            left: 0;
             width: 80%;
             max-width: 300px;
             height: 100%;
             background-color: #0f172a;
             z-index: 500;
-            transition: left 0.3s ease-in-out;
-            box-shadow: 5px 0 15px rgba(0,0,0,0.5);
+            visibility: hidden;
+            transform: translateX(-100%);
+            transition: transform 200ms var(--sale), visibility 0s 200ms;
+            box-shadow: 5px 0 24px rgba(0,0,0,0.4);
             display: flex;
             flex-direction: column;
         }
-        #mobile-menu.open {
-            left: 0;
-        }
+        #mobile-menu.open { transform: none; visibility: visible; transition: transform 300ms var(--panel), visibility 0s; }
         #mobile-overlay {
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(0,0,0,0.5);
-            backdrop-filter: blur(3px);
+            background: rgba(0,0,0,0.55);
             z-index: 400;
             opacity: 0;
             visibility: hidden;
-            transition: all 0.3s ease;
+            transition: opacity var(--t-toque) var(--sale), visibility 0s var(--t-toque);
         }
         #mobile-overlay.active {
             opacity: 1;
             visibility: visible;
+            transition: opacity var(--t-abrir) var(--sale), visibility 0s;
         }
 
-        .modal-overlay { opacity: 0; visibility: hidden; transition: all 0.3s ease; z-index: 600; }
-        .modal-overlay.active { opacity: 1; visibility: visible; }
-        .modal-content { transform: scale(0.95) translateY(20px); opacity: 0; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
-        .modal-overlay.active .modal-content { transform: scale(1) translateY(0); opacity: 1; }
-        
+        /* Ventanas: entran en 220 ms y se van en 140. */
+        .modal-overlay { opacity: 0; visibility: hidden; transition: opacity var(--t-toque) var(--sale), visibility 0s var(--t-toque); z-index: 600; }
+        .modal-overlay.active { opacity: 1; visibility: visible; transition: opacity var(--t-abrir) var(--sale), visibility 0s; }
+        .modal-content { transform: scale(0.97); transition: transform var(--t-toque) var(--sale); }
+        .modal-content:focus { outline: none; }
+        .modal-overlay.active .modal-content { transform: none; transition: transform var(--t-abrir) var(--sale); }
+
+        /* En el celular suben desde abajo, donde llega el pulgar. */
+        @media (max-width: 640px) {
+            .modal-overlay { align-items: flex-end !important; padding: 0 !important; overflow: hidden !important; }
+            .modal-overlay .modal-content { max-width: none; margin: 0 !important; border-radius: 24px 24px 0 0 !important; border-width: 1px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateY(100%); transition: transform 200ms var(--sale); }
+            .modal-overlay { transition: opacity 200ms var(--sale), visibility 0s 200ms; }
+            .modal-overlay.active .modal-content { transition: transform 340ms var(--panel); }
+        }
+
         /* background-color (no el atajo background) para que el select conserve su flecha */
-        .input-pro { width: 100%; padding: 12px 16px; background-color: #0f172a; border: 1px solid var(--admin-border); border-radius: 12px; color: #f1f5f9; transition: all 0.3s; font-size: 16px;}
+        .input-pro { width: 100%; padding: 12px 16px; background-color: #0f172a; border: 1px solid var(--admin-border); border-radius: 12px; color: #f1f5f9; transition: border-color var(--t-toque) var(--sale), box-shadow var(--t-toque) var(--sale); font-size: 16px;}
         .input-pro::placeholder { color: #64748b; }
         .input-pro:focus { background-color: #111c2e; border-color: var(--gold); box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.12); outline: none; }
-        .input-label { display: block; font-size: 12px; font-weight: 600; color: #94a3b8; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;}
+        .input-label { display: block; font-size: 14px; font-weight: 500; color: #a5b4c4; margin-bottom: 6px; }
 
         /* El desplegable nativo se ve blanco en macOS/Windows: lo repintamos */
         select.input-pro {
@@ -129,16 +191,17 @@
 
         /* Semáforo del estado de pago. Pendiente en naranja (no dorado) para que
            no se confunda con el color de acento del sitio. */
-        .badge-pago { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; border: 1px solid; white-space: nowrap; }
-        .badge-pago.pagado { color: #4ade80; background: rgba(34,197,94,0.13); border-color: rgba(34,197,94,0.38); }
-        .badge-pago.pendiente { color: #fb923c; background: rgba(251,146,60,0.13); border-color: rgba(251,146,60,0.38); }
-        .badge-pago.cortesia { color: var(--gold-bright); background: rgba(212,175,55,0.13); border-color: rgba(212,175,55,0.38); }
+        .badge-pago { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid transparent; white-space: nowrap; }
+        .badge-pago.pagado { color: #4ade80; background: rgba(34,197,94,0.13); }
+        .badge-pago.pendiente { color: #fb923c; background: rgba(251,146,60,0.13); }
+        .badge-pago.cortesia { color: var(--gold-bright); background: rgba(212,175,55,0.13); }
         /* PIN trivial ('0000' y parecidos): la familia todavía no lo cambió. */
-        .badge-pago.pin-debil { color: #f87171; background: rgba(248,113,113,0.12); border-color: rgba(248,113,113,0.4); margin-left: 6px; }
+        .badge-pago.pin-debil { color: #f87171; background: rgba(248,113,113,0.12); margin-left: 6px; }
 
-        .dato-contacto { display: block; font-size: 11px; color: #94a3b8; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
-        .dato-contacto i { width: 12px; color: #64748b; margin-right: 4px; }
-        .sin-dato { color: #64748b; font-style: italic; }
+        .dato-contacto { display: block; font-size: 13px; color: #94a3b8; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
+        .dato-contacto i { width: 16px; color: #8fa0b3; margin-right: 6px; text-align: center; }
+        .input-pro::placeholder { letter-spacing: 0; font-size: 16px; font-weight: 400; }
+        .sin-dato { color: #8fa0b3; }
 
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -201,8 +264,9 @@
         .border-red-100 { border-color: rgba(239,68,68,0.3) !important; }
         .border-amber-100 { border-color: rgba(212,175,55,0.3) !important; }
         .text-amber-500 { color: var(--gold-bright) !important; }
-        .bg-amber-500 { background-color: #b8952c !important; }
-        .hover\:bg-amber-600:hover { background-color: var(--gold) !important; }
+        .bg-red-500 { background-color: #dc2626 !important; }
+        #btnGenerarIA { background: var(--gold); color: #14100a; }
+        #btnGenerarIA.from-green-500 { background: #34d399; }
         .hover\:text-red-500:hover { color: #f87171 !important; }
         .placeholder-gray-400::placeholder { color: #64748b !important; }
 
@@ -213,30 +277,39 @@
 
         /* ============ TOASTS (reemplazo de alert nativos) ============ */
         #toastContainer { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 2000; display: flex; flex-direction: column; gap: 10px; width: min(92vw, 420px); pointer-events: none; }
-        .toast { pointer-events: auto; background: var(--admin-card); color: #f1f5f9; border: 1px solid var(--admin-border); border-left: 4px solid var(--gold); border-radius: 14px; padding: 14px 18px; font-size: 14px; box-shadow: 0 15px 35px rgba(0,0,0,0.5); display: flex; align-items: flex-start; gap: 10px; animation: toastIn 0.35s cubic-bezier(0.16,1,0.3,1); }
-        .toast.error { border-left-color: #ef4444; }
-        .toast.exito { border-left-color: #22c55e; }
+        /* En el celular las ventanas suben desde abajo: el aviso va arriba para no taparles el botón. */
+        @media (max-width: 640px) { #toastContainer { top: calc(12px + env(safe-area-inset-top)); bottom: auto; } }
+        .toast { pointer-events: auto; background: var(--admin-card); color: #f1f5f9; border: 1px solid var(--admin-border); border-radius: 14px; padding: 14px 18px; font-size: 14px; box-shadow: 0 15px 35px rgba(0,0,0,0.5); display: flex; align-items: flex-start; gap: 10px; animation: toastIn var(--t-abrir) var(--sale); }
         .toast i { margin-top: 2px; }
         .toast.error i { color: #f87171; } .toast.exito i { color: #4ade80; } .toast.info i { color: var(--gold-bright); }
-        @keyframes toastIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
-        .toast.saliendo { opacity: 0; transform: translateY(10px); transition: 0.3s; }
+        @keyframes toastIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        .toast.saliendo { opacity: 0; transform: translateY(8px); transition: opacity var(--t-toque) var(--sale), transform var(--t-toque) var(--sale); }
+
+        @media (prefers-contrast: more) { :root { --admin-border: rgba(255,255,255,0.4); } }
+        /* Con menos movimiento todo aparece en su sitio; los fundidos se quedan. */
+        @media (prefers-reduced-motion: reduce) {
+            .login-box, .toast { animation: none; }
+            #mobile-menu, .modal-overlay .modal-content, .modal-overlay.active .modal-content { transition: none; }
+            .modal-overlay .modal-content { transform: none; }
+            button:active:not(:disabled), .btn-premium:active, .accion:active { transform: none; }
+        }
     </style>
 </head>
 <body class="flex flex-col h-screen overflow-hidden">
 
-    <div id="modalDeleteProfile" class="modal-overlay fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex justify-center items-center p-4">
+    <div id="modalDeleteProfile" class="modal-overlay fixed inset-0 bg-slate-900/60 flex justify-center items-center p-4">
         <div class="modal-content bg-white w-full max-w-md rounded-3xl shadow-2xl p-6 md:p-8 text-center border border-red-100">
             <div class="w-16 h-16 md:w-20 md:h-20 bg-red-100 text-red-500 rounded-full flex items-center justify-center mx-auto mb-5 text-3xl md:text-4xl"><i class="fas fa-exclamation-triangle"></i></div>
             <h2 class="text-xl md:text-2xl font-bold text-slate-800 mb-2">¿Eliminar Memorial?</h2>
             <p class="text-slate-500 mb-6 text-sm leading-relaxed">Esta acción borrará el perfil <strong id="delete-target-name" class="text-slate-700"></strong> y <span class="text-red-500 font-bold">eliminará todas sus fotos</span> de la nube. No se puede deshacer.</p>
             <div class="flex flex-col sm:flex-row gap-3">
-                <button onclick="cerrarModalDelete()" class="w-full sm:flex-1 px-4 py-3 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">Cancelar</button>
-                <button id="btnConfirmDelete" class="w-full sm:flex-1 px-4 py-3 rounded-xl font-bold text-white bg-red-500 hover:bg-red-600 shadow-lg shadow-red-500/30 transition-all transform hover:-translate-y-1">Eliminar Todo</button>
+                <button onclick="cerrarModalDelete()" class="w-full sm:flex-1 px-4 py-3 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancelar</button>
+                <button id="btnConfirmDelete" class="w-full sm:flex-1 px-4 py-3 rounded-xl font-bold text-white bg-red-500 hover:bg-red-600 shadow-lg">Eliminar Todo</button>
             </div>
         </div>
     </div>
 
-    <div id="modalResetPin" class="modal-overlay fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex justify-center items-center p-4">
+    <div id="modalResetPin" class="modal-overlay fixed inset-0 bg-slate-900/60 flex justify-center items-center p-4">
         <div class="modal-content bg-white w-full max-w-md rounded-3xl shadow-2xl p-6 md:p-8 border border-amber-100">
             <div class="w-16 h-16 md:w-20 md:h-20 bg-amber-100 text-amber-500 rounded-full flex items-center justify-center mx-auto mb-5 text-3xl md:text-4xl"><i class="fas fa-key"></i></div>
             <h2 class="text-xl md:text-2xl font-bold text-slate-800 mb-2 text-center">Restablecer PIN</h2>
@@ -246,19 +319,19 @@
                 <label class="input-label text-slate-600 mb-3"><i class="fas fa-lock mr-1"></i> Nuevo PIN (4 a 20 caracteres)</label>
                 <div class="flex gap-2">
                     <input type="text" id="inputNewPin" placeholder="Ej: 8421 o una palabra" class="input-pro text-center text-2xl font-bold tracking-widest flex-1 bg-white shadow-sm" maxlength="20" oninput="this.value = this.value.replace(/\s/g, '')">
-                    <button type="button" onclick="generarPinRandom()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 px-5 rounded-xl transition-colors font-bold text-lg shadow-sm border border-indigo-100" title="Generar Automático"><i class="fas fa-dice"></i></button>
+                    <button type="button" onclick="generarPinRandom()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 px-5 rounded-xl font-bold text-lg shadow-sm border border-indigo-100" title="Generar Automático"><i class="fas fa-dice"></i></button>
                 </div>
-                <p class="text-[10px] text-slate-400 mt-2 text-center"><i class="fas fa-info-circle"></i> Escríbelo manualmente o usa los dados para autogenerarlo.</p>
+                <p class="text-xs text-slate-400 mt-2 text-center"><i class="fas fa-info-circle"></i> Escríbelo manualmente o usa los dados para autogenerarlo.</p>
             </div>
 
             <div class="flex flex-col sm:flex-row gap-3">
-                <button onclick="cerrarModalResetPin()" class="w-full sm:flex-1 px-4 py-3 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">Cancelar</button>
-                <button id="btnConfirmReset" onclick="guardarNuevoPin()" class="w-full sm:flex-1 px-4 py-3 rounded-xl font-bold text-white bg-amber-500 hover:bg-amber-600 shadow-lg shadow-amber-500/30 transition-all transform hover:-translate-y-1">Guardar PIN</button>
+                <button onclick="cerrarModalResetPin()" class="w-full sm:flex-1 px-4 py-3 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancelar</button>
+                <button id="btnConfirmReset" onclick="guardarNuevoPin()" class="btn-premium w-full sm:flex-1">Guardar PIN</button>
             </div>
         </div>
     </div>
 
-    <div id="modalGestion" class="modal-overlay fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex justify-center items-center overflow-y-auto p-4 md:py-10">
+    <div id="modalGestion" class="modal-overlay fixed inset-0 bg-slate-900/60 flex justify-center items-center overflow-y-auto p-4 md:py-10">
         <div class="modal-content bg-white w-full max-w-lg rounded-3xl shadow-2xl my-auto border border-amber-100">
             <div class="px-5 py-4 md:px-7 md:py-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50 rounded-t-3xl">
                 <div class="flex items-center gap-3 min-w-0">
@@ -268,11 +341,11 @@
                         <p class="text-xs text-slate-500 truncate" id="gestion-target-name"></p>
                     </div>
                 </div>
-                <button onclick="cerrarModalGestion()" class="text-slate-400 hover:text-red-500 transition-colors text-xl p-2 shrink-0" aria-label="Cerrar"><i class="fas fa-times"></i></button>
+                <button onclick="cerrarModalGestion()" class="text-slate-400 hover:text-red-500 text-xl p-2 shrink-0" aria-label="Cerrar"><i class="fas fa-times"></i></button>
             </div>
 
             <div class="p-5 md:p-7 max-h-[70vh] overflow-y-auto">
-                <p class="text-[11px] md:text-xs text-slate-400 mb-5"><i class="fas fa-eye-slash mr-1"></i> Información privada del negocio. La familia nunca la ve en el memorial.</p>
+                <p class="text-xs md:text-xs text-slate-400 mb-5"><i class="fas fa-eye-slash mr-1"></i> Información privada del negocio. La familia nunca la ve en el memorial.</p>
 
                 <div class="mb-5">
                     <label class="input-label">Estado del Pago</label>
@@ -295,10 +368,10 @@
                         <div class="flex items-center justify-between gap-3 flex-wrap">
                             <div>
                                 <p class="input-label mb-1"><i class="fas fa-bell mr-1"></i> Avisos a la familia</p>
-                                <p class="text-[11px] text-slate-400" id="estado-canales">Comprobando canales…</p>
+                                <p class="text-xs text-slate-400" id="estado-canales">Comprobando canales…</p>
                             </div>
                             <button type="button" onclick="probarAviso(this)" id="btnProbarAviso"
-                                    class="shrink-0 text-xs font-semibold px-3 py-2 rounded-xl border transition-colors flex items-center gap-2"
+                                    class="shrink-0 text-xs font-semibold px-3 py-2 rounded-xl border flex items-center gap-2"
                                     style="color: var(--gold-bright); border-color: rgba(212,175,55,0.35); background: rgba(212,175,55,0.10);">
                                 <i class="fas fa-paper-plane"></i> Enviar prueba
                             </button>
@@ -306,10 +379,10 @@
                     </div>
                 </div>
 
-                <p class="text-[11px] text-slate-400 mb-5" id="gestion-fecha-alta"></p>
+                <p class="text-xs text-slate-400 mb-5" id="gestion-fecha-alta"></p>
 
                 <div class="flex flex-col sm:flex-row gap-3">
-                    <button onclick="cerrarModalGestion()" class="w-full sm:flex-1 px-4 py-3 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">Cancelar</button>
+                    <button onclick="cerrarModalGestion()" class="w-full sm:flex-1 px-4 py-3 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancelar</button>
                     <button id="btnGuardarGestion" onclick="guardarGestion()" class="btn-premium w-full sm:flex-1 font-bold flex items-center justify-center gap-2"><i class="fas fa-save"></i> Guardar</button>
                 </div>
             </div>
@@ -317,26 +390,26 @@
     </div>
 
     <div id="login-screen">
-        <div class="login-box bg-white/10 backdrop-blur-xl border border-white/20 p-8 md:p-10 rounded-3xl shadow-2xl w-[90%] max-w-[400px] text-center">
-            <div class="w-16 h-16 md:w-20 md:h-20 bg-gradient-to-tr from-blue-500 to-purple-500 text-white rounded-2xl flex items-center justify-center mx-auto mb-6 text-2xl md:text-3xl shadow-lg shadow-blue-500/50 transform rotate-3"><i class="fas fa-fingerprint"></i></div>
-            <h2 class="text-2xl md:text-3xl font-bold text-white mb-2 tracking-tight">Memorial Admin</h2>
-            <p class="text-blue-200 text-xs md:text-sm mb-8 font-light">Acceso seguro requerido.</p>
+        <div class="login-box bg-white border border-slate-200 p-8 md:p-10 rounded-3xl shadow-2xl w-[90%] max-w-[400px] text-center">
+            <div class="w-16 h-16 md:w-20 md:h-20 bg-gradient-to-tr from-blue-500 to-purple-500 text-white rounded-2xl flex items-center justify-center mx-auto mb-6 text-2xl md:text-3xl"><i class="fas fa-leaf"></i></div>
+            <h2 class="text-2xl md:text-3xl font-bold text-white mb-2 tracking-tight">Administración</h2>
+            <p class="text-blue-200 text-xs md:text-sm mb-8 font-light">Escribe la contraseña para entrar.</p>
             <div class="relative mb-6">
                 <i class="fas fa-lock absolute left-4 top-3.5 md:top-4 text-gray-400"></i>
-                <input type="password" id="passwordInput" placeholder="Contraseña" aria-label="Contraseña de administrador" class="w-full pl-11 pr-4 py-3 bg-white/5 border border-white/10 text-white placeholder-gray-400 rounded-xl focus:ring-2 focus:ring-blue-400 focus:bg-white/10 outline-none transition-all text-base md:text-lg">
+                <input type="password" id="passwordInput" placeholder="Contraseña" aria-label="Contraseña de administrador" class="w-full pl-11 pr-4 py-3 bg-white/5 border border-white/10 text-white placeholder-gray-400 rounded-xl focus:ring-2 focus:ring-blue-400 focus:bg-white/10 outline-none text-base md:text-lg">
             </div>
-            <button onclick="verificarPassword()" class="w-full bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-400 hover:to-indigo-400 text-white font-bold py-3 px-4 rounded-xl transition-all shadow-lg shadow-blue-500/30 transform hover:-translate-y-1">Ingresar al Sistema</button>
-            <p id="errorMsg" class="text-red-400 text-xs md:text-sm mt-4 hidden bg-red-900/30 py-2 rounded-lg border border-red-500/30"><i class="fas fa-exclamation-circle"></i> Contraseña incorrecta.</p>
+            <button onclick="verificarPassword()" class="btn-premium w-full">Ingresar al sistema</button>
+            <p id="errorMsg" role="alert" class="text-red-400 text-xs md:text-sm mt-4 hidden bg-red-900/30 py-2 rounded-lg border border-red-500/30"><i class="fas fa-exclamation-circle"></i> Contraseña incorrecta.</p>
         </div>
     </div>
 
-    <div class="md:hidden bg-white/70 backdrop-blur-xl border-b border-slate-200/50 text-slate-800 px-5 mobile-header-safe flex justify-between items-center shadow-sm relative z-20">
+    <div id="barra-movil" class="md:hidden bg-white/70 backdrop-blur-xl border-b border-slate-200/50 text-slate-800 px-5 mobile-header-safe flex justify-between items-center shadow-sm relative z-20">
         <div class="flex items-center gap-3 font-bold text-xl tracking-tight">
             <button onclick="toggleMobileMenu()" class="text-slate-600 text-xl p-2" aria-label="Abrir menú"><i class="fas fa-bars"></i></button>
             <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center shadow-md"><i class="fas fa-leaf text-white text-sm"></i></div>
             <span>Memorial</span>
         </div>
-        <button onclick="cerrarSesion()" class="text-xs bg-white text-slate-600 border border-slate-200 shadow-sm hover:bg-slate-50 hover:text-red-500 px-3 py-2 rounded-lg transition-colors font-medium flex items-center gap-1.5"><i class="fas fa-sign-out-alt"></i> Salir</button>
+        <button onclick="cerrarSesion()" class="text-xs bg-white text-slate-600 border border-slate-200 shadow-sm hover:bg-slate-50 hover:text-red-500 px-3 py-2 rounded-lg font-medium flex items-center gap-1.5"><i class="fas fa-sign-out-alt"></i> Salir</button>
     </div>
 
     <div id="mobile-overlay" onclick="toggleMobileMenu()"></div>
@@ -350,20 +423,20 @@
             <button onclick="toggleMobileMenu()" class="text-white text-xl p-2" aria-label="Cerrar menú"><i class="fas fa-times"></i></button>
         </div>
         <nav class="flex-1 py-6 space-y-2">
-            <p class="px-6 text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Navegación</p>
+            <p class="px-6 text-xs font-semibold text-gray-500 mb-3">Navegación</p>
             <div onclick="switchSection('dashboard', this); toggleMobileMenu()" data-section="dashboard" role="button" tabindex="0" class="sidebar-item sidebar-active flex items-center gap-4 px-6 py-4 font-medium">
                 <i class="fas fa-chart-pie w-5 text-blue-400"></i> Resumen
             </div>
             <div onclick="switchSection('moderacion', this); toggleMobileMenu()" data-section="moderacion" role="button" tabindex="0" class="sidebar-item flex items-center gap-4 px-6 py-4 font-medium">
                 <i class="fas fa-shield-alt w-5 text-red-400"></i> Moderación
             </div>
-            <p class="px-6 text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3 mt-6">Acciones</p>
+            <p class="px-6 text-xs font-semibold text-gray-500 mb-3 mt-6">Acciones</p>
             <div onclick="abrirModalCrear(); toggleMobileMenu()" role="button" tabindex="0" class="sidebar-item flex items-center gap-4 px-6 py-4 font-medium" style="color: var(--gold-bright);">
                 <i class="fas fa-plus-circle w-5"></i> Nuevo Memorial
             </div>
         </nav>
         <div class="p-6 border-t border-white/5">
-            <button onclick="cerrarSesion()" class="flex items-center gap-3 text-gray-400 hover:text-white transition-all w-full py-2 rounded-lg"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</button>
+            <button onclick="cerrarSesion()" class="flex items-center gap-3 text-gray-400 hover:text-white w-full py-2 rounded-lg"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</button>
         </div>
     </div>
 
@@ -376,20 +449,20 @@
                 </div>
             </div>
             <nav class="flex-1 py-6 space-y-2">
-                <p class="px-8 text-xs font-semibold text-gray-600 uppercase tracking-wider mb-2">Navegación</p>
+                <p class="px-8 text-xs font-semibold text-gray-600 mb-2">Navegación</p>
                 <div onclick="switchSection('dashboard', this)" data-section="dashboard" role="button" tabindex="0" class="sidebar-item sidebar-active flex items-center gap-4 px-8 py-3 font-medium">
                     <i class="fas fa-chart-pie w-5 text-blue-400"></i> Resumen
                 </div>
                 <div onclick="switchSection('moderacion', this)" data-section="moderacion" role="button" tabindex="0" class="sidebar-item flex items-center gap-4 px-8 py-3 font-medium">
                     <i class="fas fa-shield-alt w-5 text-red-400"></i> Moderación
                 </div>
-                <p class="px-8 text-xs font-semibold text-gray-600 uppercase tracking-wider mb-2 mt-6">Acciones</p>
+                <p class="px-8 text-xs font-semibold text-gray-600 mb-2 mt-6">Acciones</p>
                 <div onclick="abrirModalCrear()" role="button" tabindex="0" class="sidebar-item flex items-center gap-4 px-8 py-3 font-medium" style="color: var(--gold-bright);">
                     <i class="fas fa-plus-circle w-5"></i> Nuevo Memorial
                 </div>
             </nav>
             <div class="p-6 border-t border-white/5">
-                <button onclick="cerrarSesion()" class="flex items-center gap-3 text-gray-400 hover:text-white transition-all w-full px-4 py-2 hover:bg-white/5 rounded-lg"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</button>
+                <button onclick="cerrarSesion()" class="flex items-center gap-3 text-gray-400 hover:text-white w-full px-4 py-2 hover:bg-white/5 rounded-lg"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</button>
             </div>
         </aside>
 
@@ -406,48 +479,35 @@
                     </button>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 md:gap-8 mb-8 md:mb-10">
-                    <div class="glass-card flex items-center gap-5 p-5 md:p-6">
-                        <div class="w-14 h-14 md:w-16 md:h-16 rounded-2xl bg-gradient-to-br from-blue-100 to-blue-200 text-blue-600 flex items-center justify-center text-2xl md:text-3xl shadow-inner shrink-0"><i class="fas fa-users"></i></div>
-                        <div><p class="text-[10px] md:text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Perfiles Activos</p><h3 class="text-3xl md:text-4xl font-bold text-slate-800" id="stat-perfiles">0</h3></div>
-                    </div>
-                    <div class="glass-card flex items-center gap-5 p-5 md:p-6 relative overflow-hidden">
-                        <div class="absolute -right-4 -top-4 text-green-500/10 text-8xl md:text-9xl"><i class="fas fa-heart"></i></div>
-                        <div class="w-14 h-14 md:w-16 md:h-16 rounded-2xl bg-gradient-to-br from-green-100 to-emerald-200 text-green-600 flex items-center justify-center text-2xl md:text-3xl shadow-inner shrink-0 z-10"><i class="fas fa-eye"></i></div>
-                        <div class="z-10"><p class="text-[10px] md:text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Visitas Globales</p><h3 class="text-3xl md:text-4xl font-bold text-slate-800" id="stat-visitas">0</h3></div>
-                    </div>
-                    <div class="glass-card flex items-center gap-5 p-5 md:p-6">
-                        <div class="w-14 h-14 md:w-16 md:h-16 rounded-2xl flex items-center justify-center text-2xl md:text-3xl shadow-inner shrink-0" style="background: rgba(251,146,60,0.15); color: #fb923c;"><i class="fas fa-file-invoice-dollar"></i></div>
-                        <div><p class="text-[10px] md:text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Por Cobrar</p><h3 class="text-3xl md:text-4xl font-bold text-slate-800" id="stat-pendientes">0</h3></div>
-                    </div>
-                    <div class="glass-card flex items-center gap-5 p-5 md:p-6">
-                        <div class="w-14 h-14 md:w-16 md:h-16 rounded-2xl bg-gradient-to-br from-purple-100 to-fuchsia-200 text-purple-600 flex items-center justify-center text-2xl md:text-3xl shadow-inner shrink-0"><i class="fas fa-server"></i></div>
-                        <div><p class="text-[10px] md:text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Estado Nube</p><h3 class="text-xl md:text-2xl font-bold text-slate-800" id="estado-nube"><span class="w-2.5 h-2.5 inline-block bg-slate-400 rounded-full mr-2"></span>Verificando...</h3></div>
-                    </div>
+                <div class="cifras">
+                    <div class="glass-card cifra"><p><i class="fas fa-users"></i> Perfiles activos</p><h3 id="stat-perfiles">0</h3></div>
+                    <div class="glass-card cifra"><p><i class="fas fa-eye"></i> Visitas</p><h3 id="stat-visitas">0</h3></div>
+                    <div class="glass-card cifra cobrar"><p><i class="fas fa-file-invoice-dollar"></i> Por cobrar</p><h3 id="stat-pendientes">0</h3></div>
+                    <div class="glass-card cifra"><p><i class="fas fa-server"></i> Servidor</p><h3 id="estado-nube"><span class="w-2.5 h-2.5 inline-block bg-slate-400 rounded-full mr-2"></span>Verificando…</h3></div>
                 </div>
 
                 <div class="glass-card p-0 overflow-hidden">
                     <div class="px-5 py-4 md:px-8 md:py-6 border-b border-slate-100 bg-white/50 flex justify-between items-center gap-3">
                         <h3 class="text-lg md:text-xl font-bold text-slate-800">Directorio de Legados</h3>
                         <button onclick="descargarRespaldo(this)" title="Descarga una copia de todos los memoriales"
-                                class="shrink-0 text-xs md:text-sm font-semibold px-3 py-2 md:px-4 rounded-xl border transition-colors flex items-center gap-2"
+                                class="shrink-0 text-xs md:text-sm font-semibold px-3 py-2 md:px-4 rounded-xl border flex items-center gap-2"
                                 style="color: var(--gold-bright); border-color: rgba(212,175,55,0.35); background: rgba(212,175,55,0.10);">
-                            <i class="fas fa-download"></i> <span class="hidden sm:inline">Descargar</span> Respaldo
+                            <i class="fas fa-download"></i> <span><span class="hidden sm:inline">Descargar </span>Respaldo</span>
                         </button>
                     </div>
                     <div class="tabla-scroll p-2 md:p-4">
-                        <table class="w-full text-left border-collapse min-w-[980px]">
+                        <table class="directorio">
                             <thead>
-                                <tr class="text-slate-400 text-[10px] md:text-xs uppercase tracking-widest border-b border-slate-100">
-                                    <th class="px-4 py-3 md:px-6 md:py-4 font-semibold">Memorial</th>
-                                    <th class="px-4 py-3 md:px-6 md:py-4 font-semibold">Enlace Web</th>
-                                    <th class="px-4 py-3 md:px-6 md:py-4 font-semibold">Pago y Contacto</th>
-                                    <th class="px-4 py-3 md:px-6 md:py-4 font-semibold text-center">Métricas</th>
-                                    <th class="px-4 py-3 md:px-6 md:py-4 font-semibold text-right">Acciones</th>
+                                <tr>
+                                    <th>Memorial</th>
+                                    <th class="c-enlace">Enlace</th>
+                                    <th>Pago y contacto</th>
+                                    <th>Visitas</th>
+                                    <th style="text-align: right;">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody id="tabla-perfiles" class="text-slate-700">
-                                <tr><td colspan="5" class="px-6 py-12 text-center text-slate-400"><i class="fas fa-circle-notch fa-spin text-3xl mb-3 text-blue-500"></i><br>Cargando datos...</td></tr>
+                                <tr><td colspan="5" class="px-6 py-12 text-center text-slate-400"><i class="fas fa-circle-notch fa-spin text-3xl mb-3 text-blue-500"></i><br>Cargando datos…</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -457,39 +517,39 @@
             <div id="sec-moderacion" class="hidden fade-in-up">
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 md:mb-8">
                     <div>
-                        <h2 class="text-3xl md:text-4xl font-bold text-slate-800 tracking-tight">Moderación <i class="fas fa-shield-alt text-red-400 ml-2"></i></h2>
+                        <h2 class="text-3xl md:text-4xl font-bold text-slate-800 tracking-tight">Moderación</h2>
                         <p class="text-slate-500 mt-1 text-sm md:text-base font-medium">Supervisa y elimina contenido inapropiado en tiempo real.</p>
                     </div>
                 </div>
 
-                <div class="flex gap-4 mb-6 border-b border-slate-200 overflow-x-auto no-scrollbar">
-                    <button class="mod-tab font-bold text-blue-600 border-b-2 border-blue-600 pb-3 px-2 transition-colors whitespace-nowrap" onclick="switchModTab('fotos', this)">Fotos</button>
-                    <button class="mod-tab font-bold text-slate-400 hover:text-slate-700 pb-3 px-2 transition-colors whitespace-nowrap" onclick="switchModTab('mensajes', this)">Mensajes</button>
-                    <button class="mod-tab font-bold text-slate-400 hover:text-slate-700 pb-3 px-2 transition-colors whitespace-nowrap" onclick="switchModTab('velas', this)">Velas</button>
-                    <button class="mod-tab font-bold text-slate-400 hover:text-slate-700 pb-3 px-2 transition-colors whitespace-nowrap" onclick="switchModTab('comentarios', this)">Comentarios</button>
+                <div class="segmentos no-scrollbar">
+                    <button class="mod-tab text-blue-600" aria-pressed="true" onclick="switchModTab('fotos', this)">Fotos</button>
+                    <button class="mod-tab text-slate-400" aria-pressed="false" onclick="switchModTab('mensajes', this)">Mensajes</button>
+                    <button class="mod-tab text-slate-400" aria-pressed="false" onclick="switchModTab('velas', this)">Velas</button>
+                    <button class="mod-tab text-slate-400" aria-pressed="false" onclick="switchModTab('comentarios', this)">Comentarios</button>
                 </div>
 
                 <div id="mod-fotos" class="mod-content block">
                     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6" id="grid-fotos">
-                        <div class="col-span-full text-center py-10"><i class="fas fa-spinner fa-spin text-blue-500 text-3xl mb-2"></i><p class="text-slate-500">Cargando fotos...</p></div>
+                        <div class="col-span-full text-center py-10"><i class="fas fa-spinner fa-spin text-blue-500 text-3xl mb-2"></i><p class="text-slate-500">Cargando fotos…</p></div>
                     </div>
                 </div>
 
                 <div id="mod-mensajes" class="mod-content hidden">
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" id="grid-mensajes">
-                        <div class="col-span-full text-center py-10"><i class="fas fa-spinner fa-spin text-blue-500 text-3xl mb-2"></i><p class="text-slate-500">Cargando mensajes...</p></div>
+                        <div class="col-span-full text-center py-10"><i class="fas fa-spinner fa-spin text-blue-500 text-3xl mb-2"></i><p class="text-slate-500">Cargando mensajes…</p></div>
                     </div>
                 </div>
 
                 <div id="mod-velas" class="mod-content hidden">
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" id="grid-velas">
-                        <div class="col-span-full text-center py-10"><i class="fas fa-spinner fa-spin text-blue-500 text-3xl mb-2"></i><p class="text-slate-500">Cargando velas...</p></div>
+                        <div class="col-span-full text-center py-10"><i class="fas fa-spinner fa-spin text-blue-500 text-3xl mb-2"></i><p class="text-slate-500">Cargando velas…</p></div>
                     </div>
                 </div>
 
                 <div id="mod-comentarios" class="mod-content hidden">
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" id="grid-comentarios">
-                        <div class="col-span-full text-center py-10"><i class="fas fa-spinner fa-spin text-blue-500 text-3xl mb-2"></i><p class="text-slate-500">Cargando comentarios...</p></div>
+                        <div class="col-span-full text-center py-10"><i class="fas fa-spinner fa-spin text-blue-500 text-3xl mb-2"></i><p class="text-slate-500">Cargando comentarios…</p></div>
                     </div>
                 </div>
             </div>
@@ -497,14 +557,14 @@
         </main>
     </div>
 
-    <div id="modalCrear" class="modal-overlay fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex justify-center items-center overflow-y-auto p-4 md:py-10">
+    <div id="modalCrear" class="modal-overlay fixed inset-0 bg-slate-900/60 flex justify-center items-center overflow-y-auto p-4 md:py-10">
         <div class="modal-content bg-white w-full max-w-4xl rounded-3xl shadow-2xl relative my-auto border border-slate-100">
             <div class="px-5 py-4 md:px-8 md:py-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50 rounded-t-3xl">
                 <div class="flex items-center gap-3">
                     <div class="w-8 h-8 md:w-10 md:h-10 bg-blue-100 text-blue-600 rounded-full flex justify-center items-center shrink-0"><i class="fas fa-user-plus text-sm md:text-base"></i></div>
                     <h2 class="text-lg md:text-2xl font-bold text-slate-800">Crear Memorial</h2>
                 </div>
-                <button onclick="cerrarModalCrear()" class="text-slate-400 hover:text-red-500 transition-colors text-xl md:text-2xl p-2" aria-label="Cerrar"><i class="fas fa-times"></i></button>
+                <button onclick="cerrarModalCrear()" class="text-slate-400 hover:text-red-500 text-xl md:text-2xl p-2" aria-label="Cerrar"><i class="fas fa-times"></i></button>
             </div>
             
             <div class="p-5 md:p-8 max-h-[75vh] overflow-y-auto">
@@ -519,7 +579,7 @@
                             </div>
                             <div><label class="input-label">Nombre del Difunto*</label><input type="text" id="n_nombre" required placeholder="Ej: Carlos Roberto Galvis" class="input-pro"></div>
                             <div><label class="input-label">Fechas (Nac. - Fall.)*</label><input type="text" id="n_fechas" required placeholder="Ej: 1940 - 2021" class="input-pro"></div>
-                            <div><label class="input-label">Frase Dedicatoria</label><input type="text" id="n_memoria" placeholder="Siempre en nuestros corazones" class="input-pro italic"></div>
+                            <div><label class="input-label">Frase Dedicatoria</label><input type="text" id="n_memoria" placeholder="Siempre en nuestros corazones" class="input-pro"></div>
                         </div>
 
                         <div class="space-y-4 md:space-y-5">
@@ -530,29 +590,28 @@
                     </div>
                     
                     <div class="mb-6 md:mb-8 bg-gradient-to-br from-purple-50 to-indigo-50 p-5 rounded-2xl border border-purple-100 shadow-sm relative overflow-hidden">
-                        <i class="fas fa-robot absolute -right-4 -bottom-4 text-8xl text-purple-500/5 rotate-12 pointer-events-none"></i>
-                        
+                                                
                         <div class="flex justify-between items-center mb-3 relative z-10">
                             <label class="input-label text-purple-700 m-0 text-sm"><i class="fas fa-magic mr-1"></i> Redactor Automático IA</label>
-                            <span class="bg-purple-200 text-purple-700 text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider">Premium</span>
+                            <span class="bg-purple-200 text-purple-700 text-xs font-bold px-2 py-0.5 rounded-md">Premium</span>
                         </div>
                         
                         <div class="flex flex-col md:flex-row gap-2 relative z-10">
                             <input type="text" id="datos_ia" placeholder="Ej: Era un abuelo alegre, siempre contaba chistes, amaba pescar..." class="input-pro flex-1 text-sm bg-white border-purple-200 focus:border-purple-500 focus:ring-purple-200">
-                            <button type="button" onclick="generarBioIA()" id="btnGenerarIA" class="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white px-5 py-3 rounded-xl font-bold shadow-md hover:shadow-lg transition-all text-sm whitespace-nowrap flex items-center justify-center gap-2">
-                                <i class="fas fa-sparkles"></i> Redactar Biografía
+                            <button type="button" onclick="generarBioIA()" id="btnGenerarIA" class="px-5 py-3 rounded-xl font-bold shadow-md text-sm whitespace-nowrap flex items-center justify-center gap-2">
+                                <i class="fas fa-magic"></i> Redactar Biografía
                             </button>
                         </div>
-                        <p class="text-[11px] md:text-xs text-purple-500 mt-2 font-medium relative z-10"><i class="fas fa-info-circle mr-1"></i> Escribe unas palabras y la Inteligencia Artificial creará la historia.</p>
+                        <p class="text-xs md:text-xs text-purple-500 mt-2 font-medium relative z-10"><i class="fas fa-info-circle mr-1"></i> Escribe unas palabras y la Inteligencia Artificial creará la historia.</p>
                         
                         <div class="mt-5 relative z-10">
                             <label class="input-label">Historia de Vida Final*</label>
                             <textarea id="n_bio" required rows="5" placeholder="Aquí aparecerá el texto mágico, o puedes escribirlo tú mismo a mano..." class="input-pro text-sm border-purple-200"></textarea>
                             
                             <div class="flex flex-wrap gap-2 mt-3 justify-end">
-                                <button type="button" onclick="refinarIA('más corto, directo y resumido')" class="text-[10px] md:text-xs bg-white border border-slate-200 text-slate-600 px-3 py-1.5 rounded-lg hover:bg-slate-50 transition-colors font-medium shadow-sm"><i class="fas fa-compress-alt mr-1 text-slate-400"></i> Más corto</button>
-                                <button type="button" onclick="refinarIA('más humano, cálido, cercano y conversacional, no tan formal')" class="text-[10px] md:text-xs bg-white border border-blue-200 text-blue-600 px-3 py-1.5 rounded-lg hover:bg-blue-50 transition-colors font-medium shadow-sm"><i class="fas fa-heart mr-1 text-blue-400"></i> Más humano</button>
-                                <button type="button" onclick="refinarIA('más poético, elegante y conmemorativo')" class="text-[10px] md:text-xs bg-white border border-purple-200 text-purple-600 px-3 py-1.5 rounded-lg hover:bg-purple-50 transition-colors font-medium shadow-sm"><i class="fas fa-feather-alt mr-1 text-purple-400"></i> Más poético</button>
+                                <button type="button" onclick="refinarIA('más corto, directo y resumido')" class="text-xs md:text-xs bg-white border border-slate-200 text-slate-600 px-3 py-1.5 rounded-lg hover:bg-slate-50 font-medium shadow-sm"><i class="fas fa-compress-alt mr-1 text-slate-400"></i> Más corto</button>
+                                <button type="button" onclick="refinarIA('más humano, cálido, cercano y conversacional, no tan formal')" class="text-xs md:text-xs bg-white border border-blue-200 text-blue-600 px-3 py-1.5 rounded-lg hover:bg-blue-50 font-medium shadow-sm"><i class="fas fa-heart mr-1 text-blue-400"></i> Más humano</button>
+                                <button type="button" onclick="refinarIA('más poético, elegante y conmemorativo')" class="text-xs md:text-xs bg-white border border-purple-200 text-purple-600 px-3 py-1.5 rounded-lg hover:bg-purple-50 font-medium shadow-sm"><i class="fas fa-feather-alt mr-1 text-purple-400"></i> Más poético</button>
                             </div>
                         </div>
                     </div>
@@ -560,9 +619,9 @@
                     <div class="mb-6 md:mb-8 p-5 rounded-2xl border shadow-sm" style="border-color: rgba(212,175,55,0.28); background: rgba(212,175,55,0.05);">
                         <div class="flex items-center justify-between gap-3 mb-4">
                             <label class="input-label m-0 text-sm" style="color: var(--gold-bright);"><i class="fas fa-lock mr-1"></i> Datos de la Venta</label>
-                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider" style="color: var(--gold-bright); background: rgba(212,175,55,0.16);">Privado</span>
+                            <span class="text-xs font-bold px-2 py-0.5 rounded-md" style="color: var(--gold-bright); background: rgba(212,175,55,0.16);">Privado</span>
                         </div>
-                        <p class="text-[11px] md:text-xs text-slate-400 mb-4"><i class="fas fa-eye-slash mr-1"></i> Esta información es solo para ti. Nunca aparece en la página del memorial.</p>
+                        <p class="text-xs md:text-xs text-slate-400 mb-4"><i class="fas fa-eye-slash mr-1"></i> Esta información es solo para ti. Nunca aparece en la página del memorial.</p>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
                             <div><label class="input-label">Responsable de la Familia</label><input type="text" id="n_contacto_nombre" placeholder="Ej: María Galvis (hija)" class="input-pro"></div>
@@ -581,7 +640,7 @@
                     </div>
 
                     <div class="flex flex-col sm:flex-row justify-end gap-3 border-t border-slate-100 pt-5 mt-2">
-                        <button type="button" onclick="cerrarModalCrear()" class="w-full sm:w-auto px-6 py-3 rounded-xl font-semibold text-slate-600 bg-slate-50 hover:bg-slate-100 transition-colors">Cancelar</button>
+                        <button type="button" onclick="cerrarModalCrear()" class="w-full sm:w-auto px-6 py-3 rounded-xl font-semibold text-slate-600 bg-slate-50 hover:bg-slate-100">Cancelar</button>
                         <button type="submit" id="btnCrearSubmit" class="btn-premium w-full sm:w-auto flex items-center justify-center gap-2 shadow-lg"><i class="fas fa-save"></i> Guardar Memorial</button>
                     </div>
                 </form>
@@ -591,13 +650,13 @@
 
     <div id="toastContainer" aria-live="polite"></div>
 
-    <div id="modalConfirmGenerico" class="modal-overlay fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex justify-center items-center p-4">
+    <div id="modalConfirmGenerico" class="modal-overlay fixed inset-0 bg-slate-900/60 flex justify-center items-center p-4">
         <div class="modal-content bg-white w-full max-w-sm rounded-3xl shadow-2xl p-6 md:p-8 text-center border border-red-100">
             <div class="w-14 h-14 bg-red-100 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl"><i class="fas fa-exclamation-triangle"></i></div>
             <p id="confirmGenericoTexto" class="text-slate-500 mb-6 text-sm leading-relaxed">¿Confirmas esta acción?</p>
             <div class="flex gap-3">
-                <button onclick="cerrarConfirmGenerico()" class="flex-1 px-4 py-3 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">Cancelar</button>
-                <button id="btnConfirmGenerico" class="flex-1 px-4 py-3 rounded-xl font-bold text-white bg-red-500 hover:bg-red-600 shadow-lg transition-all">Eliminar</button>
+                <button onclick="cerrarConfirmGenerico()" class="flex-1 px-4 py-3 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancelar</button>
+                <button id="btnConfirmGenerico" class="flex-1 px-4 py-3 rounded-xl font-bold text-white bg-red-500 hover:bg-red-600 shadow-lg">Eliminar</button>
             </div>
         </div>
     </div>
@@ -621,7 +680,7 @@
             span.textContent = mensaje;
             t.appendChild(icono); t.appendChild(span);
             cont.appendChild(t);
-            setTimeout(() => { t.classList.add('saliendo'); setTimeout(() => t.remove(), 350); }, duracion);
+            setTimeout(() => { t.classList.add('saliendo'); setTimeout(() => t.remove(), 200); }, duracion);
         }
 
         // === CONFIRMACIÓN GENÉRICA (en vez de confirm nativo) ===
@@ -650,6 +709,33 @@
             if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
         });
 
+        // El teclado entra a la ventana que se abre y, al cerrarla, vuelve a donde estaba.
+        const fondoPanel = [document.getElementById('dashboard-content'), document.getElementById('barra-movil')];
+        document.querySelectorAll('.modal-overlay').forEach(m => {
+            const caja = m.querySelector('.modal-content');
+            caja.setAttribute('role', 'dialog');
+            caja.setAttribute('aria-modal', 'true');
+            caja.tabIndex = -1;
+            const titulo = caja.querySelector('h2');
+            if (titulo) { titulo.id = titulo.id || m.id + '-titulo'; caja.setAttribute('aria-labelledby', titulo.id); }
+            else caja.setAttribute('aria-label', 'Confirmar');
+            let origen = null, abierta = false;
+            new MutationObserver(() => {
+                const activa = m.classList.contains('active');
+                if (activa === abierta) return;
+                abierta = activa;
+                if (activa) { origen = document.activeElement; caja.focus({ preventScroll: true }); }
+                fondoPanel.forEach(f => { f.inert = !!document.querySelector('.modal-overlay.active'); });
+                if (!activa && origen && origen.isConnected) origen.focus({ preventScroll: true });
+            }).observe(m, { attributes: true, attributeFilter: ['class'] });
+        });
+
+        // Los elementos del menú también responden a Enter y a la barra espaciadora.
+        document.addEventListener('keydown', (e) => {
+            if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"]')) { e.preventDefault(); e.target.click(); }
+            if (e.key === 'Escape' && document.getElementById('mobile-menu').classList.contains('open')) toggleMobileMenu();
+        });
+
         // === GESTIÓN DEL MENÚ MÓVIL ===
         function toggleMobileMenu() {
             const menu = document.getElementById('mobile-menu');
@@ -673,7 +759,10 @@
             }).catch(() => {
                 document.getElementById('errorMsg').classList.remove('hidden');
                 let box = document.querySelector('.login-box');
-                box.style.transform = 'translateX(10px)'; setTimeout(() => box.style.transform = 'translateX(-10px)', 100); setTimeout(() => box.style.transform = 'translateX(0)', 200);
+                if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    box.animate([0, 8, -7, 5, -3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 320, easing: 'ease-out' });
+                }
+                document.getElementById('passwordInput').select();
             });
         }
         document.getElementById('passwordInput').addEventListener('keypress', (e) => { if(e.key === 'Enter') verificarPassword(); });
@@ -719,9 +808,11 @@
             document.querySelectorAll('.mod-tab').forEach(btn => {
                 btn.classList.remove('text-blue-600', 'border-b-2', 'border-blue-600');
                 btn.classList.add('text-slate-400');
+                btn.setAttribute('aria-pressed', 'false');
             });
             btnElement.classList.remove('text-slate-400');
             btnElement.classList.add('text-blue-600', 'border-b-2', 'border-blue-600');
+            btnElement.setAttribute('aria-pressed', 'true');
         }
 
         // === EL NUEVO BOTÓN MAGICO DE WHATSAPP ===
@@ -733,7 +824,10 @@
 
         // === FUNCIONES DASHBOARD ===
         function animarContador(id, endValue, duration) {
-            let obj = document.getElementById(id), startValue = 0, startTime = null, pendiente = null;
+            let obj = document.getElementById(id), startTime = null, pendiente = null;
+            // Parte del número que ya se ve: al guardar algo no vuelve a contar desde cero.
+            const startValue = parseInt(obj.textContent, 10) || 0;
+            if (startValue === endValue || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { obj.textContent = endValue; return; }
             function step(timestamp) {
                 if (!startTime) startTime = timestamp;
                 let progress = Math.min((timestamp - startTime) / duration, 1);
@@ -752,7 +846,7 @@
             const el = document.getElementById('estado-nube');
             if (!el) return;
             if (ok) {
-                el.innerHTML = '<span class="w-2.5 h-2.5 inline-block bg-green-500 rounded-full mr-2 animate-pulse"></span>Conectado';
+                el.innerHTML = '<span class="w-2.5 h-2.5 inline-block bg-green-500 rounded-full mr-2"></span>Conectado';
             } else {
                 el.innerHTML = '<span class="w-2.5 h-2.5 inline-block bg-red-500 rounded-full mr-2"></span>Sin conexión';
             }
@@ -790,55 +884,47 @@
                 .then(response => { if (!response.ok) throw new Error('HTTP ' + response.status); return response.json(); })
                 .then(data => {
                     actualizarEstadoNube(true);
-                    animarContador('stat-perfiles', data.total_perfiles, 1500);
-                    animarContador('stat-visitas', data.total_visitas, 2000);
-                    animarContador('stat-pendientes', data.total_pendientes, 1200);
+                    animarContador('stat-perfiles', data.total_perfiles, 500);
+                    animarContador('stat-visitas', data.total_visitas, 500);
+                    animarContador('stat-pendientes', data.total_pendientes, 500);
 
                     const tabla = document.getElementById('tabla-perfiles');
                     tabla.innerHTML = "";
                     perfilesCargados = {};
 
-                    if (data.perfiles.length === 0) { tabla.innerHTML = `<tr><td colspan="5" class="px-6 py-10 text-center text-slate-400 italic">No hay legados registrados en el sistema.</td></tr>`; return; }
+                    if (data.perfiles.length === 0) { tabla.innerHTML = `<tr><td colspan="5" class="px-6 py-10 text-center text-slate-400">No hay legados registrados en el sistema.</td></tr>`; return; }
 
-                    data.perfiles.forEach((perfil, index) => {
+                    data.perfiles.forEach((perfil) => {
                         perfilesCargados[perfil.identificador] = perfil;
-                        let badgeColor = perfil.ultima_visita === "Nueva" ? "bg-green-100 text-green-700" : "bg-slate-100 text-slate-600";
                         const fila = `
-                            <tr class="table-row-anim border-b border-slate-50 last:border-none" style="animation-delay: ${index * 0.1}s">
-                                <td class="px-4 py-4 md:px-6 md:py-5 whitespace-nowrap">
+                            <tr class="table-row-anim">
+                                <td class="c-nombre">
                                     <div class="flex items-center gap-3">
-                                        <div class="w-11 h-11 md:w-10 md:h-10 rounded-full bg-blue-100 text-blue-500 flex justify-center items-center font-bold font-serif shadow-sm shrink-0">${escapeHtml(perfil.nombre).charAt(0).toUpperCase()}</div>
+                                        <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-500 flex justify-center items-center font-bold shrink-0">${escapeHtml(perfil.nombre).charAt(0).toUpperCase()}</div>
                                         <div class="min-w-0">
-                                            <div class="font-bold text-slate-800 truncate max-w-[150px] md:max-w-none" title="${escapeHtml(perfil.nombre)}">${escapeHtml(perfil.nombre)}</div>
-                                            <span class="dato-contacto"><i class="fas fa-calendar-plus"></i>${perfil.fecha_creacion ? 'Alta ' + escapeHtml(perfil.fecha_creacion) : '<span class="sin-dato">Alta sin registrar</span>'}</span>
+                                            <div class="font-semibold text-slate-800">${escapeHtml(perfil.nombre)}</div>
+                                            <span class="dato-contacto" style="margin-top: 2px;">${perfil.fecha_creacion ? 'Creado el ' + escapeHtml(perfil.fecha_creacion) : 'Creado antes del registro de fechas'}</span>
                                         </div>
                                     </div>
                                 </td>
-                                <td class="px-4 py-4 md:px-6 md:py-5 whitespace-nowrap">
-                                    <span class="bg-slate-100 border border-slate-200 text-slate-600 px-2 md:px-3 py-1 rounded-md text-[11px] md:text-xs font-mono shadow-sm">/${perfil.identificador}</span>
-                                </td>
-                                <td class="px-4 py-4 md:px-6 md:py-5 whitespace-nowrap">
+                                <td class="c-enlace"><span class="ruta">/${perfil.identificador}</span></td>
+                                <td class="c-pago">
                                     ${badgePago(perfil.estado_pago)}${badgePin(perfil)}
                                     ${lineasContacto(perfil)}
                                 </td>
-                                <td class="px-4 py-4 md:px-6 md:py-5 text-center whitespace-nowrap">
-                                    <div class="flex flex-col items-center">
-                                        <span class="font-bold text-slate-700 text-sm"><i class="fas fa-heart text-red-400 text-xs mr-1"></i> ${perfil.visitas}</span>
-                                        <span class="${badgeColor} px-2 py-0.5 rounded-full text-[9px] md:text-[10px] font-bold mt-1 shadow-sm uppercase tracking-wide">${perfil.ultima_visita}</span>
-                                    </div>
+                                <td class="c-metrica">
+                                    <strong>${perfil.visitas}<span class="solo-ficha"> visitas</span></strong>
+                                    <small>${perfil.ultima_visita}</small>
                                 </td>
-                                <td class="px-4 py-4 md:px-5 md:py-5 text-right whitespace-nowrap space-x-1">
-                                    <a href="/perfil/${perfil.identificador}" target="_blank" title="Ver Memorial" class="inline-flex items-center justify-center w-11 h-11 md:w-10 md:h-10 bg-white border border-slate-200 text-slate-500 hover:text-blue-600 transition-all rounded-lg shadow-sm hover:shadow-md"><i class="fas fa-external-link-alt"></i></a>
-                                    
-                                    <button onclick="enviarWhatsApp(this.getAttribute('data-nombre'), this.getAttribute('data-id'))" data-nombre="${escapeHtml(perfil.nombre)}" data-id="${escapeHtml(perfil.identificador)}" title="Entregar por WhatsApp" class="inline-flex items-center justify-center w-11 h-11 md:w-10 md:h-10 bg-green-50 text-green-500 hover:bg-green-500 hover:text-white transition-all rounded-lg shadow-sm hover:shadow-md"><i class="fab fa-whatsapp"></i></button>
-
-                                    <button onclick="abrirModalGestion(this.getAttribute('data-id'))" data-id="${escapeHtml(perfil.identificador)}" title="Pago y datos de contacto" class="inline-flex items-center justify-center w-11 h-11 md:w-10 md:h-10 bg-amber-50 text-amber-500 hover:bg-amber-500 hover:text-white transition-all rounded-lg shadow-sm hover:shadow-md"><i class="fas fa-file-invoice-dollar"></i></button>
-
-                                    <button onclick="abrirModalResetPin(this.getAttribute('data-id'), this.getAttribute('data-nombre'))" data-nombre="${escapeHtml(perfil.nombre)}" data-id="${escapeHtml(perfil.identificador)}" title="Restablecer PIN" class="inline-flex items-center justify-center w-11 h-11 md:w-10 md:h-10 bg-amber-50 text-amber-500 hover:bg-amber-500 hover:text-white transition-all rounded-lg shadow-sm hover:shadow-md"><i class="fas fa-key"></i></button>
-
-                                    <a href="/generar_qr/${perfil.identificador}" target="_blank" title="Descargar QR" class="qr-btn inline-flex items-center justify-center w-11 h-11 md:w-10 md:h-10 bg-slate-800 text-white hover:bg-black transition-all rounded-lg shadow-md hover:shadow-lg"><i class="fas fa-qrcode"></i></a>
-                                    
-                                    <button onclick="abrirModalDelete(this.getAttribute('data-id'), this.getAttribute('data-nombre'))" data-nombre="${escapeHtml(perfil.nombre)}" data-id="${escapeHtml(perfil.identificador)}" title="Eliminar Perfil" class="inline-flex items-center justify-center w-11 h-11 md:w-10 md:h-10 bg-red-50 text-red-500 hover:bg-red-500 hover:text-white transition-all rounded-lg shadow-sm hover:shadow-md"><i class="fas fa-trash-alt"></i></button>
+                                <td class="c-acciones">
+                                    <div class="acciones">
+                                        <a href="/perfil/${perfil.identificador}" target="_blank" title="Ver memorial" aria-label="Ver memorial" class="accion"><i class="fas fa-external-link-alt"></i></a>
+                                        <button onclick="enviarWhatsApp(this.getAttribute('data-nombre'), this.getAttribute('data-id'))" data-nombre="${escapeHtml(perfil.nombre)}" data-id="${escapeHtml(perfil.identificador)}" title="Entregar por WhatsApp" aria-label="Entregar por WhatsApp" class="accion verde"><i class="fab fa-whatsapp"></i></button>
+                                        <button onclick="abrirModalGestion(this.getAttribute('data-id'))" data-id="${escapeHtml(perfil.identificador)}" title="Pago y datos de contacto" aria-label="Pago y datos de contacto" class="accion"><i class="fas fa-file-invoice-dollar"></i></button>
+                                        <button onclick="abrirModalResetPin(this.getAttribute('data-id'), this.getAttribute('data-nombre'))" data-nombre="${escapeHtml(perfil.nombre)}" data-id="${escapeHtml(perfil.identificador)}" title="Restablecer PIN" aria-label="Restablecer PIN" class="accion"><i class="fas fa-key"></i></button>
+                                        <a href="/generar_qr/${perfil.identificador}" target="_blank" title="Descargar QR" aria-label="Descargar QR" class="accion"><i class="fas fa-qrcode"></i></a>
+                                        <button onclick="abrirModalDelete(this.getAttribute('data-id'), this.getAttribute('data-nombre'))" data-nombre="${escapeHtml(perfil.nombre)}" data-id="${escapeHtml(perfil.identificador)}" title="Eliminar memorial" aria-label="Eliminar memorial" class="accion rojo"><i class="fas fa-trash-alt"></i></button>
+                                    </div>
                                 </td>
                             </tr>
                         `;
@@ -859,7 +945,7 @@
         // === RESPALDO DESCARGABLE ===
         function descargarRespaldo(btn) {
             const original = btn.innerHTML;
-            btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Preparando...';
+            btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Preparando…';
             btn.disabled = true;
 
             fetch('/api/admin/respaldo')
@@ -894,10 +980,10 @@
                 data.fotos.forEach(f => {
                     gridFotos.innerHTML += `
                         <div class="bg-white rounded-2xl overflow-hidden shadow-md border border-slate-100 relative group">
-                            <img src="${escapeHtml(f.url)}" alt="Foto subida al memorial de ${escapeHtml(f.perfil)}" class="w-full h-48 object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy">
+                            <img src="${escapeHtml(f.url)}" alt="Foto subida al memorial de ${escapeHtml(f.perfil)}" class="w-full h-48 object-cover" loading="lazy">
                             <div class="p-4 relative bg-white">
-                                <span class="text-[10px] font-bold text-blue-500 uppercase tracking-widest mb-1 block"><i class="fas fa-folder-open"></i> ${escapeHtml(f.perfil)}</span>
-                                <button onclick="borrarElemento('foto', ${f.id})" class="w-full mt-3 bg-red-50 text-red-500 hover:bg-red-500 hover:text-white font-bold py-2 rounded-xl transition-colors text-xs">
+                                <span class="text-xs font-bold text-blue-500 mb-1 block"><i class="fas fa-folder-open"></i> ${escapeHtml(f.perfil)}</span>
+                                <button onclick="borrarElemento('foto', ${f.id})" class="w-full mt-3 bg-red-50 text-red-500 hover:bg-red-500 hover:text-white font-bold py-2 rounded-xl text-xs">
                                     <i class="fas fa-trash-alt mr-1"></i> Eliminar
                                 </button>
                             </div>
@@ -912,12 +998,12 @@
                     gridMensajes.innerHTML += `
                         <div class="bg-white p-6 rounded-2xl shadow-md border border-slate-100 relative flex flex-col justify-between">
                             <div>
-                                <span class="text-[10px] font-bold text-purple-500 uppercase tracking-widest mb-3 block"><i class="fas fa-folder-open"></i> ${escapeHtml(m.perfil)}</span>
-                                <p class="font-serif italic text-slate-700 mb-4 text-sm leading-relaxed">"${escapeHtml(m.texto)}"</p>
+                                <span class="text-xs font-bold text-purple-500 mb-3 block"><i class="fas fa-folder-open"></i> ${escapeHtml(m.perfil)}</span>
+                                <p class="text-slate-700 mb-4 text-sm leading-relaxed">"${escapeHtml(m.texto)}"</p>
                             </div>
                             <div>
                                 <span class="text-xs font-bold text-slate-400 block text-right mb-4">- ${escapeHtml(m.autor)}</span>
-                                <button onclick="borrarElemento('mensaje', ${m.id})" class="w-full bg-red-50 text-red-500 hover:bg-red-500 hover:text-white font-bold py-2 rounded-xl transition-colors text-xs">
+                                <button onclick="borrarElemento('mensaje', ${m.id})" class="w-full bg-red-50 text-red-500 hover:bg-red-500 hover:text-white font-bold py-2 rounded-xl text-xs">
                                     <i class="fas fa-trash-alt mr-1"></i> Eliminar
                                 </button>
                             </div>
@@ -932,12 +1018,12 @@
                     gridVelas.innerHTML += `
                         <div class="bg-white p-6 rounded-2xl shadow-md border border-slate-100 relative flex flex-col justify-between">
                             <div>
-                                <span class="text-[10px] font-bold text-amber-500 uppercase tracking-widest mb-3 block"><i class="fas fa-fire"></i> ${escapeHtml(v.perfil)}</span>
-                                <p class="font-serif italic text-slate-700 mb-4 text-sm leading-relaxed">${v.mensaje ? '"' + escapeHtml(v.mensaje) + '"' : '<span class="text-slate-400">(sin mensaje)</span>'}</p>
+                                <span class="text-xs font-bold text-amber-500 mb-3 block"><i class="fas fa-fire"></i> ${escapeHtml(v.perfil)}</span>
+                                <p class="text-slate-700 mb-4 text-sm leading-relaxed">${v.mensaje ? '"' + escapeHtml(v.mensaje) + '"' : '<span class="text-slate-400">(sin mensaje)</span>'}</p>
                             </div>
                             <div>
                                 <span class="text-xs font-bold text-slate-400 block text-right mb-4">- ${escapeHtml(v.nombre)}${v.fecha ? ' · ' + escapeHtml(v.fecha) : ''}</span>
-                                <button onclick="borrarElemento('vela', ${v.id})" class="w-full bg-red-50 text-red-500 hover:bg-red-500 hover:text-white font-bold py-2 rounded-xl transition-colors text-xs">
+                                <button onclick="borrarElemento('vela', ${v.id})" class="w-full bg-red-50 text-red-500 hover:bg-red-500 hover:text-white font-bold py-2 rounded-xl text-xs">
                                     <i class="fas fa-trash-alt mr-1"></i> Eliminar
                                 </button>
                             </div>
@@ -953,9 +1039,9 @@
                         <div class="bg-white p-5 rounded-2xl shadow-md border border-slate-100 relative flex gap-4 items-start">
                             <img src="${escapeHtml(c.foto_url)}" alt="Foto comentada del memorial de ${escapeHtml(c.perfil)}" class="w-16 h-16 rounded-xl object-cover shrink-0" loading="lazy">
                             <div class="flex-1 min-w-0">
-                                <span class="text-[10px] font-bold text-blue-500 uppercase tracking-widest mb-1 block"><i class="fas fa-folder-open"></i> ${escapeHtml(c.perfil)}</span>
-                                <p class="font-serif italic text-slate-700 mb-3 text-sm leading-relaxed">"${escapeHtml(c.texto)}"</p>
-                                <button onclick="borrarElemento('comentario', ${c.id})" class="w-full bg-red-50 text-red-500 hover:bg-red-500 hover:text-white font-bold py-2 rounded-xl transition-colors text-xs">
+                                <span class="text-xs font-bold text-blue-500 mb-1 block"><i class="fas fa-folder-open"></i> ${escapeHtml(c.perfil)}</span>
+                                <p class="text-slate-700 mb-3 text-sm leading-relaxed">"${escapeHtml(c.texto)}"</p>
+                                <button onclick="borrarElemento('comentario', ${c.id})" class="w-full bg-red-50 text-red-500 hover:bg-red-500 hover:text-white font-bold py-2 rounded-xl text-xs">
                                     <i class="fas fa-trash-alt mr-1"></i> Eliminar
                                 </button>
                             </div>
@@ -1024,7 +1110,7 @@
             if(nuevoPin.length < 4 || nuevoPin.length > 20) { mostrarToast("El PIN debe tener entre 4 y 20 caracteres.", 'error'); return; }
             
             let btn = document.getElementById('btnConfirmReset');
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando...';
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando…';
             
             fetch(`/api/admin/reset_pin/${perfilAResetear}`, {
                 method: 'PUT',
@@ -1101,7 +1187,7 @@
         function probarAviso(btn) {
             if (!perfilEnGestion) return;
             const original = btn.innerHTML;
-            btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Enviando...';
+            btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Enviando…';
             btn.disabled = true;
 
             fetch(`/api/admin/probar_aviso/${perfilEnGestion}`, { method: 'POST' })
@@ -1124,7 +1210,7 @@
             if (!perfilEnGestion) return;
             const btn = document.getElementById('btnGuardarGestion');
             const original = btn.innerHTML;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando...';
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando…';
             btn.disabled = true;
 
             fetch(`/api/admin/gestion/${perfilEnGestion}`, {
@@ -1158,7 +1244,7 @@
         }
         document.getElementById('btnConfirmDelete').addEventListener('click', function() {
             if(!perfilAEliminar) return;
-            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Borrando...';
+            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Borrando…';
             fetch(`/api/admin/eliminar_perfil/${perfilAEliminar}`, { method: 'DELETE' })
             .then(res => { if (!res.ok) throw new Error(); return res.json(); })
             .then(data => { mostrarToast("Memorial eliminado por completo.", 'exito'); cerrarModalDelete(); cargarDatos(); })
@@ -1187,7 +1273,7 @@
             let btn = document.getElementById('btnGenerarIA');
             let txtArea = document.getElementById('n_bio');
             
-            btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Pensando...';
+            btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Pensando…';
             btn.classList.add('ai-loading');
             btn.disabled = true;
             
@@ -1201,7 +1287,7 @@
                 btn.classList.remove('ai-loading', 'from-purple-600', 'to-indigo-600');
                 btn.classList.add('from-green-500', 'to-emerald-500');
                 setTimeout(() => {
-                    btn.innerHTML = '<i class="fas fa-sparkles"></i> Redactar Biografía';
+                    btn.innerHTML = '<i class="fas fa-magic"></i> Redactar Biografía';
                     btn.classList.remove('from-green-500', 'to-emerald-500');
                     btn.classList.add('from-purple-600', 'to-indigo-600');
                     btn.disabled = false;
@@ -1209,13 +1295,13 @@
             })
             .catch(err => {
                 mostrarToast("Error al conectar con la IA.", 'error');
-                btn.innerHTML = '<i class="fas fa-sparkles"></i> Redactar Biografía'; btn.classList.remove('ai-loading'); btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-magic"></i> Redactar Biografía'; btn.classList.remove('ai-loading'); btn.disabled = false;
             });
         }
 
         function enviarFormularioCrear() {
             let btn = document.getElementById('btnCrearSubmit');
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creando...'; btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creando…'; btn.disabled = true;
 
             let datos = {
                 identificador: document.getElementById('n_id').value, pin_familia: document.getElementById('n_pin').value,

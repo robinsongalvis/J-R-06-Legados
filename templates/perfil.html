@@ -46,6 +46,7 @@
             --text-main: #2c3e50;
             --text-light: #657379;
             --accent: #d4af37;
+            --sobre-acento: #1a1408; /* texto encima del acento */
             --accent-text: #8a6d10; /* dorado oscuro legible sobre fondos claros (AA) */
 
             /* Los componentes del acento por separado, para poder teñir con él.
@@ -90,12 +91,12 @@
                de 1.5s y 1.8s. Eso es ambiente y ceremonia, no interfaz
                respondiendo, y acelerarlo para bajar un número sería empeorar
                el recuerdo para mejorar la métrica. */
-            --mov-rapido: 0.2s;   /* confirmar un toque: se siente, no se ve */
-            --mov-base: 0.3s;     /* el tiempo por defecto de todo */
-            --mov-suave: 0.5s;    /* algo entra o sale de la página */
+            --mov-rapido: 0.16s;   /* confirmar un toque: se siente, no se ve */
+            --mov-base: 0.25s;     /* el tiempo por defecto de todo */
+            --mov-suave: 0.4s;    /* algo entra o sale de la página */
 
-            --curva: cubic-bezier(0.4, 0, 0.2, 1);          /* ir de A a B */
-            --curva-llegada: cubic-bezier(0.16, 1, 0.3, 1); /* llegar y asentarse */
+            --curva: cubic-bezier(0.23, 1, 0.32, 1);          /* ir de A a B */
+            --curva-llegada: cubic-bezier(0.32, 0.72, 0, 1); /* llegar y asentarse */
 
             /* ── Radios ────────────────────────────────────────────────────
                Cuanto más grande la superficie, más suave la esquina.
@@ -148,8 +149,7 @@
                teoría, y esta fase es de contar, no de rediseñar el ritmo.
 
                Lo que NO está acá son las medidas estructurales: el retrato se
-               superpone a la portada con -85px, que es media altura suya, y el
-               botón fijo se alinea con el borde del contenedor con 218px. Esos
+               superpone a la portada con -85px, que es media altura suya. Esos
                números salen de otra dimensión de la página, no de una decisión
                de aire, y cambiarlos rompe la composición en vez de ajustarla.
                Viven declarados en el guardián. */
@@ -269,9 +269,9 @@
         }
 
         @media (min-width: 768px) {
-            body.intro-finished { background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%); display: flex; align-items: center; justify-content: center; padding: var(--esp-6) 0; }
-            body.intro-finished.dark-mode { background: linear-gradient(135deg, #05080f 0%, #0f172a 100%); }
-            .container { margin:0; border-radius: var(--radio-grande); box-shadow: var(--sombra-flotante); border: 8px solid rgba(255,255,255,0.05); height: auto; min-height: auto; overflow: hidden; }
+            body.intro-finished { background: linear-gradient(rgba(0,0,0,0.06), rgba(0,0,0,0.06)), var(--primary-bg); display: flex; align-items: center; justify-content: center; padding: var(--esp-6) 0; }
+            body.intro-finished.dark-mode, body.intro-finished.tema-noche { background: linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.35)), var(--primary-bg); }
+            .container { margin:0; border-radius: var(--radio-grande); box-shadow: var(--sombra-flotante); border: 1px solid var(--border-soft); height: auto; min-height: auto; overflow: hidden; }
             .cover-header { border-top-left-radius: var(--radio-grande) !important; border-top-right-radius: var(--radio-grande) !important; }
         }
 
@@ -279,6 +279,28 @@
             transition: background-color var(--mov-suave) var(--curva), color var(--mov-suave) var(--curva), border-color var(--mov-suave) var(--curva), box-shadow var(--mov-suave) var(--curva); 
         }
         .admin-only { display: none !important; }
+
+        /* ── Controles ─────────────────────────────────────────────────────
+           Todo lo que se toca responde igual: se hunde apenas (0.97) y rápido.
+           Se usa la propiedad scale y no transform porque varios controles ya
+           se posicionan con transform. */
+        :where(button, .btn-ir-mapa, .slider-arrow, .dot, .like-btn, .hl-img-wrap, .gallery-item, .tema-card, .desktop-delete-btn, .msg-delete-btn, .cancel-btn, .trash-btn, .btn-yt-rescue, .familiar-link) {
+            font-family: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+            transition: transform var(--mov-rapido) var(--curva), scale var(--mov-rapido) var(--curva), background-color var(--mov-rapido) var(--curva), color var(--mov-rapido) var(--curva), border-color var(--mov-rapido) var(--curva), box-shadow var(--mov-rapido) var(--curva), opacity var(--mov-rapido) var(--curva);
+        }
+        :where(button, .btn-ir-mapa, .slider-arrow, .dot, .like-btn, .hl-img-wrap, .gallery-item, .tema-card, .desktop-delete-btn, .msg-delete-btn, .cancel-btn, .trash-btn, .btn-yt-rescue, .familiar-link):active { scale: 0.97; }
+        .btn-candle.lit:active { scale: 1; }
+        :where(a, button, [role="button"], [tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+        /* Entradas al bajar: 16px y no 100. Se nota que llega, no que viaja. */
+        [data-aos="fade-up"] { transform: translate3d(0, 16px, 0); }
+        [data-aos="fade-left"] { transform: translate3d(16px, 0, 0); }
+        [data-aos="zoom-in"] { transform: scale(0.94); }
+        body [data-aos][data-aos][data-aos] { transition-timing-function: var(--curva); }
+        .timeline-item[data-aos][data-aos] { transition-property: opacity, transform, box-shadow; }
+        .name, .section-title, .velas-muro-title, .efemeride-anios { text-wrap: balance; letter-spacing: -0.015em; }
+        .name { letter-spacing: -0.025em; }
+
 
         /* ==========================================
            PANTALLA DE BIENVENIDA 
@@ -304,17 +326,15 @@
         /* El 0.5s final es el RETRASO de la coreografía del intro, no una duración
            de interfaz: no se tokeniza, o el ritmo de la apertura quedaría atado a
            la velocidad de los botones. */
-        .welcome-content { opacity: 0; animation: fadeInUp 1.5s var(--curva-llegada) 0.5s forwards; }
+        .welcome-content { opacity: 0; animation: fadeInUp 1.5s var(--curva-llegada) 0.4s forwards; }
         .welcome-content i { font-size: var(--ico-4); color: var(--accent); margin-bottom: var(--esp-5); animation: floatUp 3s infinite ease-in-out; filter: drop-shadow(0 0 20px rgba(var(--acento-rgb), var(--tinte-borde))); }
         .welcome-content p { font-size: var(--txt-3); font-style: italic; color: #cbd5e1; letter-spacing: 3px; text-transform: uppercase; margin:0; }
         .welcome-content h1 { font-family: 'Playfair Display', serif; font-size: 40px; margin: var(--esp-2) 0; color: #ffffff; font-weight: 400; letter-spacing: 1px; text-shadow: 0 5px 20px rgba(0,0,0,0.6); line-height: 1.2; }
         .welcome-delay { animation: fadeIn 2s ease-in-out 1.8s forwards; opacity: 0; margin-top: var(--esp-6); font-size: var(--txt-3); color: #94a3b8; font-style: italic; font-weight: 300; }
-        #btnSaltarIntro { position: absolute; bottom: calc(28px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); opacity: 0; animation: fadeIn 1s ease-in-out 2.2s forwards; background: rgba(255,255,255,0.12); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.3); color: #fff; padding: var(--esp-2) var(--esp-5); border-radius: var(--radio-pastilla); font-family: 'Lato', sans-serif; font-size: var(--txt-3); font-weight: bold; letter-spacing: 0.5px; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: background var(--mov-base), transform var(--mov-base); z-index: 2; }
-        #btnSaltarIntro:hover { background: rgba(255,255,255,0.25); transform: translateX(-50%) translateY(-2px); }
+        #btnSaltarIntro { position: absolute; bottom: calc(28px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); opacity: 0; animation: fadeIn 1s ease-in-out 2.2s forwards; background: rgba(255,255,255,0.12); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.3); color: #fff; padding: var(--esp-2) var(--esp-5); border-radius: var(--radio-pastilla); font-family: 'Lato', sans-serif; font-size: var(--txt-3); font-weight: bold; letter-spacing: 0.5px; cursor: pointer; display: flex; align-items: center; gap: 8px; z-index: 2; }
         #welcome-screen.oculto { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--mov-suave) var(--curva), visibility var(--mov-suave) var(--curva); }
 
         @keyframes cinematicZoom { from { transform: scale(1); } to { transform: scale(1.15); } }
-        @keyframes fadeOutWelcome { to { opacity: 0; visibility: hidden; pointer-events: none; transform: scale(1.05); } } 
         @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } } 
         @keyframes floatParticle { 0% { transform: translateY(0) scale(1); opacity: 0.5; } 100% { transform: translateY(-40px) scale(1.2); opacity: 0.8; } }
         @keyframes floatUp { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
@@ -323,23 +343,23 @@
         /* ==========================================
            HEADER PORTADA & CONTROLES
            ========================================== */
-        .cover-header { height: 280px; width: 100%; position: relative; border-bottom-left-radius: var(--radio-grande); border-bottom-right-radius: var(--radio-grande); box-shadow: var(--sombra-2) var(--sombra-color); overflow: hidden; background: #000;}
-        .slider-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; }
+        .cover-header { height: 380px; width: 100%; position: relative; overflow: hidden;}
+        .slider-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; --disolver: linear-gradient(to bottom, #000 42%, rgba(0,0,0,0.86) 56%, rgba(0,0,0,0.55) 72%, rgba(0,0,0,0.2) 88%, transparent); -webkit-mask-image: var(--disolver); mask-image: var(--disolver); }
         .slide { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.2s ease-in-out; }
         .slide.active { opacity: 1; z-index: 1; }
         .cover-media { width: 100%; height: 100%; object-fit: cover; }
-        .cover-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(to bottom, transparent 0%, transparent 60%, var(--primary-bg) 100%); border-bottom-left-radius: var(--radio-grande); border-bottom-right-radius: var(--radio-grande); z-index: 2; transition: background var(--mov-suave) var(--curva); pointer-events: none;}
-        .cover-controls { position: absolute; top: calc(20px + env(safe-area-inset-top)); left: 20px; right: 20px; display: flex; justify-content: space-between; z-index: 10; }
-        .glass-btn { background: rgba(0, 0, 0, 0.4); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 50%; width: 45px; height: 45px; display: flex; justify-content: center; align-items: center; color: white; font-size: var(--ico-2); cursor: pointer; box-shadow: var(--sombra-flotante); transition: var(--mov-base); }
-        .glass-btn:hover { background: rgba(0, 0, 0, 0.7); transform: scale(1.1); }
-        .theme-btn { background: rgba(255, 255, 255, 0.15); color: #f1c40f; border: 1px solid rgba(255, 255, 255, 0.3); }
+        .cover-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(to bottom, rgba(0,0,0,0.3), transparent 38%); z-index: 2; pointer-events: none;}
+        .cover-controls { position: absolute; top: calc(20px + env(safe-area-inset-top)); left: 20px; right: 20px; display: flex; justify-content: space-between; z-index: 10; pointer-events: none; }
+        .cover-controls > * { pointer-events: auto; }
+        .glass-btn { background: rgba(20, 20, 24, 0.34); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 50%; width: 44px; height: 44px; display: flex; justify-content: center; align-items: center; color: white; font-size: var(--ico-2); cursor: pointer; }
+        
 
-        .slider-dots { position: absolute; top: calc(20px + env(safe-area-inset-top)); left: 0; width: 100%; display: flex; justify-content: center; gap: 8px; z-index: 6; }
-        .dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.4); cursor: pointer; transition: var(--mov-base); }
-        .dot.active { background: white; transform: scale(1.5); }
+        .slider-dots { position: absolute; top: calc(20px + env(safe-area-inset-top)); left: 0; width: 100%; display: flex; justify-content: center; gap: 0; z-index: 6; pointer-events: none; }
+        .dot { width: 24px; height: 24px; padding: 0; border: none; background: none; display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; }
+        .dot::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.4); transition: transform var(--mov-base) var(--curva), background-color var(--mov-base) var(--curva); }
+        .dot.active::before { background: white; transform: scale(1.5); }
         .slider-arrows { position: absolute; top: 40%; width: 100%; display: flex; justify-content: space-between; transform: translateY(-50%); z-index: 5; padding:0 var(--esp-3); pointer-events: none;}
-        .slider-arrow { pointer-events: auto; width: 35px; height: 35px; background: rgba(0,0,0,0.3); color: white; display: flex; justify-content: center; align-items: center; border-radius: 50%; cursor: pointer; -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); opacity: 0.7; transition: var(--mov-base);}
-        .slider-arrow:hover { opacity: 1; background: rgba(0,0,0,0.6); }
+        .slider-arrow { pointer-events: auto; border: none; padding: 0; width: 35px; height: 35px; background: rgba(0,0,0,0.3); color: white; display: flex; justify-content: center; align-items: center; border-radius: 50%; cursor: pointer; -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); opacity: 0.7;}
         @media (max-width: 768px) { .slider-arrows { display: none; } }
 
         /* ==========================================
@@ -347,26 +367,27 @@
            ========================================== */
         .profile-wrapper { position: relative; width: 170px; height: 170px; margin: -85px auto 0px; z-index: 10; }
         .profile-pic { width: 160px; height: 160px; border-radius: 50%; object-fit: cover; border: 5px solid var(--primary-bg); background: var(--card-bg); box-shadow: var(--sombra-2) var(--sombra-color), 0 0 0 1px rgba(var(--acento-rgb), var(--tinte-borde)); transition: border-color var(--mov-suave) var(--curva);}
-        .profile-pic:hover { transform: scale(1.05); box-shadow: var(--sombra-flotante), 0 0 0 2px rgba(var(--acento-rgb), var(--tinte-pleno)); }
         .main-info { text-align: center; padding:0 var(--esp-4); width: 100%; padding-top: var(--esp-3); }
-        .name { font-family: 'Playfair Display', serif; font-size: var(--txt-7); margin: var(--esp-2) 0 var(--esp-1); font-weight: 600; color: var(--text-main); word-wrap: break-word;}
-        .dates { font-size: var(--txt-3); color: var(--text-light); letter-spacing: 3px; text-transform: uppercase; font-weight: bold;}
+        .name { font-family: 'Playfair Display', serif; font-size: var(--txt-7); line-height: 1.12; margin: var(--esp-2) 0; font-weight: 600; color: var(--text-main); word-wrap: break-word;}
+        .dates { font-size: var(--txt-3); color: var(--text-light); letter-spacing: 0.08em; font-variant-numeric: lining-nums tabular-nums;}
         .memory-of { font-family: 'Playfair Display', serif; font-style: italic; color: var(--accent-text); margin-top: var(--esp-2); font-size: var(--txt-4); word-wrap: break-word;}
 
         .candle-container { margin: var(--esp-5) auto var(--esp-2); display: flex; flex-direction: column; align-items: center; justify-content: center; }
-        .btn-candle { background: var(--card-bg); border: 1px solid var(--border-soft); color: var(--text-main); padding: var(--esp-2) var(--esp-5); border-radius: var(--radio-pastilla); font-family: 'Lato', sans-serif; font-weight: bold; font-size: var(--txt-3); cursor: pointer; display: flex; align-items: center; gap: 10px; box-shadow: var(--sombra-1) var(--sombra-color); transition: all var(--mov-base) var(--curva); }
-        .btn-candle:hover { transform: translateY(-3px); box-shadow: var(--brillo); border-color: rgba(var(--acento-rgb), var(--tinte-borde)); }
+        .btn-candle { background: var(--card-bg); border: 1px solid var(--border-soft); color: var(--text-main); padding: var(--esp-2) var(--esp-5); border-radius: var(--radio-pastilla); font-family: 'Lato', sans-serif; font-weight: bold; font-size: var(--txt-3); cursor: pointer; display: flex; align-items: center; gap: 10px; box-shadow: var(--sombra-1) var(--sombra-color); }
         .btn-candle.lit { background: rgba(var(--acento-rgb), var(--tinte-velo)); border-color: var(--accent); cursor: default; transform: none; box-shadow: var(--brillo); }
-        .candle-icon { font-size: var(--ico-2); color: var(--text-light); transition: var(--mov-base); }
+        .candle-icon { font-size: var(--ico-2); color: var(--text-light); transition: color var(--mov-base) var(--curva), text-shadow var(--mov-base) var(--curva); }
         .btn-candle.lit .candle-icon { color: #f39c12; text-shadow: 0 0 10px #f1c40f, 0 0 20px #e67e22; animation: flicker 2s infinite alternate; }
         .candle-count-text { margin-top: var(--esp-2); font-size: var(--txt-2); color: var(--text-light); font-weight: bold; letter-spacing: 0.5px; }
         @keyframes flicker { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.8; transform: scale(1.05); } }
 
+        @media (min-width: 768px) { .name { font-size: 40px; } }
+        .bio-text, .dedicatorias-vacio, .velas-muro-section p { text-wrap: pretty; }
+        .gallery-container { margin-bottom: var(--esp-5); }
+
+        .system-modal > :focus { outline: none; }
         /* Pantallas pequeñas: hero más compacto para acercar el contenido */
         @media (max-width: 420px) {
-            .cover-header { height: 240px; }
-            .name { font-size: var(--txt-6); }
-            .dates { font-size: var(--txt-3); letter-spacing: 2px; }
+            .cover-header { height: 340px; }
             .memory-of { font-size: var(--txt-4); margin-top: var(--esp-2); }
             .candle-container { margin: var(--esp-4) auto var(--esp-2); }
             .main-info { padding-top: var(--esp-2); }
@@ -390,15 +411,15 @@
            temas, tres no son dorados (bosque verde, jardín violeta, atardecer
            terracota) y un bloque dorado ahí se ve pegado con cinta. Todo el
            color sale de las variables del tema, así que se adapta a los cinco.
-           La barra superior es lo que lo distingue de una tarjeta cualquiera. */
+           Lo distingue el medallón con el icono, no una franja de color. */
         .efemeride-card {
             margin:0 var(--esp-4) var(--esp-5); padding: var(--esp-4); border-radius: var(--radio-grande);
             background: var(--card-bg); color: var(--text-main); text-align: center;
-            border: 1px solid var(--border-soft); border-top: 3px solid var(--accent);
+            border: 1px solid var(--border-soft);
             box-shadow: var(--sombra-2) var(--sombra-color);
         }
         .efemeride-etiqueta { font-size: var(--txt-1); text-transform: uppercase; letter-spacing: 1.2px; color: var(--accent-text); font-weight: bold; display: block; margin-bottom: var(--esp-2); }
-        .efemeride-icono { width: 46px; height: 46px; margin:0 auto var(--esp-2); border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--input-bg); border: 2px solid var(--accent); color: var(--accent-text); font-size: var(--ico-2); }
+        .efemeride-icono { width: 46px; height: 46px; margin:0 auto var(--esp-2); border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(var(--acento-rgb), var(--tinte-suave)); color: var(--accent-text); font-size: var(--ico-2); }
         .efemeride-anios { font-family: 'Playfair Display', serif; font-size: var(--txt-6); line-height: 1.2; margin:0 0 var(--esp-1); color: var(--text-main); }
         .efemeride-titulo { font-family: 'Playfair Display', serif; font-style: italic; font-size: var(--txt-4); margin:0 0 var(--esp-2); color: var(--accent-text); word-wrap: break-word; }
         /* --text-main y no --text-light: sobre las tarjetas claras de los temas
@@ -415,8 +436,7 @@
         }
         .highlight-card h4 { margin:0 0 var(--esp-2); font-size: var(--txt-2); text-transform: uppercase; color: var(--text-light); letter-spacing: 0.5px; }
         .hl-img-wrap { width: 100%; aspect-ratio: 1; border-radius: var(--radio-chico); overflow: hidden; position: relative; cursor: pointer; }
-        .hl-img-wrap img { width: 100%; height: 100%; object-fit: cover; transition: var(--mov-suave); }
-        .hl-img-wrap:hover img { transform: scale(1.05); filter: brightness(1.1); }
+        .hl-img-wrap img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--mov-suave) var(--curva); }
         .hl-likes-badge { position: absolute; bottom: 8px; left: 8px; background: rgba(0,0,0,0.6); color: white; padding: var(--esp-1) var(--esp-2); border-radius: var(--radio-pastilla); font-size: var(--txt-1); font-weight: bold; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 
         /* ==========================================
@@ -426,26 +446,24 @@
         .gallery-header .section-title { margin-bottom: var(--esp-1); }
         .total-likes-text { font-size: var(--txt-2); color: var(--text-light); font-weight: bold; margin:0; }
 
-        .gallery-container { padding:0 var(--esp-1); width: 100%;}
-        .gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+        .gallery-container { padding:0 var(--esp-4); width: 100%;}
+        .gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; border-radius: var(--radio); overflow: hidden; }
         .gallery-empty { text-align: center; padding: var(--esp-6) var(--esp-4); color: var(--text-light); }
         .gallery-empty i { font-size: var(--ico-4); color: var(--accent); opacity: 0.4; display: block; margin-bottom: var(--esp-2); }
         .gallery-empty p { font-size: var(--txt-3); font-style: italic; margin:0; }
         .gallery-item { aspect-ratio: 1/1; overflow: hidden; cursor: pointer; position: relative; background: rgba(128,128,128,0.12); }
         .gallery-item img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--mov-suave) var(--curva), opacity var(--mov-suave) var(--curva); pointer-events: none; opacity: 0; }
         .gallery-item img.cargada { opacity: 1; }
-        .gallery-item:hover { z-index: 10; border-radius: var(--radio-chico);}
-        .gallery-item:hover img { transform: scale(1.1); filter: brightness(1.1);}
         /* Fotos ocultas hasta que el scroll las pide (carga progresiva tipo Instagram) */
         .gallery-item.pendiente { display: none; }
         #galeriaSentinel { height: 1px; }
         .galeria-cargando { text-align: center; padding: var(--esp-4); color: var(--text-light); font-size: var(--txt-2); }
         .galeria-cargando i { color: var(--accent); margin-right: var(--esp-1); }
         /* Corazón al dar doble toque */
-        .doble-tap-corazon { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(0); color: #fff; font-size: var(--ico-4); text-shadow: 0 3px 14px rgba(0,0,0,0.45); pointer-events: none; z-index: 12; }
+        .doble-tap-corazon { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(0.6); color: #fff; font-size: var(--ico-4); text-shadow: 0 3px 14px rgba(0,0,0,0.45); opacity: 0; pointer-events: none; z-index: 12; }
         .doble-tap-corazon.animar { animation: latidoCorazon 0.9s var(--curva-llegada) forwards; }
         @keyframes latidoCorazon {
-            0% { transform: translate(-50%,-50%) scale(0); opacity: 0; }
+            0% { transform: translate(-50%,-50%) scale(0.6); opacity: 0; }
             35% { transform: translate(-50%,-50%) scale(1.15); opacity: 1; }
             60% { transform: translate(-50%,-50%) scale(0.95); opacity: 1; }
             100% { transform: translate(-50%,-50%) scale(1.3); opacity: 0; }
@@ -462,7 +480,7 @@
         .voz-sub { font-size: var(--txt-2); color: var(--text-light); margin-top: var(--esp-1); }
         .voz-player { display: flex; align-items: center; gap: 15px; position: relative; z-index: 1; }
         .voz-play { width: 54px; height: 54px; min-width: 54px; border-radius: 50%; border: none; cursor: pointer; background: linear-gradient(135deg, #e3c15a, #b8952c); color: #1a1408; font-size: var(--ico-2); display: flex; align-items: center; justify-content: center; box-shadow: var(--brillo); transition: transform var(--mov-rapido) var(--curva); padding-left: 3px; }
-        .voz-play:active { transform: scale(0.93); }
+        .voz-play:active { transform: scale(0.93); scale: 1; }
         .voz-play.sonando { padding-left:0; }
         .voz-onda { flex: 1; display: flex; align-items: center; gap: 2px; height: 46px; cursor: pointer; touch-action: manipulation; }
         .voz-barra { flex: 1; min-width: 2px; border-radius: var(--radio-pastilla); background: currentColor; opacity: 0.2; transform-origin: center; transition: opacity var(--mov-rapido) var(--curva), background var(--mov-rapido) var(--curva); }
@@ -482,13 +500,13 @@
         .item-likes-overlay.has-likes i { color: #e74c3c; }
 
         .pop-heart { 
-            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0); 
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.6); 
             color: #e74c3c; font-size: var(--ico-4); text-shadow: 0 5px 15px rgba(0,0,0,0.5); 
             opacity: 0; pointer-events: none; z-index: 20;
         }
         .pop-heart.animate { animation: popHeartAnim var(--mov-suave) var(--curva-llegada) forwards; }
         @keyframes popHeartAnim {
-            0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+            0% { transform: translate(-50%, -50%) scale(0.6); opacity: 0; }
             30% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
             70% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
             100% { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
@@ -498,14 +516,15 @@
            EL NUEVO VISOR LIGHTBOX 
            ========================================== */
         #lightbox { 
-            display: none; position: fixed; z-index: 10000; left: 0; top: 0; width: 100%; height: 100dvh; 
+            display: flex; visibility: hidden; pointer-events: none; position: fixed; z-index: 10000; left: 0; top: 0; width: 100%; height: 100dvh; 
             background-color: rgba(0,0,0,0.95); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); flex-direction: column;
-            opacity: 0; transition: opacity var(--mov-base) var(--curva);
+            opacity: 0; transition: opacity var(--mov-rapido) var(--curva), visibility var(--mov-rapido) var(--curva);
         }
-        #lightbox.show { display: flex; opacity: 1; }
+        #lightbox.show { visibility: visible; pointer-events: auto; opacity: 1; transition: opacity var(--mov-base) var(--curva), visibility var(--mov-base) var(--curva); }
+        #lightbox.show .lightbox-img { scale: 1; }
         
         .lb-header-bar { width: 100%; padding: var(--esp-3) var(--esp-5); display: flex; justify-content: flex-end; z-index: 10002; }
-        .lb-close { color: white; font-size: var(--ico-4); cursor: pointer; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+        .lb-close { background: none; border: none; padding: 0; width: 44px; height: 44px; line-height: 1; color: white; font-size: var(--ico-4); cursor: pointer; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
         
         .lb-content-area { 
             flex: 1; display: flex; align-items: center; justify-content: center; position: relative; 
@@ -513,7 +532,7 @@
         }
         .lightbox-img { 
             max-width: 100%; max-height: 100%; object-fit: contain; 
-            transform: scale(1); transition: transform var(--mov-base) var(--curva-llegada); 
+            transform: scale(1); scale: 0.96; transition: transform var(--mov-base) var(--curva-llegada), scale var(--mov-base) var(--curva), opacity var(--mov-rapido) var(--curva); 
             touch-action: pinch-zoom; will-change: transform;
         }
 
@@ -526,18 +545,18 @@
         
         .lb-actions { display: flex; justify-content: space-between; margin-bottom: var(--esp-3); border-bottom: 1px solid var(--border-soft); padding-bottom: var(--esp-3);}
         .lb-action-btn { background: none; border: none; color: var(--text-main); font-size: var(--txt-3); font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 8px; font-family: 'Lato';}
-        .lb-action-btn i { font-size: var(--ico-2); color: var(--text-light); transition: var(--mov-base);}
+        .lb-action-btn i { font-size: var(--ico-2); color: var(--text-light); transition: color var(--mov-rapido) var(--curva);}
         .lb-action-btn.liked i { color: #e74c3c; animation: pulse var(--mov-suave); }
         
         .lb-comments-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: var(--esp-2); }
-        .lb-comment-item { background: var(--input-bg); padding: var(--esp-2) var(--esp-3); border-radius: var(--radio-chico); font-size: var(--txt-2); color: var(--text-main); font-style: italic; border-left: 3px solid var(--accent);}
+        .lb-comment-item { background: var(--input-bg); padding: var(--esp-2) var(--esp-3); border-radius: var(--radio-chico); font-size: var(--txt-2); color: var(--text-main); font-style: italic;}
         .lb-no-comments { text-align: center; color: var(--text-light); font-size: var(--txt-2); font-style: italic; margin:auto 0; }
         
         .lb-input-group { display: flex; gap: 10px; display: none; animation: fadeIn var(--mov-base) forwards;}
         .lb-input-group input { flex: 1; padding: var(--esp-2); border-radius: var(--radio-pastilla); border: 1px solid var(--border-soft); background: var(--input-bg); color: var(--text-main); outline: none; font-family: 'Lato'; font-size: var(--txt-4);}
-        .lb-input-group button { background: var(--accent); color: white; border: none; border-radius: 50%; width: 42px; height: 42px; display: flex; justify-content: center; align-items: center; cursor: pointer; }
+        .lb-input-group button { background: var(--accent); color: var(--sobre-acento); border: none; border-radius: 50%; width: 42px; height: 42px; display: flex; justify-content: center; align-items: center; cursor: pointer; }
 
-        .lightbox-prev, .lightbox-next { position: absolute; top: 50%; transform: translateY(-50%); color: white; font-size: var(--ico-3); cursor: pointer; padding: var(--esp-4); z-index: 10001; background: rgba(0,0,0,0.3); border-radius: 50%; display: flex; align-items: center; justify-content: center; width: 60px; height: 60px;}
+        .lightbox-prev, .lightbox-next { border: none; position: absolute; top: 50%; transform: translateY(-50%); color: white; font-size: var(--ico-3); cursor: pointer; padding: var(--esp-4); z-index: 10001; background: rgba(0,0,0,0.3); border-radius: 50%; display: flex; align-items: center; justify-content: center; width: 60px; height: 60px;}
         .lightbox-prev { left: 20px; } .lightbox-next { right: 20px; }
         @media (max-width: 768px) { .lightbox-prev, .lightbox-next { display: none; } }
 
@@ -566,69 +585,62 @@
             padding-left: var(--esp-1);
         }
         .yt-fachada:active .yt-fachada-play { transform: scale(0.93); }
-        .btn-yt-rescue { display: inline-flex; align-items: center; gap: 7px; margin-top: var(--esp-2); background: rgba(255,0,0,0.08); color: #e53935; border: 1px solid rgba(229,57,53,0.35); border-radius: var(--radio-pastilla); padding: var(--esp-1) var(--esp-3); font-size: var(--txt-2); font-weight: bold; text-decoration: none; transition: var(--mov-base); }
-        .btn-yt-rescue:hover { background: rgba(255,0,0,0.15); transform: translateY(-1px); }
+        .btn-yt-rescue { display: inline-flex; align-items: center; gap: 7px; margin-top: var(--esp-2); background: rgba(255,0,0,0.08); color: #e53935; border: 1px solid rgba(229,57,53,0.35); border-radius: var(--radio-pastilla); padding: var(--esp-1) var(--esp-3); font-size: var(--txt-2); font-weight: bold; text-decoration: none; }
         
         .bio-section { padding: var(--esp-2) var(--esp-4) var(--esp-6); width: 100%; }
         .section-title { font-family: 'Playfair Display', serif; text-align: center; font-size: var(--txt-6); margin-bottom: var(--esp-5); color: var(--text-main); position: relative;}
-        .bio-text { line-height: 1.8; text-align: center; font-size: var(--txt-4); color: var(--text-light); font-weight: 300; position: relative; padding: var(--esp-5) var(--esp-4); background: var(--card-bg); border-radius: var(--radio-grande); box-shadow: var(--sombra-2) var(--sombra-color); font-style: italic; word-wrap: break-word;}
+        .bio-text { line-height: 1.8; text-align: center; font-size: var(--txt-4); color: var(--text-main); font-weight: 400; position: relative; padding: var(--esp-5) var(--esp-4); background: var(--card-bg); border-radius: var(--radio-grande); box-shadow: var(--sombra-2) var(--sombra-color); font-style: italic; word-wrap: break-word;}
         .bio-text::before { content: "❝"; font-size: 80px; color: rgba(var(--acento-rgb), var(--tinte-suave)); position: absolute; top: -15px; left: 15px; font-family: serif; line-height: 1;}
-        .bio-text::after { content: "❞"; font-size: 80px; color: rgba(var(--acento-rgb), var(--tinte-suave)); position: absolute; bottom: -45px; right: 15px; font-family: serif; line-height: 1;}
+        .bio-text::after { content: "❞"; font-size: 80px; color: rgba(var(--acento-rgb), var(--tinte-suave)); position: absolute; bottom: -35px; right: 15px; font-family: serif; line-height: 1;}
 
         .timeline-section { padding: var(--esp-2) var(--esp-4) var(--esp-6); width: 100%; }
         .title-with-btn { display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: var(--esp-5);}
         .add-timeline-btn { background: rgba(var(--acento-rgb), var(--tinte-velo)); color: var(--accent); border: 1px solid rgba(var(--acento-rgb), var(--tinte-borde)); border-radius: 50%; width: 30px; height: 30px; display: flex; justify-content: center; align-items: center; cursor: pointer;}
         .timeline { border-left: 3px solid var(--accent); margin-left: var(--esp-3); padding-left: var(--esp-5); position: relative;}
-        .timeline-item { position: relative; margin-bottom: var(--esp-6); padding: var(--esp-4); background: var(--card-bg); border-radius: var(--radio); box-shadow: var(--sombra-2) var(--sombra-color); border: 1px solid var(--border-soft); padding-right: var(--esp-5); transition: var(--transition-smooth);}
-        /* Sube Y se enciende: la sombra dice la altura, el brillo dice el foco. */
-        .timeline-item:hover { transform: translateY(-5px); box-shadow: var(--sombra-2) var(--sombra-color), var(--brillo); }
-        .timeline-icon { position: absolute; left: -43px; top: 15px; width: 32px; height: 32px; background: var(--card-bg); border: 3px solid var(--accent); border-radius: 50%; box-shadow: var(--brillo); display: flex; justify-content: center; align-items: center; color: var(--accent); font-size: var(--ico-1); transition: var(--mov-base); z-index: 2;}
-        .timeline-item:hover .timeline-icon { background: var(--accent); color: white; transform: scale(1.1); }
+        .timeline-item { position: relative; margin-bottom: var(--esp-6); padding: var(--esp-4); background: var(--card-bg); border-radius: var(--radio); box-shadow: var(--sombra-2) var(--sombra-color); border: 1px solid var(--border-soft); padding-right: var(--esp-5); transition: box-shadow var(--mov-base) var(--curva);}
+        .timeline-icon { position: absolute; left: -43px; top: 15px; width: 32px; height: 32px; background: var(--card-bg); border: 3px solid var(--accent); border-radius: 50%; box-shadow: var(--brillo); display: flex; justify-content: center; align-items: center; color: var(--accent); font-size: var(--ico-1); transition: background-color var(--mov-base) var(--curva), color var(--mov-base) var(--curva); z-index: 2;}
         .timeline-year { display: inline-block; background: rgba(var(--acento-rgb), var(--tinte-suave)); color: var(--accent-text); padding: var(--esp-1) var(--esp-2); border-radius: var(--radio-pastilla); font-weight: 700; font-size: var(--txt-3); margin-bottom: var(--esp-2); border: 1px solid rgba(var(--acento-rgb), var(--tinte-borde)); box-shadow: var(--sombra-1) var(--sombra-color);}
         .timeline-event { font-size: var(--txt-3); color: var(--text-light); margin-top: var(--esp-1); line-height: 1.5; word-wrap: break-word;}
         .timeline-event strong { color: var(--text-main); display: block; font-size: var(--txt-4); margin-bottom: var(--esp-1);}
-        .timeline-controls { position: absolute; right: 10px; top: 15px; display: flex; gap: 8px; opacity: 0; transition: var(--mov-base); z-index: 10;}
-        .timeline-item:hover .timeline-controls { opacity: 1; }
-        @media (max-width: 768px) { .timeline-controls { opacity: 0.8 !important; } }
+        .timeline-controls { position: absolute; right: 10px; top: 15px; display: flex; gap: 8px; opacity: 0; transition: opacity var(--mov-rapido) var(--curva); z-index: 10;}
         .tl-ctrl-btn { color: var(--text-light); cursor: pointer; font-size: var(--ico-1); background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: var(--radio-chico); padding: var(--esp-1); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);}
 
         .guestbook-section { padding:0 var(--esp-4) var(--esp-6); width: 100%; }
         .messages-list { display: flex; flex-direction: column; gap: 15px; margin-bottom: var(--esp-4); padding: var(--esp-1); }
         
         #timelineWrapper, #recuerdosWrapper { overflow: hidden; position: relative; transition: max-height var(--mov-suave) var(--curva); cursor: default; }
-        #timelineWrapper { max-height: 240px; }
-        #recuerdosWrapper { max-height: 220px; }
-        #timelineWrapper.expanded, #recuerdosWrapper.expanded { max-height: 5000px; overflow: visible; }
+        #timelineWrapper { --alto-plegado: 240px; max-height: var(--alto-plegado); }
+        #recuerdosWrapper { --alto-plegado: 220px; max-height: var(--alto-plegado); }
         
-        .collapsible-fade { position: absolute; bottom: 0; left: 0; right: 0; height: 120px; background: linear-gradient(to bottom, rgba(15,23,42,0) 0%, var(--primary-bg) 100%); pointer-events: none; z-index: 5; transition: opacity var(--mov-base); }
+        .collapsible-fade { position: absolute; bottom: 0; left: 0; right: 0; height: 120px; background: linear-gradient(to bottom, transparent, var(--primary-bg)); pointer-events: none; z-index: 5; transition: opacity var(--mov-base); }
         .collapsible-wrapper.expanded .collapsible-fade, .expanded .collapsible-fade { opacity: 0; }
-        .btn-ver-mas { display: block; margin: var(--esp-2) auto var(--esp-4); background: rgba(var(--acento-rgb), var(--tinte-velo)); border: 1px solid var(--accent); color: var(--accent); padding: var(--esp-2) var(--esp-5); border-radius: var(--radio-pastilla); font-size: var(--txt-3); font-weight: bold; cursor: pointer; transition: var(--mov-base); box-shadow: var(--sombra-1) var(--sombra-color); }
-        .btn-ver-mas:hover { background: var(--accent); color: white; transform: translateY(-2px); }
-        .message-card { background: var(--card-bg); padding: var(--esp-4); border-radius: var(--radio); border-left: 4px solid var(--accent); box-shadow: var(--sombra-1) var(--sombra-color); position: relative; }
-        .msg-delete-btn { position: absolute; top: 10px; right: 10px; color: var(--text-light); cursor: pointer; font-size: var(--ico-1); padding: var(--esp-1); opacity: 0.5;}
+        .btn-ver-mas { display: block; margin: var(--esp-2) auto var(--esp-4); background: rgba(var(--acento-rgb), var(--tinte-velo)); border: 1px solid var(--accent); color: var(--accent); padding: var(--esp-2) var(--esp-5); border-radius: var(--radio-pastilla); font-size: var(--txt-3); font-weight: bold; cursor: pointer; box-shadow: var(--sombra-1) var(--sombra-color); }
+        .message-card { background: var(--card-bg); padding: var(--esp-4); border-radius: var(--radio); border: 1px solid var(--border-soft); box-shadow: var(--sombra-1) var(--sombra-color); position: relative; }
+        .msg-delete-btn { background: none; border: none; position: absolute; top: 10px; right: 10px; color: var(--text-light); cursor: pointer; font-size: var(--ico-1); padding: var(--esp-1); opacity: 0.5;}
         .message-text { font-style: italic; color: var(--text-light); font-size: var(--txt-3); line-height: 1.5; margin-bottom: var(--esp-3); padding-right: var(--esp-3); word-wrap: break-word;}
         .message-author { display: block; font-weight: bold; font-size: var(--txt-3); color: var(--text-main); text-align: right; margin-bottom: var(--esp-1);}
         .message-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-soft); padding-top: var(--esp-2); margin-top: var(--esp-1); font-size: var(--txt-2); color: var(--text-light);}
-        .like-btn { cursor: pointer; display: flex; align-items: center; gap: 5px; user-select: none;}
-        .like-btn i { font-size: var(--ico-1); transition: transform var(--mov-base), color var(--mov-base); color: var(--text-light);}
+        .like-btn { background: none; border: none; padding: var(--esp-1) 0; font-size: inherit; color: inherit; cursor: pointer; display: flex; align-items: center; gap: 5px; user-select: none;}
+        .like-btn i { font-size: var(--ico-1); transition: color var(--mov-rapido) var(--curva); color: var(--text-light);}
         .like-btn.liked i { color: #e74c3c; }
 
         .action-buttons-container { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: var(--esp-4);}
-        .btn-elegant { background: linear-gradient(135deg, #2c3e50, #1a252f); color: white; border: none; padding: var(--esp-3) var(--esp-4); border-radius: var(--radio-pastilla); cursor: pointer; font-size: var(--txt-3); font-weight: bold; letter-spacing: 1px; box-shadow: var(--sombra-flotante); display: flex; align-items: center; justify-content: center; gap: 10px; flex: 1; min-width: 200px; max-width: 300px;}
-        .btn-share { background: linear-gradient(135deg, #d4af37, #b5952f); }
+        .btn-elegant { background: #2c3e50; color: white; border: none; padding: var(--esp-3) var(--esp-4); border-radius: var(--radio-pastilla); cursor: pointer; font-size: var(--txt-3); font-weight: bold; box-shadow: var(--sombra-1) var(--sombra-color); display: flex; align-items: center; justify-content: center; gap: 10px; flex: 1; min-width: 200px; max-width: 300px;}
+        .btn-share { background: #d4af37; color: #1a1408; }
 
         .upload-zone { border: 2px dashed var(--border-soft); border-radius: var(--radio); padding: var(--esp-5) var(--esp-4); text-align: center; background: var(--card-bg); cursor: pointer; margin:0 var(--esp-5) var(--esp-5); }
         .upload-zone i { font-size: var(--ico-4); color: var(--text-light); margin-bottom: var(--esp-2);}
         .upload-zone p { color: var(--text-light); font-size: var(--txt-3); font-weight: bold; margin:0;}
         .upload-zone small { color: var(--text-light); font-size: var(--txt-2); display: block; margin-top: var(--esp-1); opacity: 0.7;}
-        .desktop-delete-btn { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.5); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); color: white; width: 28px; height: 28px; border-radius: 50%; display: flex; justify-content: center; align-items: center; opacity: 0; z-index: 15; border: 1px solid rgba(255,255,255,0.3); font-size: var(--ico-1);}
-        .gallery-item:hover .desktop-delete-btn { opacity: 1; }
+        .desktop-delete-btn { padding: 0; cursor: pointer; position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.5); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); color: white; width: 28px; height: 28px; border-radius: 50%; display: flex; justify-content: center; align-items: center; opacity: 0; z-index: 15; border: 1px solid rgba(255,255,255,0.3); font-size: var(--ico-1);}
         @media (max-width: 768px) { .desktop-delete-btn { display: none; } }
         .gallery-item.selected-for-delete { transform: scale(0.9); box-shadow: 0 0 0 4px #e74c3c; border-radius: var(--radio-chico); z-index: 100; filter: brightness(0.6);}
-        .gallery-item.selected-for-delete::after { content: '\f00c'; font-family: 'Font Awesome 5 Free'; font-weight: 900; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-size: var(--ico-4); text-shadow: 0 2px 10px rgba(0,0,0,0.5);}
+        .gallery-item.selected-for-delete::after { content: '\f00c'; font-family: 'Font Awesome 6 Free'; font-weight: 900; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-size: var(--ico-4); text-shadow: 0 2px 10px rgba(0,0,0,0.5);}
 
-        .delete-top-bar { position: fixed; top: -70px; left: 0; width: 100%; height: 65px; background: rgba(26, 37, 47, 0.95); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: white; display: flex; justify-content: space-between; align-items: center; padding:0 var(--esp-5); z-index: 11000; transition: top var(--mov-base); box-shadow: var(--sombra-flotante);}
-        .delete-top-bar.active { top: 0; }
+        .delete-top-bar { position: fixed; top: 0; left: 0; width: 100%; height: calc(65px + env(safe-area-inset-top)); transform: translateY(-100%); visibility: hidden; background: rgba(26, 37, 47, 0.95); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: white; display: flex; justify-content: space-between; align-items: center; padding: env(safe-area-inset-top) var(--esp-5) 0; z-index: 11000; transition: transform var(--mov-base) var(--curva-llegada), visibility var(--mov-base) var(--curva-llegada);}
+        .cancel-btn, .trash-btn { background: none; border: none; min-width: 44px; min-height: 44px; padding: 0; color: #fff; font-size: var(--txt-4); cursor: pointer; }
+        .trash-btn { color: #ff8a7a; }
+        .delete-top-bar.active { transform: none; visibility: visible; box-shadow: var(--sombra-flotante); }
         /* Mientras hay un formulario abierto, el fondo no se mueve. El scroll de
            esta página vive en <html>, así que el candado va acá. Y overscroll-behavior
            en el cuerpo del modal evita que al llegar al final de un formulario largo
@@ -639,7 +651,7 @@
            en miniaturas tocables. El 44px del alto mínimo no es estético, es el
            objetivo táctil de iOS — igual que --ico-4. */
         .selector-fotos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-height: 156px; overflow-y: auto; overscroll-behavior: contain; }
-        .selector-fotos img { width: 100%; aspect-ratio: 1/1; object-fit: cover; border-radius: var(--radio-chico); cursor: pointer; border: 2px solid transparent; transition: var(--mov-base) var(--curva); }
+        .selector-fotos img { width: 100%; aspect-ratio: 1/1; object-fit: cover; border-radius: var(--radio-chico); cursor: pointer; border: 2px solid transparent; transition: border-color var(--mov-rapido) var(--curva); }
         .selector-fotos img.elegida { border-color: var(--accent); }
         .foto-elegida { display: flex; align-items: center; gap: var(--esp-2); margin-bottom: var(--esp-2); min-height: 44px; }
         .foto-elegida img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent); }
@@ -657,17 +669,36 @@
            empujón de 2px: así queda a la altura de la primera línea por tipografía
            y no por un número que nadie sabría de dónde salió. */
         .aviso-publico i { color: var(--accent); line-height: inherit; }
-        .system-modal { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100dvh; background: rgba(0,0,0,0.75); z-index: 12000; justify-content: center; align-items: center; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); opacity: 0; transition: opacity var(--mov-base); }
-        .system-modal.show { display: flex; opacity: 1; }
-        .modal-body { background: var(--card-bg); padding: var(--esp-5); border-radius: var(--radio-grande); width: 90%; max-width: 400px; max-height: 85vh; overflow-y: auto; box-shadow: var(--sombra-flotante); transform: scale(0.9); transition: transform var(--mov-base); }
-        .system-modal.show .modal-body { transform: scale(1); }
+        /* Los modales siempre están montados: así también se ve cómo se van. Entran
+           en 250ms y salen en 160, porque quien cierra ya terminó. */
+        .system-modal { display: flex; position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; background: rgba(0,0,0,0.6); z-index: 12000; justify-content: center; align-items: center; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); visibility: hidden; opacity: 0; pointer-events: none; transition: opacity var(--mov-rapido) var(--curva), visibility var(--mov-rapido) var(--curva); }
+        .system-modal.show { visibility: visible; opacity: 1; pointer-events: auto; transition: opacity var(--mov-base) var(--curva); }
+        .modal-body { background: var(--card-bg); padding: var(--esp-5); border-radius: var(--radio-grande); position: relative; width: 90%; max-width: 400px; max-height: 85vh; max-height: 85dvh; overflow-y: auto; box-shadow: var(--sombra-flotante); transform: scale(0.96); transition: transform var(--mov-rapido) var(--curva), background-color var(--mov-suave) var(--curva), color var(--mov-suave) var(--curva); }
+        .system-modal.show .modal-body { transform: none; transition: transform var(--mov-base) var(--curva), background-color var(--mov-suave) var(--curva), color var(--mov-suave) var(--curva); }
+        .modal-body h2 { font-family: 'Playfair Display', serif; font-size: var(--txt-5); margin: 0 0 var(--esp-3); padding: 0 var(--esp-6) 0 0; letter-spacing: -0.01em; }
+        .modal-body[style*="center"] h2 { padding: 0 var(--esp-6); }
+        .modal-cerrar { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; padding: 0; border: none; border-radius: 50%; background: var(--input-bg); color: var(--text-light); font-size: var(--ico-1); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 2; }
+        .modal-cerrar::after { content: ''; position: absolute; inset: -6px; }
+        .modal-asa { display: none; }
+        /* En el teléfono el formulario sube desde abajo, donde está el pulgar, y se
+           devuelve arrastrándolo. */
+        @media (max-width: 600px) {
+            .system-modal { align-items: flex-end; }
+            .modal-body { width: 100%; max-width: none; max-height: 85vh; max-height: 90dvh; border-bottom-left-radius: 0; border-bottom-right-radius: 0; padding-bottom: calc(var(--esp-5) + env(safe-area-inset-bottom)); transform: translateY(100%); transition: transform var(--mov-base) var(--curva-llegada); }
+            .system-modal.show .modal-body { transition: transform var(--mov-suave) var(--curva-llegada); }
+            .system-modal.show .modal-body.arrastrando { transition: none; }
+            .modal-asa { display: block; width: 36px; height: 5px; border-radius: var(--radio-pastilla); background: var(--text-light); opacity: 0.35; margin: 0 auto var(--esp-3); }
+        }
+        /* Aviso: lo que antes decía el navegador en su propia ventana. */
+        .aviso { position: fixed; top: calc(16px + env(safe-area-inset-top)); left: 50%; z-index: 13000; width: max-content; max-width: min(92vw, 420px); background: #1a252f; color: #fff; padding: var(--esp-3) var(--esp-4); border-radius: var(--radio); font-size: var(--txt-3); line-height: 1.4; text-align: center; white-space: pre-line; box-shadow: var(--sombra-flotante); visibility: hidden; opacity: 0; pointer-events: none; transform: translate(-50%, -16px); transition: opacity var(--mov-rapido) var(--curva), transform var(--mov-rapido) var(--curva), visibility var(--mov-rapido) var(--curva); }
+        .aviso.show { visibility: visible; opacity: 1; transform: translate(-50%, 0); transition: opacity var(--mov-base) var(--curva), transform var(--mov-base) var(--curva), visibility var(--mov-base) var(--curva); }
         .form-group { margin-bottom: var(--esp-3); width: 100%; }
         .form-group label { display: block; font-size: var(--txt-2); font-weight: bold; margin-bottom: var(--esp-1); color: var(--text-light);}
         /* --text-main y no --text-light: sobre las tarjetas claras de los temas
            ese gris se queda por debajo del mínimo accesible, y a 12px se nota. */
         .form-hint { font-size: var(--txt-2); line-height: 1.45; color: var(--text-main); margin: var(--esp-1) 0 0; }
         .form-group input, .form-group textarea, .input-pro { width: 100%; padding: var(--esp-2); border: 1px solid var(--border-soft); border-radius: var(--radio-chico); background: var(--input-bg); color: var(--text-main); box-sizing: border-box; font-family: 'Lato'; font-size: var(--txt-4); /* 16px evita el zoom automático de iOS al enfocar */ }
-        .btn-save { background: var(--accent); color: white; border: none; padding: var(--esp-3); border-radius: var(--radio-chico); width: 100%; cursor: pointer; font-size: var(--txt-3); font-weight: bold;}
+        .btn-save { background: var(--accent); color: var(--sobre-acento); border: none; padding: var(--esp-3); border-radius: var(--radio-chico); width: 100%; cursor: pointer; font-size: var(--txt-3); font-weight: bold;}
         .confirm-actions { display: flex; gap: 10px; margin-top: var(--esp-4);}
         .confirm-actions button { flex: 1; padding: var(--esp-3); border-radius: var(--radio-chico); border: none; font-weight: bold; font-size: var(--txt-3); cursor: pointer; }
         .btn-cancel-modal { background: var(--primary-bg); color: var(--text-main); border: 1px solid var(--border-soft); }
@@ -675,8 +706,7 @@
         .pin-icon-wrapper { width: 65px; height: 65px; background: rgba(var(--acento-rgb), var(--tinte-velo)); color: var(--accent); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: var(--ico-3); margin:0 auto var(--esp-3); }
         .pin-input { width: min(100%, 260px); font-size: var(--txt-7); letter-spacing: 5px; text-align: center; padding: var(--esp-2); border: 2px solid var(--border-soft); background: transparent; border-radius: var(--radio-chico); margin: var(--esp-4) auto var(--esp-5); display: block; color: var(--text-main); font-family: 'Lato', sans-serif; font-weight: bold; }
         .error-msg { color: #e74c3c; font-size: var(--txt-3); margin-top: var(--esp-3); display: none; font-weight: bold;}
-        .btn-ia-magic { position: absolute; right: 8px; bottom: 8px; background: rgba(var(--acento-rgb), var(--tinte-suave)); color: var(--accent); border: none; width: 35px; height: 35px; border-radius: 50%; cursor: pointer; transition: var(--mov-base); z-index: 10; font-size: var(--ico-1); display: flex; justify-content: center; align-items: center; }
-        .btn-ia-magic:hover { background: var(--accent); color: white; transform: rotate(15deg) scale(1.1); box-shadow: var(--brillo); }
+        .btn-ia-magic { position: absolute; right: 8px; bottom: 8px; background: rgba(var(--acento-rgb), var(--tinte-suave)); color: var(--accent); border: none; width: 35px; height: 35px; border-radius: 50%; cursor: pointer; z-index: 10; font-size: var(--ico-1); display: flex; justify-content: center; align-items: center; }
 
         /* ==========================================
            🎨 TEMAS PREMIUM
@@ -700,7 +730,7 @@
 
         body.tema-noche { --primary-bg:#080d1a; --text-main:#e0e8f5; --text-light:#7890b5; --accent:#8fafd8; --accent-text:#a8c4e8; --card-bg:#0f1628; --border-soft:rgba(143,175,216,0.12); --input-bg:#0b1020; --acento-rgb:143, 175, 216; --sombra-color:rgba(0,0,0,0.45); }
 
-        body.tema-bosque { --primary-bg:#f2ede6; --text-main:#2d3a2a; --text-light:#5e6c53; --accent:#4a7a3a; --accent-text:#3d6630; --card-bg:#f8f4ee; --border-soft:rgba(74,122,58,0.15); --input-bg:#e8e2d8; --acento-rgb:74, 122, 58; --sombra-color:rgba(74,122,58,0.15); }
+        body.tema-bosque { --sobre-acento:#ffffff; --primary-bg:#f2ede6; --text-main:#2d3a2a; --text-light:#5e6c53; --accent:#4a7a3a; --accent-text:#3d6630; --card-bg:#f8f4ee; --border-soft:rgba(74,122,58,0.15); --input-bg:#e8e2d8; --acento-rgb:74, 122, 58; --sombra-color:rgba(74,122,58,0.15); }
         body.tema-bosque.dark-mode { --primary-bg:#0e1610; --text-main:#d8e8d0; --text-light:#8aaa7a; --accent-text:#8cc078; --card-bg:#162018; --border-soft:rgba(74,122,58,0.2); --input-bg:#101a12; --sombra-color:rgba(0,0,0,0.45); }
 
         body.tema-marmol { --primary-bg:#f8f7f5; --text-main:#1a1a1a; --text-light:#6d6d6d; --accent:#b8962e; --accent-text:#7d6416; --card-bg:#ffffff; --border-soft:rgba(184,150,46,0.12); --input-bg:#f2f0ec; --acento-rgb:184, 150, 46; --sombra-color:rgba(184,150,46,0.12); }
@@ -713,15 +743,13 @@
            🎨 SELECTOR DE TEMA
            ========================================== */
         .tema-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: var(--esp-3); }
-        .tema-card { border-radius: var(--radio); padding: var(--esp-3); cursor: pointer; border: 2px solid transparent; transition: var(--mov-base); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+        .tema-card { border-radius: var(--radio); padding: var(--esp-3); cursor: pointer; border: 2px solid transparent; display: flex; flex-direction: column; align-items: center; gap: 8px; }
         .tema-card.selected { border-color: var(--accent); transform: scale(1.03); box-shadow: var(--brillo); }
-        .tema-card:hover { border-color: var(--accent); }
         .tema-swatches { display: flex; gap: 4px; }
         .swatch { width: 18px; height: 18px; border-radius: 50%; }
         .tema-card h4 { font-size: var(--txt-2); font-weight: bold; color: var(--text-main); margin:0; text-align: center; }
         .tema-card p { font-size: var(--txt-1); color: var(--text-light); margin:0; text-align: center; line-height: 1.3; }
-        .btn-tema-toggle { background: rgba(var(--acento-rgb), var(--tinte-suave)); border: 1px solid rgba(var(--acento-rgb), var(--tinte-borde)); color: var(--accent); border-radius: var(--radio-pastilla); padding: var(--esp-1) var(--esp-3); font-size: var(--txt-2); font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: var(--mov-base); }
-        .btn-tema-toggle:hover { background: var(--accent); color: white; }
+        .btn-tema-toggle { background: rgba(var(--acento-rgb), var(--tinte-suave)); border: 1px solid rgba(var(--acento-rgb), var(--tinte-borde)); color: var(--accent); border-radius: var(--radio-pastilla); padding: var(--esp-1) var(--esp-3); font-size: var(--txt-2); font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 6px; }
 
         /* ==========================================
            🕯️ MURO DE VELAS
@@ -730,15 +758,14 @@
         .velas-muro-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: var(--esp-4); }
         @media (min-width: 400px) { .velas-muro-grid { grid-template-columns: repeat(4, 1fr); } }
         .vela-card { background: var(--card-bg); border-radius: var(--radio); padding: var(--esp-2) var(--esp-2); text-align: center; border: 1px solid var(--border-soft); box-shadow: var(--sombra-1) var(--sombra-color); display: flex; flex-direction: column; align-items: center; gap: 5px; }
-        .vela-flame { font-size: var(--ico-3); animation: flickerVela 2s infinite alternate ease-in-out; line-height: 1; }
-        @keyframes flickerVela { 0%,100% { transform: scale(1) rotate(-2deg); filter: drop-shadow(0 0 8px rgba(255,180,0,0.7)); } 50% { transform: scale(1.08) rotate(2deg); filter: drop-shadow(0 0 14px rgba(255,120,0,0.8)); } }
+        .vela-flame { font-size: var(--ico-3); color: #f39c12; filter: drop-shadow(0 0 8px rgba(255,180,0,0.7)); animation: flickerVela 2s infinite alternate ease-in-out; line-height: 1; }
+        @keyframes flickerVela { 0%,100% { transform: scale(1) rotate(-2deg); } 50% { transform: scale(1.08) rotate(2deg); } }
         .vela-nombre { font-size: var(--txt-1); font-weight: bold; color: var(--text-main); word-break: break-word; line-height: 1.2; }
         .vela-mensaje { font-size: var(--txt-1); color: var(--text-light); font-style: italic; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
         .vela-tiempo { font-size: var(--txt-1); color: var(--accent-text); font-weight: bold; margin-top: var(--esp-1); }
         .velas-muro-header { text-align: center; margin-bottom: var(--esp-3); }
         .velas-muro-title { font-family: 'Playfair Display', serif; font-size: var(--txt-5); color: var(--text-main); margin:0; }
-        .btn-encender-muro { display: flex; align-items: center; justify-content: center; gap: 8px; margin: var(--esp-3) auto var(--esp-1); background: linear-gradient(135deg, rgba(255,160,50,0.15), rgba(255,100,0,0.08)); border: 1px solid rgba(255,140,50,0.35); color: var(--text-main); border-radius: var(--radio-pastilla); padding: var(--esp-2) var(--esp-4); font-size: var(--txt-3); font-weight: bold; cursor: pointer; transition: var(--mov-base); }
-        .btn-encender-muro:hover { background: linear-gradient(135deg,rgba(255,140,50,0.3),rgba(255,80,0,0.15)); transform: translateY(-2px); }
+        .btn-encender-muro { display: flex; align-items: center; justify-content: center; gap: 8px; margin: var(--esp-3) auto var(--esp-1); background: linear-gradient(135deg, rgba(255,160,50,0.15), rgba(255,100,0,0.08)); border: 1px solid rgba(255,140,50,0.35); color: var(--text-main); border-radius: var(--radio-pastilla); padding: var(--esp-2) var(--esp-4); font-size: var(--txt-3); font-weight: bold; cursor: pointer; }
         .velas-empty { text-align: center; padding: var(--esp-5) var(--esp-4); color: var(--text-light); font-style: italic; font-size: var(--txt-3); }
 
         /* ==========================================
@@ -750,8 +777,7 @@
         .mapa-info { background: var(--card-bg); padding: var(--esp-3); border-top: 1px solid var(--border-soft); }
         .mapa-direccion { font-size: var(--txt-3); font-weight: bold; color: var(--text-main); margin-bottom: var(--esp-1); display: flex; align-items: flex-start; gap: 8px; }
         .mapa-descripcion-txt { font-size: var(--txt-2); color: var(--text-light); font-style: italic; line-height: 1.5; margin-bottom: var(--esp-2); }
-        .btn-ir-mapa { display: inline-flex; align-items: center; gap: 6px; background: var(--accent); color: white; border-radius: var(--radio-pastilla); padding: var(--esp-2) var(--esp-4); font-size: var(--txt-2); font-weight: bold; text-decoration: none; transition: var(--mov-base); border: none; cursor: pointer; }
-        .btn-ir-mapa:hover { filter: brightness(1.1); transform: translateY(-2px); }
+        .btn-ir-mapa { display: inline-flex; align-items: center; gap: 6px; background: var(--accent); color: var(--sobre-acento); border-radius: var(--radio-pastilla); padding: var(--esp-2) var(--esp-4); font-size: var(--txt-2); font-weight: bold; text-decoration: none; border: none; cursor: pointer; }
         .mapa-edit-row { display: flex; justify-content: flex-end; margin-top: var(--esp-2); }
 
         /* ==========================================
@@ -762,37 +788,61 @@
         .arbol-grupo { display: flex; flex-direction: column; gap: 6px; }
         .arbol-grupo-label { font-size: var(--txt-1); text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-light); font-weight: bold; padding-left: var(--esp-1); }
         .arbol-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; justify-content: center; }
-        .familiar-card { background: var(--card-bg); border-radius: var(--radio); padding: var(--esp-2) var(--esp-3); display: flex; align-items: center; gap: 12px; border: 1px solid var(--border-soft); box-shadow: var(--sombra-1) var(--sombra-color); min-width: 150px; min-height: 68px; flex: 1 1 150px; max-width: 200px; position: relative; transition: var(--mov-base); }
-        .familiar-card:hover { transform: translateY(-3px); box-shadow: var(--brillo); }
+        .familiar-card { background: var(--card-bg); border-radius: var(--radio); padding: var(--esp-2) var(--esp-3); display: flex; align-items: center; gap: 12px; border: 1px solid var(--border-soft); box-shadow: var(--sombra-1) var(--sombra-color); min-width: 150px; min-height: 68px; flex: 1 1 150px; max-width: 200px; position: relative; transition: box-shadow var(--mov-rapido) var(--curva); }
         .familiar-foto { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent); flex-shrink: 0; background: var(--input-bg); }
         .familiar-info { min-width: 0; }
         .familiar-nombre { font-size: var(--txt-2); font-weight: bold; color: var(--text-main); line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
         .familiar-relacion { font-size: var(--txt-1); color: var(--accent-text); font-weight: bold; text-transform: capitalize; }
         .familiar-link { font-size: var(--txt-1); color: var(--text-light); text-decoration: none; display: flex; align-items: center; gap: 3px; margin-top: var(--esp-1); }
-        .familiar-delete { position: absolute; top: 5px; right: 5px; color: var(--text-light); cursor: pointer; font-size: var(--ico-1); opacity: 0; transition: var(--mov-rapido); background: none; border: none; padding: var(--esp-1); }
-        .familiar-card:hover .familiar-delete { opacity: 0.7; }
+        .familiar-delete { position: absolute; top: 5px; right: 5px; color: var(--text-light); cursor: pointer; font-size: var(--ico-1); opacity: 0; background: none; border: none; padding: var(--esp-1); }
         .familiar-card-deceased { border-color: var(--accent); background: linear-gradient(135deg, rgba(var(--acento-rgb), var(--tinte-velo)), rgba(var(--acento-rgb), var(--tinte-velo))); }
-        .arbol-add-btn { background: rgba(var(--acento-rgb), var(--tinte-velo)); border: 1.5px dashed rgba(var(--acento-rgb), var(--tinte-borde)); color: var(--accent); border-radius: var(--radio); padding: var(--esp-2); min-width: 100px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--txt-2); font-weight: bold; transition: var(--mov-base); flex: 0 0 auto; }
-        .arbol-add-btn:hover { background: rgba(var(--acento-rgb), var(--tinte-suave)); }
+        .arbol-add-btn { background: rgba(var(--acento-rgb), var(--tinte-velo)); border: 1.5px dashed rgba(var(--acento-rgb), var(--tinte-borde)); color: var(--accent); border-radius: var(--radio); padding: var(--esp-2); min-width: 100px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--txt-2); font-weight: bold; flex: 0 0 auto; }
         .arbol-connector { display: flex; justify-content: center; }
         .arbol-line { width: 2px; height: 20px; background: linear-gradient(to bottom, var(--accent), transparent); opacity: 0.4; }
 
         /* Botón flotante de acceso familiar */
-        #btnAccesoFamiliar { position: fixed; bottom: calc(24px + env(safe-area-inset-bottom)); right: 24px; background: #2c3e50; color: white; width: 56px; height: 56px; border-radius: 50%; box-shadow: var(--sombra-flotante); display: flex; justify-content: center; align-items: center; z-index: 50; font-size: var(--ico-2); border: 2px solid rgba(255,255,255,0.2); cursor: pointer; transition: transform var(--mov-base) var(--curva); }
-        #btnAccesoFamiliar:hover { transform: scale(1.08); }
-        /* En desktop lo anclamos a la esquina del "marco de teléfono" (contenedor de 600px) */
+        #btnAccesoFamiliar { position: fixed; bottom: calc(24px + env(safe-area-inset-bottom)); right: 24px; background: #2c3e50; color: white; width: 56px; height: 56px; border-radius: 50%; box-shadow: var(--sombra-flotante); display: flex; justify-content: center; align-items: center; z-index: 50; font-size: var(--ico-2); border: 2px solid rgba(255,255,255,0.2); cursor: pointer; transition: transform var(--mov-base) var(--curva), scale var(--mov-rapido) var(--curva), opacity var(--mov-base) var(--curva); }
+        /* En escritorio va al lado del contenedor de 600px y no encima: ahí tapaba las tarjetas. */
         @media (min-width: 768px) {
-            #btnAccesoFamiliar { position: fixed; left: 50%; right: auto; bottom: 40px; margin-left: 218px; }
+            #btnAccesoFamiliar { left: calc(50% + 318px); right: auto; bottom: 40px; }
+        }
+        /* En el teléfono se aparta mientras se baja leyendo y vuelve al subir. */
+        @media (max-width: 767px) {
+            #btnAccesoFamiliar { width: 48px; height: 48px; }
+            #btnAccesoFamiliar.escondido:not(:focus-visible) { transform: translateY(80px); opacity: 0; pointer-events: none; }
         }
 
         /* ==========================================
            📄 PRINT / PDF - LIBRO DEL LEGADO
            ========================================== */
-        .btn-pdf { background: linear-gradient(135deg, #2c3e50, #1a252f); color: white; border: none; padding: var(--esp-2) var(--esp-4); border-radius: var(--radio-pastilla); cursor: pointer; font-size: var(--txt-2); font-weight: bold; display: flex; align-items: center; gap: 8px; transition: var(--mov-base); }
-        .btn-pdf:hover { filter: brightness(1.3); transform: translateY(-2px); }
+        .btn-pdf { background: linear-gradient(135deg, #2c3e50, #1a252f); color: white; border: none; padding: var(--esp-2) var(--esp-4); border-radius: var(--radio-pastilla); cursor: pointer; font-size: var(--txt-2); font-weight: bold; display: flex; align-items: center; gap: 8px; }
+
+        /* ── Hover: solo donde hay puntero de verdad ────────────────────────
+           En pantallas táctiles el hover se queda pegado después del toque.
+           Y lo que no se puede abrir no se levanta: elevarse promete un clic. */
+        @media (hover: hover) and (pointer: fine) {
+            #btnSaltarIntro:hover { background: rgba(255,255,255,0.22); }
+            .glass-btn:hover, .slider-arrow:hover { background: rgba(0,0,0,0.6); }
+            .slider-arrow:hover { opacity: 1; }
+            .glass-btn:hover { background: rgba(20, 20, 24, 0.5); }
+            .btn-candle:not(.lit):hover { box-shadow: var(--brillo); border-color: rgba(var(--acento-rgb), var(--tinte-borde)); }
+            .hl-img-wrap:hover img, .gallery-item:hover img { transform: scale(1.04); }
+            .btn-yt-rescue:hover { background: rgba(255,0,0,0.15); }
+            .timeline-item:hover { box-shadow: var(--sombra-2) var(--sombra-color), var(--brillo); }
+            .timeline-item:hover .timeline-icon, .btn-ver-mas:hover, .btn-ia-magic:hover, .btn-tema-toggle:hover, .add-timeline-btn:hover { background: var(--accent); color: var(--sobre-acento); }
+            .tema-card:hover { border-color: var(--accent); }
+            .btn-encender-muro:hover { background: linear-gradient(135deg, rgba(255,140,50,0.3), rgba(255,80,0,0.15)); }
+            .btn-ir-mapa:hover, .btn-pdf:hover, .familiar-card[onclick]:hover { box-shadow: var(--brillo); }
+            .arbol-add-btn:hover { background: rgba(var(--acento-rgb), var(--tinte-suave)); }
+            #btnAccesoFamiliar:hover { transform: scale(1.04); }
+            .timeline-item:hover .timeline-controls, .gallery-item:hover .desktop-delete-btn { opacity: 1; }
+            .familiar-card:hover .familiar-delete { opacity: 0.7; }
+        }
+        .timeline-controls:focus-within, .desktop-delete-btn:focus-visible, .familiar-delete:focus-visible { opacity: 1; }
+        @media (hover: none), (pointer: coarse) { .timeline-controls, .desktop-delete-btn { opacity: 1; } .familiar-delete { opacity: 0.7; } }
 
         @media print {
-            #welcome-screen, #deleteTopBar, #btnAccesoFamiliar, .cover-controls,
+            #welcome-screen, #deleteTopBar, #btnAccesoFamiliar, .system-modal, #lightbox, .aviso, .cover-controls,
             .btn-candle, .btn-ver-mas, .action-buttons-container, .upload-zone,
             .gallery-item .item-likes-overlay, .desktop-delete-btn, .slider-dots,
             .slider-arrows, .add-timeline-btn, .timeline-controls, .msg-delete-btn,
@@ -802,6 +852,7 @@
             body { font-size: 11pt; line-height: 1.6; }
             .container { max-width: 100% !important; box-shadow: none !important; border: none !important; border-radius: 0 !important; }
             .cover-header { height: 200px; border-radius: 0 !important; page-break-after: avoid; }
+            .slider-container { -webkit-mask-image: none; mask-image: none; }
             .cover-media { object-fit: cover; }
             .profile-wrapper { margin-top: -70px; }
             .profile-pic { width: 120px; height: 120px; }
@@ -820,6 +871,13 @@
         }
         .mapa-static-print { display: none; }
         #qr-print { display: none; }
+
+        /* Quien pide menos transparencia o más contraste, lo recibe. */
+        @media (prefers-reduced-transparency: reduce) {
+            .glass-btn, .slider-arrow, .tl-ctrl-btn, .desktop-delete-btn, .delete-top-bar, .system-modal, #lightbox, #btnSaltarIntro { -webkit-backdrop-filter: none; backdrop-filter: none; }
+            .glass-btn, .slider-arrow, .tl-ctrl-btn, .desktop-delete-btn, .delete-top-bar, #btnSaltarIntro { background: #1a252f; }
+        }
+        @media (prefers-contrast: more) { body[class][class][class] { --border-soft: currentColor; --text-light: var(--text-main); } }
 
         /* ==========================================
            MOVIMIENTO REDUCIDO — al final para que gane
@@ -870,15 +928,16 @@
                 <p>En memoria de</p>
                 <h1>{{ nombre }}</h1>
             </div>
-            <p class="welcome-delay">"Gracias por visitar este espacio de recuerdos"</p>
+            <p class="welcome-delay">“Gracias por visitar este espacio de recuerdos”</p>
         </div>
         <button id="btnSaltarIntro" onclick="event.stopPropagation(); saltarIntro();" aria-label="Saltar introducción">Entrar <i class="fas fa-arrow-right"></i></button>
     </div>
 
-    <div id="deleteTopBar" class="delete-top-bar"><span class="cancel-btn" onclick="cancelarEliminar()">Cancelar</span><span class="delete-title">1 seleccionada</span><span class="trash-btn" onclick="abrirConfirmacionGlobal()"><i class="fas fa-trash"></i></span></div>
+    <div id="avisoPagina" class="aviso" role="status" aria-live="polite"></div>
+    <div id="deleteTopBar" class="delete-top-bar"><button type="button" class="cancel-btn" onclick="cancelarEliminar()">Cancelar</button><span class="delete-title">1 seleccionada</span><button type="button" class="trash-btn" aria-label="Eliminar la foto" onclick="abrirConfirmacionGlobal()"><i class="fas fa-trash"></i></button></div>
     <div id="confirmModal" class="system-modal"><div class="modal-body" style="text-align: center;"><h2 style="color: #e74c3c;">Eliminar</h2><p id="confirmText" style="color: var(--text-light); font-size: var(--txt-3); margin-bottom: var(--esp-5);">¿Estás seguro de que deseas eliminar esto?</p><div class="confirm-actions"><button class="btn-cancel-modal" onclick="cerrarModal('confirmModal')">Cancelar</button><button class="btn-delete-confirm" id="btnDeleteGlobal" onclick="ejecutarEliminacionGlobal()">Eliminar</button></div></div></div>
     <button id="btnAccesoFamiliar" onclick="abrirModal('modalLoginFamiliar')" aria-label="Acceso familiar" title="Acceso familiar"><i class="fas fa-lock"></i></button>
-    <div id="modalLoginFamiliar" class="system-modal"><div class="modal-body" style="text-align: center; padding: var(--esp-6) var(--esp-5); position: relative;"><span style="position: absolute; top: 15px; right: 20px; cursor: pointer; font-size: var(--ico-3); color: var(--text-light);" onclick="cerrarModal('modalLoginFamiliar')">&times;</span><div class="pin-icon-wrapper"><i class="fas fa-unlock-alt"></i></div><h2 style="font-family: 'Playfair Display', serif; color: var(--text-main); font-size: var(--txt-6);">Acceso Familiar</h2><p style="color: var(--text-light); font-size: var(--txt-3);">Ingresa el PIN de seguridad de la familia.</p><input type="password" id="f_pin" class="pin-input" placeholder="••••" maxlength="20" oninput="this.value = this.value.replace(/\s/g, '')"><button onclick="verificarPinFamiliar()" id="btnVerificarPin" class="btn-elegant" style="width: 100%;">Desbloquear Funciones</button><p id="errorPin" class="error-msg"><i class="fas fa-exclamation-circle"></i> PIN incorrecto.</p></div></div>
+    <div id="modalLoginFamiliar" class="system-modal"><div class="modal-body" style="text-align: center; padding: var(--esp-6) var(--esp-5); position: relative;"><button type="button" class="modal-cerrar" aria-label="Cerrar" onclick="cerrarModal('modalLoginFamiliar')"><i class="fas fa-xmark"></i></button><div class="pin-icon-wrapper"><i class="fas fa-unlock-alt"></i></div><h2 style="font-family: 'Playfair Display', serif; color: var(--text-main); font-size: var(--txt-6);">Acceso Familiar</h2><p style="color: var(--text-light); font-size: var(--txt-3);">Ingresa el PIN de seguridad de la familia.</p><input type="password" id="f_pin" class="pin-input" placeholder="••••" maxlength="20" oninput="this.value = this.value.replace(/\s/g, '')"><button onclick="verificarPinFamiliar()" id="btnVerificarPin" class="btn-elegant" style="width: 100%; max-width: none;">Desbloquear Funciones</button><p id="errorPin" class="error-msg"><i class="fas fa-exclamation-circle"></i> PIN incorrecto.</p></div></div>
     
     <div class="container">
         
@@ -902,25 +961,25 @@
             <div class="cover-overlay"></div>
             
             <div class="cover-controls">
-                <button class="glass-btn theme-btn" onclick="toggleTheme()" id="themeToggleBtn" title="Cambiar Tema de Color"><i class="fas fa-moon"></i></button>
+                <button class="glass-btn theme-btn" onclick="toggleTheme()" id="themeToggleBtn" title="Claro u oscuro" aria-label="Cambiar entre claro y oscuro"><i class="fas fa-moon"></i></button>
                 <div style="display: flex; gap: 10px;">
-                    <button class="glass-btn admin-only" onclick="abrirModal('editModal')" title="Editar Textos del Perfil"><i class="fas fa-pen"></i></button>
+                    <button class="glass-btn admin-only" onclick="abrirModal('editModal')" title="Editar Textos del Perfil" aria-label="Editar los textos del perfil"><i class="fas fa-pen"></i></button>
                     <button class="glass-btn theme-btn" onclick="abrirModal('temaModal')" title="Cambiar Estilo del Memorial" aria-label="Cambiar estilo del memorial"><i class="fas fa-palette"></i></button>
                     <form id="portadaForm" class="admin-only" style="display:none;"><input type="file" id="portadaInput" accept="image/*,video/mp4,video/quicktime" multiple onchange="cambiarFotoPortada()"></form>
-                    <button class="glass-btn admin-only" onclick="document.getElementById('portadaInput').click()" title="Cambiar Slider de Portada"><i class="fas fa-images"></i></button>
+                    <button class="glass-btn admin-only" onclick="document.getElementById('portadaInput').click()" title="Cambiar las portadas" aria-label="Cambiar las portadas"><i class="fas fa-images"></i></button>
                     <form id="fotoForm" class="admin-only" style="display:none;"><input type="file" id="fotoInput" accept="image/*,video/mp4,video/quicktime" onchange="cambiarFotoPerfil()"></form>
-                    <button class="glass-btn admin-only" onclick="document.getElementById('fotoInput').click()" title="Cambiar Foto Circular"><i class="fas fa-camera"></i></button>
+                    <button class="glass-btn admin-only" onclick="document.getElementById('fotoInput').click()" title="Cambiar la foto de perfil" aria-label="Cambiar la foto de perfil"><i class="fas fa-camera"></i></button>
                 </div>
             </div>
 
             {% if portadas|length > 1 %}
             <div class="slider-arrows">
-                <span class="slider-arrow" onclick="cambiarSlide(-1)"><i class="fas fa-chevron-left"></i></span>
-                <span class="slider-arrow" onclick="cambiarSlide(1)"><i class="fas fa-chevron-right"></i></span>
+                <button type="button" class="slider-arrow" aria-label="Portada anterior" onclick="cambiarSlide(-1)"><i class="fas fa-chevron-left"></i></button>
+                <button type="button" class="slider-arrow" aria-label="Portada siguiente" onclick="cambiarSlide(1)"><i class="fas fa-chevron-right"></i></button>
             </div>
             <div class="slider-dots">
                 {% for portada in portadas %}
-                <span class="dot {% if loop.index0 == 0 %}active{% endif %}" onclick="irASlide({{ loop.index0 }})"></span>
+                <button type="button" class="dot {% if loop.index0 == 0 %}active{% endif %}" aria-label="Ver portada {{ loop.index }}" onclick="irASlide({{ loop.index0 }})"></button>
                 {% endfor %}
             </div>
             {% endif %}
@@ -944,7 +1003,7 @@
         <div class="main-info" data-aos="fade-up" data-aos-delay="200">
             <h1 class="name">{{ nombre }}</h1>
             <p class="dates">{{ fechas }}</p>
-            {% if en_memoria_de %}<p class="memory-of">"{{ en_memoria_de }}"</p>{% endif %}
+            {% if en_memoria_de %}<p class="memory-of">“{{ en_memoria_de }}”</p>{% endif %}
         </div>
 
 
@@ -1043,7 +1102,7 @@
            luces hay encendidas acá. Y los dos gestos quedan juntos y en orden —
            encender es un toque, dedicarla deja tu nombre—, para que se lean como
            un gesto con dos profundidades y no como dos botones peleando. #}
-        <div class="velas-muro-section" data-aos="fade-up" data-aos-delay="250">
+        <div class="velas-muro-section" data-aos="fade-up">
             <div class="velas-muro-header">
                 <h3 class="velas-muro-title">Velas</h3>
                 <p class="candle-count-text">
@@ -1087,7 +1146,7 @@
         <div class="timeline-section" id="timelineSection">
             <div class="title-with-btn" data-aos="fade-up">
                 <h2 class="section-title" style="margin:0;">Momentos Inolvidables</h2>
-                <button class="add-timeline-btn admin-only" onclick="prepararMomento(null)"><i class="fas fa-plus"></i></button>
+                <button class="add-timeline-btn admin-only" aria-label="Agregar momento" onclick="prepararMomento(null)"><i class="fas fa-plus"></i></button>
             </div>
             
             <div class="collapsible-wrapper" id="timelineWrapper">
@@ -1095,7 +1154,7 @@
                     {% for mom in momentos %}
                     <div class="timeline-item" data-aos="fade-left" data-aos-delay="0">
                         <div class="timeline-icon" title="Icono Integrado"><i class="fas {{ mom.icono }}"></i></div>
-                        <div class="timeline-controls admin-only"><button class="tl-ctrl-btn" onclick="event.stopPropagation(); prepararMomento('{{ mom.id }}', '{{ mom.anio }}', '{{ mom.titulo }}', '{{ mom.descripcion }}')"><i class="fas fa-pen"></i></button><button class="tl-ctrl-btn delete" onclick="event.stopPropagation(); prepararEliminarMomento('{{ mom.id }}')"><i class="fas fa-trash"></i></button></div>
+                        <div class="timeline-controls admin-only"><button class="tl-ctrl-btn" aria-label="Editar momento" onclick="event.stopPropagation(); prepararMomento('{{ mom.id }}', '{{ mom.anio }}', '{{ mom.titulo }}', '{{ mom.descripcion }}')"><i class="fas fa-pen"></i></button><button class="tl-ctrl-btn delete" aria-label="Eliminar momento" onclick="event.stopPropagation(); prepararEliminarMomento('{{ mom.id }}')"><i class="fas fa-trash"></i></button></div>
                         <div class="timeline-year">{{ mom.anio }}</div>
                         <div class="timeline-event"><strong>{{ mom.titulo }}</strong>{{ mom.descripcion }}</div>
                     </div>
@@ -1119,17 +1178,17 @@
         <div class="highlights-row">
             {% if foto_aleatoria %}
             <div class="highlight-card" data-aos="zoom-in">
-                <h4>✨ Recuerdo de hoy</h4>
-                <div class="hl-img-wrap" onclick="abrirLightboxPorId('{{ foto_aleatoria.id }}')">
+                <h4>Recuerdo de hoy</h4>
+                <div class="hl-img-wrap" role="button" tabindex="0" aria-label="Ver la foto" onclick="abrirLightboxPorId('{{ foto_aleatoria.id }}')">
                     <img src="{{ foto_aleatoria.url }}" alt="Aleatoria">
                 </div>
             </div>
             {% endif %}
             
             {% if foto_mas_recordada %}
-            <div class="highlight-card" data-aos="zoom-in" data-aos-delay="100">
-                <h4>⭐ Más recordada</h4>
-                <div class="hl-img-wrap" onclick="abrirLightboxPorId('{{ foto_mas_recordada.id }}')">
+            <div class="highlight-card" data-aos="zoom-in" data-aos-delay="50">
+                <h4>Más recordada</h4>
+                <div class="hl-img-wrap" role="button" tabindex="0" aria-label="Ver la foto" onclick="abrirLightboxPorId('{{ foto_mas_recordada.id }}')">
                     <img src="{{ foto_mas_recordada.url }}" alt="Destacada">
                     <div class="hl-likes-badge"><i class="fas fa-heart"></i> {{ foto_mas_recordada.likes }}</div>
                 </div>
@@ -1140,7 +1199,7 @@
 
         <div class="gallery-header" data-aos="fade-up">
             <h2 class="section-title">Galería de Vida</h2>
-            <p class="total-likes-text">❤️ {{ fotos|length }} {% if fotos|length == 1 %}recuerdo compartido{% else %}recuerdos compartidos{% endif %}</p>
+            <p class="total-likes-text"><i class="fas fa-heart" style="color:var(--accent);"></i> {{ fotos|length }} {% if fotos|length == 1 %}recuerdo compartido{% else %}recuerdos compartidos{% endif %}</p>
         </div>
 
         <div id="dropZone" class="upload-zone admin-only"><i class="fas fa-cloud-upload-alt"></i><p>Toca aquí o arrastra fotos</p><small>Sube varios recuerdos al mismo tiempo</small><input type="file" id="fotoInputMultiple" multiple accept="image/*" style="display:none;"></div>
@@ -1149,7 +1208,7 @@
             {% if fotos %}
             <div class="gallery-grid" id="mainGalleryGrid">
                 {% for foto in fotos %}
-                <div class="gallery-item {% if loop.index > 12 %}pendiente{% endif %}" data-id="{{ foto.id }}" onclick="interactuarFotoGrid('{{ foto.id }}', this)">
+                <div class="gallery-item {% if loop.index > 12 %}pendiente{% endif %}" role="button" tabindex="0" aria-label="Ver la foto {{ loop.index }}" data-id="{{ foto.id }}" onclick="interactuarFotoGrid('{{ foto.id }}', this)">
                     {# Las fotos del primer pantallazo se piden ya; el resto guarda la URL en
                        data-src y solo se descarga cuando el scroll la revela. #}
                     <img {% if loop.index > 12 %}data-src="{{ foto.url | miniatura(400) }}"{% else %}src="{{ foto.url | miniatura(400) }}"{% endif %}
@@ -1161,7 +1220,7 @@
                         <i class="fas fa-heart"></i> <span>{{ foto.likes }}</span>
                     </div>
 
-                    <div class="desktop-delete-btn admin-only" onclick="event.stopPropagation(); activarModoEliminar('{{ foto.id }}', this.parentElement)"><i class="fas fa-ellipsis-v"></i></div>
+                    <button type="button" class="desktop-delete-btn admin-only" aria-label="Eliminar esta foto" onclick="event.stopPropagation(); activarModoEliminar('{{ foto.id }}', this.parentElement)"><i class="fas fa-ellipsis-v"></i></button>
                 </div>
                 {% endfor %}
             </div>
@@ -1183,10 +1242,10 @@
                 <div class="messages-list">
                     {% for msj in mensajes %}
                     <div class="message-card">
-                        <div class="msg-delete-btn admin-only" onclick="event.stopPropagation(); prepararEliminarMensaje('{{ msj.id }}')"><i class="fas fa-times"></i></div>
-                        <div class="message-text">"{{ msj.texto }}"</div>
-                        <span class="message-author">- {{ msj.autor }}</span>
-                        <div class="message-footer"><span><i class="far fa-clock"></i> {{ msj.fecha }}</span><div class="like-btn {% if msj.likes > 0 %}liked{% endif %}" onclick="event.stopPropagation(); darLikeMensaje('{{ msj.id }}', this)"><i class="fas fa-heart"></i> <span class="like-count">{{ msj.likes }}</span></div></div>
+                        <button type="button" class="msg-delete-btn admin-only" aria-label="Eliminar este mensaje" onclick="event.stopPropagation(); prepararEliminarMensaje('{{ msj.id }}')"><i class="fas fa-times"></i></button>
+                        <div class="message-text">“{{ msj.texto }}”</div>
+                        <span class="message-author">— {{ msj.autor }}</span>
+                        <div class="message-footer"><span><i class="far fa-clock"></i> {{ msj.fecha }}</span><button type="button" class="like-btn {% if msj.likes > 0 %}liked{% endif %}" aria-label="Me gusta este recuerdo" onclick="event.stopPropagation(); darLikeMensaje('{{ msj.id }}', this)"><i class="fas fa-heart"></i> <span class="like-count">{{ msj.likes }}</span></button></div>
                     </div>
                     {% else %}
                     <p style="text-align:center; color:var(--text-light); font-style:italic; font-size:var(--txt-3);">Sé el primero en dejar un recuerdo.</p>
@@ -1216,7 +1275,7 @@
         <div class="arbol-section" id="arbolSection" data-aos="fade-up">
             <div class="title-with-btn">
                 <h2 class="section-title" style="margin:0;">Árbol Familiar</h2>
-                <button class="add-timeline-btn admin-only" onclick="abrirModalFamiliar()"><i class="fas fa-plus"></i></button>
+                <button class="add-timeline-btn admin-only" aria-label="Agregar familiar" onclick="abrirModalFamiliar()"><i class="fas fa-plus"></i></button>
             </div>
             <div class="arbol-container" id="arbolContainer">
                 <!-- Renderizado por JS -->
@@ -1254,7 +1313,7 @@
                         <a class="btn-ir-mapa" href="https://www.google.com/maps?q={{ mapa_lat }},{{ mapa_lng }}" target="_blank" rel="noopener">
                             <i class="fas fa-directions"></i> Cómo llegar
                         </a>
-                        <div class="mapa-static-print">📍 {{ mapa_lat }}, {{ mapa_lng }}</div>
+                        <div class="mapa-static-print">{{ mapa_lat }}, {{ mapa_lng }}</div>
                         <div class="mapa-edit-row">
                             <button class="btn-ir-mapa admin-only" style="background:var(--card-bg); color:var(--accent); border:1px solid var(--accent);" onclick="abrirModal('mapaModal')">
                                 <i class="fas fa-edit"></i> Editar
@@ -1316,17 +1375,17 @@
         </div>
 
         <div style="text-align: center; padding: var(--esp-6) var(--esp-4) var(--esp-4); margin-top: var(--esp-4); border-top: 1px solid var(--border-soft);" data-aos="fade-up">
-            <p style="font-size: var(--txt-2); color: var(--text-light); margin:0; letter-spacing: 0.5px;">Desarrollado con ❤️ por <strong>J&R 06 Legados</strong> © 2026.<br>Todos los derechos reservados.</p>
+            <p style="font-size: var(--txt-2); color: var(--text-light); margin:0; letter-spacing: 0.5px;">Desarrollado por <strong>J&R 06 Legados</strong> © 2026.<br>Todos los derechos reservados.</p>
         </div>
 
     </div>
 
-    <div id="momentoModal" class="system-modal"><div class="modal-body"><span style="float:right; cursor:pointer; font-size:var(--ico-3); color:var(--text-light);" onclick="cerrarModal('momentoModal')">&times;</span><h2 id="modalMomentoTitulo">Agregar Momento</h2><input type="hidden" id="t_id" value=""><div class="form-group"><label>Fecha del momento</label><input type="text" id="t_anio" class="input-pro" placeholder="Ej: 15 de agosto de 1972"><p class="form-hint">Si sabes el día y el mes, escríbelos: así el memorial podrá recordar el aniversario cada año.</p></div><div class="form-group"><label>Título</label><input type="text" id="t_titulo" class="input-pro"></div><div class="form-group"><label>Descripción</label><textarea id="t_desc" rows="3" class="input-pro"></textarea></div><button class="btn-save" onclick="guardarMomento()">Guardar</button></div></div>
-    <div id="mensajeModal" class="system-modal"><div class="modal-body"><span style="float:right; cursor:pointer; font-size:var(--ico-3); color:var(--text-light);" onclick="cerrarModal('mensajeModal')">&times;</span><h2>Dejar un Recuerdo</h2><div class="form-group"><label>Nombre</label><input type="text" id="m_autor" class="input-pro"></div><div class="form-group" style="position: relative;"><label>Mensaje</label><textarea id="m_texto" rows="4" class="input-pro" maxlength="150" style="padding-bottom: var(--esp-6);"></textarea><button class="btn-ia-magic" onclick="abrirAyudaIA()" title="Ayúdame a Inspirarme"><i class="fas fa-magic"></i></button></div><button class="btn-save" id="btnEnviarMsj" onclick="enviarMensaje()">Publicar</button><div id="iaHelpBox" style="display:none; background: rgba(var(--acento-rgb), var(--tinte-velo)); border: 1px solid rgba(var(--acento-rgb), var(--tinte-borde)); border-radius: var(--radio-chico); padding: var(--esp-3); margin-top: var(--esp-3);"><label style="font-size: var(--txt-2); font-weight: bold; color: var(--accent); display:block; margin-bottom: var(--esp-1);"><i class="fas fa-robot"></i> Asistente de Condolencias</label><input type="text" id="m_anecdota" placeholder="Ej: Era mi tío y me enseñó a pescar..." class="input-pro" style="font-size: var(--txt-4); padding: var(--esp-2); width:100%;"><button class="btn-save" style="margin-top: var(--esp-2); font-size: var(--txt-2); padding: var(--esp-2); background: #2c3e50;" onclick="generarHomenajeIA()" id="btnGenerarIA">Redactar con IA</button></div></div></div>
-    <div id="editModal" class="system-modal"><div class="modal-body"><span style="float:right; cursor:pointer; font-size:var(--ico-3); color:var(--text-light);" onclick="cerrarModal('editModal')">&times;</span><h2>Editar Homenaje</h2><div class="form-group"><label>Nombre</label><input type="text" id="e_nombre" value="{{ nombre }}" class="input-pro"></div><div class="form-group"><label>Fechas</label><input type="text" id="e_fechas" value="{{ fechas }}" class="input-pro"></div><div class="form-group"><label>En Memoria de</label><input type="text" id="e_memoria" value="{{ en_memoria_de }}" class="input-pro"></div><div class="form-group"><label>Canción</label><input type="text" id="e_cancion" value="{{ cancion_favorita }}" class="input-pro"></div><div class="form-group" style="position: relative;"><label>Historia</label><textarea id="e_bio" rows="4" class="input-pro" style="padding-bottom: var(--esp-6);">{{ biografia }}</textarea><button class="btn-ia-magic" onclick="reescribirBiografiaIA(event)" title="Mejorar texto con IA"><i class="fas fa-magic"></i></button></div><button class="btn-save" onclick="guardarEdicion()">Guardar</button></div></div>
+    <div id="momentoModal" class="system-modal"><div class="modal-body"><button type="button" class="modal-cerrar" aria-label="Cerrar" onclick="cerrarModal('momentoModal')"><i class="fas fa-xmark"></i></button><h2 id="modalMomentoTitulo">Agregar Momento</h2><input type="hidden" id="t_id" value=""><div class="form-group"><label>Fecha del momento</label><input type="text" id="t_anio" class="input-pro" placeholder="Ej: 15 de agosto de 1972"><p class="form-hint">Si sabes el día y el mes, escríbelos: así el memorial podrá recordar el aniversario cada año.</p></div><div class="form-group"><label>Título</label><input type="text" id="t_titulo" class="input-pro"></div><div class="form-group"><label>Descripción</label><textarea id="t_desc" rows="3" class="input-pro"></textarea></div><button class="btn-save" onclick="guardarMomento()">Guardar</button></div></div>
+    <div id="mensajeModal" class="system-modal"><div class="modal-body"><button type="button" class="modal-cerrar" aria-label="Cerrar" onclick="cerrarModal('mensajeModal')"><i class="fas fa-xmark"></i></button><h2>Dejar un Recuerdo</h2><div class="form-group"><label>Nombre</label><input type="text" id="m_autor" class="input-pro"></div><div class="form-group" style="position: relative;"><label>Mensaje</label><textarea id="m_texto" rows="4" class="input-pro" maxlength="150" style="padding-bottom: var(--esp-6);"></textarea><button class="btn-ia-magic" onclick="abrirAyudaIA()" title="Ayúdame a inspirarme" aria-label="Ayúdame a inspirarme"><i class="fas fa-magic"></i></button></div><button class="btn-save" id="btnEnviarMsj" onclick="enviarMensaje()">Publicar</button><div id="iaHelpBox" style="display:none; background: rgba(var(--acento-rgb), var(--tinte-velo)); border: 1px solid rgba(var(--acento-rgb), var(--tinte-borde)); border-radius: var(--radio-chico); padding: var(--esp-3); margin-top: var(--esp-3);"><label style="font-size: var(--txt-2); font-weight: bold; color: var(--accent); display:block; margin-bottom: var(--esp-1);"><i class="fas fa-robot"></i> Asistente de Condolencias</label><input type="text" id="m_anecdota" placeholder="Ej: Era mi tío y me enseñó a pescar..." class="input-pro" style="font-size: var(--txt-4); padding: var(--esp-2); width:100%;"><button class="btn-save" style="margin-top: var(--esp-2); font-size: var(--txt-2); padding: var(--esp-2); background: #2c3e50; color: #fff;" onclick="generarHomenajeIA()" id="btnGenerarIA">Redactar con IA</button></div></div></div>
+    <div id="editModal" class="system-modal"><div class="modal-body"><button type="button" class="modal-cerrar" aria-label="Cerrar" onclick="cerrarModal('editModal')"><i class="fas fa-xmark"></i></button><h2>Editar Homenaje</h2><div class="form-group"><label>Nombre</label><input type="text" id="e_nombre" value="{{ nombre }}" class="input-pro"></div><div class="form-group"><label>Fechas</label><input type="text" id="e_fechas" value="{{ fechas }}" class="input-pro"></div><div class="form-group"><label>En Memoria de</label><input type="text" id="e_memoria" value="{{ en_memoria_de }}" class="input-pro"></div><div class="form-group"><label>Canción</label><input type="text" id="e_cancion" value="{{ cancion_favorita }}" class="input-pro"></div><div class="form-group" style="position: relative;"><label>Historia</label><textarea id="e_bio" rows="4" class="input-pro" style="padding-bottom: var(--esp-6);">{{ biografia }}</textarea><button class="btn-ia-magic" onclick="reescribirBiografiaIA(event)" title="Mejorar texto con IA" aria-label="Mejorar el texto con IA"><i class="fas fa-magic"></i></button></div><button class="btn-save" onclick="guardarEdicion()">Guardar</button></div></div>
     <div id="modalPreviewUpload" class="system-modal">
         <div class="modal-body" style="text-align: center;">
-            <span style="float:right; cursor:pointer; font-size:var(--ico-3); color:var(--text-light);" onclick="cerrarModal('modalPreviewUpload')">&times;</span>
+            <button type="button" class="modal-cerrar" aria-label="Cerrar" onclick="cerrarModal('modalPreviewUpload')"><i class="fas fa-xmark"></i></button>
             <h2>Confirmar Subida</h2>
             <p id="uploadCountText" style="color: var(--text-light); font-size: var(--txt-3); margin-bottom: var(--esp-3);"></p>
             
@@ -1343,31 +1402,31 @@
     <!-- MODAL: SELECTOR DE TEMA -->
     <div id="temaModal" class="system-modal">
         <div class="modal-body">
-            <span style="float:right; cursor:pointer; font-size:var(--ico-3); color:var(--text-light);" onclick="cerrarModal('temaModal')">&times;</span>
+            <button type="button" class="modal-cerrar" aria-label="Cerrar" onclick="cerrarModal('temaModal')"><i class="fas fa-xmark"></i></button>
             <h2 style="font-family:'Playfair Display',serif;">Estilo del Memorial</h2>
             <p style="color:var(--text-light); font-size:var(--txt-2);">Elige la paleta visual que mejor honre su memoria.</p>
             <div class="tema-grid">
-                <div class="tema-card" id="tc-noche" onclick="previewTema('noche')" style="background:linear-gradient(135deg,#080d1a,#0f1628);">
+                <div class="tema-card" role="button" tabindex="0" id="tc-noche" onclick="previewTema('noche')" style="background:linear-gradient(135deg,#080d1a,#0f1628);">
                     <div class="tema-swatches"><span class="swatch" style="background:#080d1a;"></span><span class="swatch" style="background:#8fafd8;"></span><span class="swatch" style="background:#e0e8f5;"></span></div>
                     <h4 style="color:#e0e8f5;">Noche Estrellada</h4>
                     <p style="color:#7890b5;">Oscuro, eterno y sereno</p>
                 </div>
-                <div class="tema-card" id="tc-atardecer" onclick="previewTema('atardecer')" style="background:linear-gradient(135deg,#fdf6f0,#fdeee6);">
+                <div class="tema-card" role="button" tabindex="0" id="tc-atardecer" onclick="previewTema('atardecer')" style="background:linear-gradient(135deg,#fdf6f0,#fdeee6);">
                     <div class="tema-swatches"><span class="swatch" style="background:#fdf6f0;"></span><span class="swatch" style="background:#c97a4a;"></span><span class="swatch" style="background:#5c3d2e;"></span></div>
                     <h4 style="color:#5c3d2e;">Atardecer Sereno</h4>
                     <p style="color:#8d6455;">Cálido, nostálgico y gentil</p>
                 </div>
-                <div class="tema-card" id="tc-bosque" onclick="previewTema('bosque')" style="background:linear-gradient(135deg,#f2ede6,#e8e2d8);">
+                <div class="tema-card" role="button" tabindex="0" id="tc-bosque" onclick="previewTema('bosque')" style="background:linear-gradient(135deg,#f2ede6,#e8e2d8);">
                     <div class="tema-swatches"><span class="swatch" style="background:#f2ede6;"></span><span class="swatch" style="background:#4a7a3a;"></span><span class="swatch" style="background:#2d3a2a;"></span></div>
                     <h4 style="color:#2d3a2a;">Bosque en Calma</h4>
                     <p style="color:#5a674f;">Natural, espiritual y vivo</p>
                 </div>
-                <div class="tema-card" id="tc-marmol" onclick="previewTema('marmol')" style="background:linear-gradient(135deg,#f8f7f5,#f2f0ec);">
+                <div class="tema-card" role="button" tabindex="0" id="tc-marmol" onclick="previewTema('marmol')" style="background:linear-gradient(135deg,#f8f7f5,#f2f0ec);">
                     <div class="tema-swatches"><span class="swatch" style="background:#f8f7f5;"></span><span class="swatch" style="background:#b8962e;"></span><span class="swatch" style="background:#1a1a1a;"></span></div>
                     <h4 style="color:#1a1a1a;">Mármol y Oro</h4>
                     <p style="color:#6d6d6d;">Elegante, clásico y atemporal</p>
                 </div>
-                <div class="tema-card" id="tc-jardin" onclick="previewTema('jardin')" style="background:linear-gradient(135deg,#f6f2ff,#ede8ff);">
+                <div class="tema-card" role="button" tabindex="0" id="tc-jardin" onclick="previewTema('jardin')" style="background:linear-gradient(135deg,#f6f2ff,#ede8ff);">
                     <div class="tema-swatches"><span class="swatch" style="background:#f6f2ff;"></span><span class="swatch" style="background:#9b7fca;"></span><span class="swatch" style="background:#2d2545;"></span></div>
                     <h4 style="color:#2d2545;">Jardín de Luz</h4>
                     <p style="color:#706194;">Esperanza, amor y celebración</p>
@@ -1380,8 +1439,8 @@
     <!-- MODAL: ENCENDER VELA -->
     <div id="candleModal" class="system-modal">
         <div class="modal-body" style="text-align:center;">
-            <span style="float:right; cursor:pointer; font-size:var(--ico-3); color:var(--text-light);" onclick="cerrarModal('candleModal')">&times;</span>
-            <div style="font-size:var(--ico-4); margin-bottom: var(--esp-2);">🕯️</div>
+            <button type="button" class="modal-cerrar" aria-label="Cerrar" onclick="cerrarModal('candleModal')"><i class="fas fa-xmark"></i></button>
+            <i class="fas fa-fire" aria-hidden="true" style="display:block; font-size:var(--ico-4); color:#f39c12; margin-bottom: var(--esp-2);"></i>
             <h2 style="font-family:'Playfair Display',serif; color:var(--text-main);">Encender una Vela</h2>
             <p style="color:var(--text-light); font-size:var(--txt-3); margin-bottom: var(--esp-4);">Tu vela iluminará este memorial por el tiempo que elijas.</p>
             <div class="form-group" style="text-align:left;">
@@ -1407,7 +1466,7 @@
     <!-- MODAL: MAPA -->
     <div id="mapaModal" class="system-modal">
         <div class="modal-body">
-            <span style="float:right; cursor:pointer; font-size:var(--ico-3); color:var(--text-light);" onclick="cerrarModal('mapaModal')">&times;</span>
+            <button type="button" class="modal-cerrar" aria-label="Cerrar" onclick="cerrarModal('mapaModal')"><i class="fas fa-xmark"></i></button>
             <h2 style="font-family:'Playfair Display',serif;">Mapa del Último Descanso</h2>
             <p style="color:var(--text-light); font-size:var(--txt-2); margin-bottom: var(--esp-3);">Ingresa las coordenadas o haz clic en el mapa para marcar el lugar.</p>
             <div id="mapaEditorLeaflet" style="height:220px; border-radius:var(--radio-chico); overflow:hidden; margin-bottom: var(--esp-3); border:1px solid var(--border-soft);"></div>
@@ -1439,7 +1498,7 @@
     <!-- MODAL: FAMILIAR -->
     <div id="familiarModal" class="system-modal">
         <div class="modal-body">
-            <span style="float:right; cursor:pointer; font-size:var(--ico-3); color:var(--text-light);" onclick="cerrarModal('familiarModal')">&times;</span>
+            <button type="button" class="modal-cerrar" aria-label="Cerrar" onclick="cerrarModal('familiarModal')"><i class="fas fa-xmark"></i></button>
             <h2 id="familiarModalTitulo" style="font-family:'Playfair Display',serif;">Agregar Familiar</h2>
             <input type="hidden" id="f_fam_id">
             <div class="form-group"><label>Nombre completo</label><input type="text" id="f_nombre" class="input-pro" style="font-size:var(--txt-4);"></div>
@@ -1506,14 +1565,14 @@
 
     <div id="lightbox">
         <div class="lb-header-bar">
-            <span class="lb-close" onclick="cerrarLightbox()">&times;</span>
+            <button type="button" class="lb-close" aria-label="Cerrar la foto" onclick="cerrarLightbox()"><i class="fas fa-xmark"></i></button>
         </div>
         
         <div class="lb-content-area" id="lb-content-area">
-            <span class="lightbox-prev" onclick="cambiarImagenLightbox(-1, event)"><i class="fas fa-chevron-left"></i></span>
-            <img class="lightbox-img" id="lightbox-img" src="">
+            <button type="button" class="lightbox-prev" aria-label="Foto anterior" onclick="cambiarImagenLightbox(-1, event)"><i class="fas fa-chevron-left"></i></button>
+            <img class="lightbox-img" id="lightbox-img" src="" alt="Recuerdo de {{ nombre }}">
             <i class="fas fa-heart pop-heart" id="lb-pop-heart"></i>
-            <span class="lightbox-next" onclick="cambiarImagenLightbox(1, event)"><i class="fas fa-chevron-right"></i></span>
+            <button type="button" class="lightbox-next" aria-label="Foto siguiente" onclick="cambiarImagenLightbox(1, event)"><i class="fas fa-chevron-right"></i></button>
         </div>
 
         <div class="lb-footer-panel">
@@ -1531,7 +1590,7 @@
             
             <div class="lb-input-group" id="lb-input-group">
                 <input type="text" id="lb-nuevo-comentario" maxlength="120" placeholder="Escribe algo lindo...">
-                <button onclick="enviarComentarioFoto()"><i class="fas fa-paper-plane"></i></button>
+                <button aria-label="Enviar recuerdo" onclick="enviarComentarioFoto()"><i class="fas fa-paper-plane"></i></button>
             </div>
         </div>
     </div>
@@ -1542,11 +1601,11 @@
             {% for foto in fotos %}
             {
                 id: "{{ foto.id }}",
-                url: "{{ foto.url }}",
+                url: {{ foto.url | tojson }},
                 likes: parseInt("{{ foto.likes }}") || 0,
                 comentarios: [
                     {% for c in foto.comentarios %}
-                    "{{ c.texto }}",
+                    {{ c.texto | tojson }},
                     {% endfor %}
                 ]
             },
@@ -1582,7 +1641,7 @@
                 // 1000ms, fuera del sistema y fuera de la auditoría del guardián
                 // porque vivía en JavaScript. Ahora la gobierna el mismo token que
                 // todo lo demás que entra en pantalla.
-                AOS.init({ duration: msDeToken('--mov-suave', 500), once: true, offset: 50 });
+                AOS.init({ duration: msDeToken('--mov-suave', 400), once: true, offset: 50 });
                 // Red de seguridad: si algo quedó invisible tras 3.5s, se muestra igual.
                 setTimeout(function(){
                     document.querySelectorAll('[data-aos]:not(.aos-animate)').forEach(function(el){
@@ -1688,11 +1747,19 @@
             const btnVela = document.getElementById('btnEncenderVela');
             const contadorVelas = document.getElementById('contadorVelas');
             if (localStorage.getItem('vela_' + ID_PERFIL) === 'encendida') return;
+            const textoAntes = document.getElementById('textoVela').innerText;
             btnVela.classList.add('lit'); document.getElementById('textoVela').innerText = "Vela encendida";
             contadorVelas.innerText = parseInt(contadorVelas.innerText) + 1;
             localStorage.setItem('vela_' + ID_PERFIL, 'encendida');
             if (navigator.vibrate) navigator.vibrate([30, 50, 30]);
-            fetch(`/api/encender_vela/${ID_PERFIL}`, { method: 'POST' }).then(res => res.json()).then(data => { contadorVelas.innerText = data.velas; });
+            fetch(`/api/encender_vela/${ID_PERFIL}`, { method: 'POST' }).then(res => { if (!res.ok) throw new Error(); return res.json(); }).then(data => { contadorVelas.innerText = data.velas; })
+                .catch(() => {
+                    // No quedó guardada: se apaga, para que se pueda volver a intentar.
+                    btnVela.classList.remove('lit'); document.getElementById('textoVela').innerText = textoAntes;
+                    contadorVelas.innerText = Math.max(0, parseInt(contadorVelas.innerText) - 1);
+                    localStorage.removeItem('vela_' + ID_PERFIL);
+                    avisar('No se pudo encender la vela. Revisa tu conexión e inténtalo de nuevo.');
+                });
         }
 
         // =====================================
@@ -1739,7 +1806,7 @@
             // El retraso se LEE de la variable CSS en vez de repetirla acá. Este
             // par ya se desincronizó una vez y dejó la página en blanco: si el
             // número vive en dos lugares, tarde o temprano alguien cambia uno solo.
-            setTimeout(() => { if (ws.parentNode) ws.remove(); }, msDeToken('--mov-suave', 500) + 200);
+            setTimeout(() => { if (ws.parentNode) ws.remove(); }, msDeToken('--mov-suave', 400) + 200);
             document.body.style.backgroundColor = "";
             document.body.classList.add('intro-finished');
             try { localStorage.setItem('intro_seen_' + ID_PERFIL, '1'); } catch(e){}
@@ -1865,6 +1932,7 @@
         // ❤️ LIGHTBOX REESCRITO + FIXES iOS
         // =====================================
         let indexImagenActual = 0;
+        let cambioFotoLB = 0;
         let isFamilyAdmin = sessionStorage.getItem('family_auth_' + ID_PERFIL) === 'true';
         let itemAEliminarId = null; let tipoEliminacion = null; let elementoSeleccionado = null;
         
@@ -1903,6 +1971,8 @@
             
             resetZoom();
             actualizarUI_Lightbox();
+            cambioFotoLB++; document.getElementById('lightbox-img').style.opacity = '';
+            recordarDisparador();
             document.getElementById('lightbox').classList.add('show');
             sincronizarBloqueoDeFondo();
             lockBodyScroll(); 
@@ -1937,7 +2007,7 @@
                 fotoActual.comentarios.forEach(txt => {
                     let div = document.createElement('div');
                     div.className = 'lb-comment-item';
-                    div.innerText = `"${txt}"`;
+                    div.innerText = `“${txt}”`;
                     cajaComentarios.appendChild(div);
                 });
             }
@@ -1950,12 +2020,16 @@
             if (indexImagenActual >= galeriaDB.length) indexImagenActual = 0;
             if (indexImagenActual < 0) indexImagenActual = galeriaDB.length - 1;
             
+            // Si se pasan varias fotos rápido, solo se muestra la última pedida.
             const img = document.getElementById('lightbox-img');
-            img.style.transition = 'none';
-            resetZoom();
-            img.style.transition = 'transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+            const turno = ++cambioFotoLB;
             img.style.opacity = '0.3';
-            setTimeout(() => { actualizarUI_Lightbox(); img.style.opacity = '1'; }, 150);
+            setTimeout(() => {
+                if (turno !== cambioFotoLB) return;
+                actualizarUI_Lightbox();
+                const mostrar = () => { if (turno === cambioFotoLB) img.style.opacity = ''; };
+                img.decode ? img.decode().then(mostrar, mostrar) : mostrar();
+            }, 120);
         }
 
         // Lógica de Likear
@@ -1994,8 +2068,9 @@
             } else {
                 if (((new Date().getTime()) - lbTouchTime) < 300) {
                     e.preventDefault();
-                    likearFotoActual();
-                    mostrarCorazonLike();
+                    // Un solo corazón: likearFotoActual ya pone el suyo la primera vez.
+                    if (localStorage.getItem('liked_foto_' + galeriaDB[indexImagenActual].id)) mostrarCorazonLike();
+                    else likearFotoActual();
                     lbTouchTime = 0;
                 }
             }
@@ -2017,13 +2092,14 @@
             let fotoActual = galeriaDB[indexImagenActual];
             fetch(`/api/comentar_foto/${fotoActual.id}`, {
                 method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({texto: txt})
-            }).then(() => {
+            }).then(r => {
+                if (!r.ok) throw new Error();
                 fotoActual.comentarios.push(txt);
                 document.getElementById('lb-nuevo-comentario').value = '';
                 toggleCajaComentario();
                 actualizarUI_Lightbox();
-                btnEnviar.innerHTML = '<i class="fas fa-paper-plane"></i>';
-            });
+            }).catch(() => avisar('No se pudo enviar el recuerdo. Inténtalo de nuevo.'))
+              .finally(() => { btnEnviar.innerHTML = '<i class="fas fa-paper-plane"></i>'; });
         }
 
         // Swipe de la foto grande. Tres condiciones para pasar de foto, y las
@@ -2096,8 +2172,10 @@
         function cancelarEliminar() { itemAEliminarId = null; tipoEliminacion = null; if(elementoSeleccionado) { elementoSeleccionado.classList.remove('selected-for-delete'); elementoSeleccionado = null; } document.getElementById('deleteTopBar').classList.remove('active'); }
         function prepararEliminarMensaje(id) { itemAEliminarId = id; tipoEliminacion = 'mensaje'; document.getElementById('confirmText').innerText = "¿Estás seguro de que deseas eliminar este mensaje?"; abrirModal('confirmModal'); }
         function prepararEliminarMomento(id) { itemAEliminarId = id; tipoEliminacion = 'momento'; document.getElementById('confirmText').innerText = "¿Estás seguro de que deseas eliminar este momento de la línea de tiempo?"; abrirModal('confirmModal'); }
-        function abrirConfirmacionGlobal() { document.getElementById('confirmText').innerText = "¿Estás seguro de que deseas eliminar esta imagen para siempre?"; abrirModal('confirmModal'); } 
-        function ejecutarEliminacionGlobal() { if(!itemAEliminarId) return; let btn = document.getElementById('btnDeleteGlobal'); btn.innerHTML = 'Borrando...'; btn.style.opacity = '0.7'; let url = tipoEliminacion === 'foto' ? `/eliminar_foto/${itemAEliminarId}` : (tipoEliminacion === 'mensaje' ? `/eliminar_mensaje/${itemAEliminarId}` : `/eliminar_momento/${itemAEliminarId}`); fetch(url, { method: 'DELETE', headers: {'X-Family-Pin': sessionStorage.getItem('family_pin_' + ID_PERFIL) || ''} }).then(() => window.location.reload()); }
+        // Vuelve a fijar la foto elegida: si en medio se abrió y canceló otro
+        // borrado, la ventana hablaba de la imagen y borraba lo otro.
+        function abrirConfirmacionGlobal() { if (!elementoSeleccionado) return; itemAEliminarId = elementoSeleccionado.getAttribute('data-id'); tipoEliminacion = 'foto'; document.getElementById('confirmText').innerText = "¿Estás seguro de que deseas eliminar esta imagen para siempre?"; abrirModal('confirmModal'); } 
+        function ejecutarEliminacionGlobal() { if(!itemAEliminarId) return; if (tipoEliminacion === 'familiar') return borrarFamiliarConfirmado(); let btn = document.getElementById('btnDeleteGlobal'); btn.innerHTML = 'Borrando...'; btn.style.opacity = '0.7'; let url = tipoEliminacion === 'foto' ? `/eliminar_foto/${itemAEliminarId}` : (tipoEliminacion === 'mensaje' ? `/eliminar_mensaje/${itemAEliminarId}` : `/eliminar_momento/${itemAEliminarId}`); fetch(url, { method: 'DELETE', headers: {'X-Family-Pin': sessionStorage.getItem('family_pin_' + ID_PERFIL) || ''} }).then(() => window.location.reload()); }
         // Con un formulario abierto, el fondo seguía desplazándose: se podía
         // recorrer el memorial entero con el formulario encima, y al cerrarlo uno
         // aparecía en otra parte de la página.
@@ -2108,9 +2186,27 @@
         // cerrado (la ✕, el fondo, Escape o el botón de guardar).
         const ROJO_ERROR = '#e74c3c';   // el mismo de .error-msg
 
+        // Los avisos se quedan el tiempo de leerlos y se van solos.
+        let relojAviso;
+        function avisar(mensaje) {
+            const a = document.getElementById('avisoPagina');
+            a.textContent = mensaje; a.classList.add('show');
+            clearTimeout(relojAviso);
+            relojAviso = setTimeout(() => a.classList.remove('show'), Math.max(3500, String(mensaje).length * 70));
+        }
+
+        // Al cerrar, el foco vuelve a donde estaba la persona.
+        let disparadorModal = null;
+        function hayAlgoAbierto() { return !!document.querySelector('.system-modal.show, #lightbox.show'); }
+        function recordarDisparador() { if (!hayAlgoAbierto()) disparadorModal = document.activeElement; }
         function sincronizarBloqueoDeFondo() {
-            const hayAlguno = !!document.querySelector('.system-modal.show, #lightbox.show');
+            const hayAlguno = hayAlgoAbierto();
             document.documentElement.classList.toggle('modal-abierto', hayAlguno);
+            document.querySelectorAll('.container, #btnAccesoFamiliar').forEach(el => { el.inert = hayAlguno; });
+            if (!hayAlguno && disparadorModal) {
+                const d = disparadorModal; disparadorModal = null;
+                if (d !== document.body && document.contains(d)) d.focus({ preventScroll: true });
+            }
         }
 
         function cerrarModal(id) {
@@ -2131,17 +2227,73 @@
                 sincronizarBloqueoDeFondo();
             }
         });
+        // Hojas: en el teléfono se cierran arrastrando la parte de arriba. Decide
+        // la velocidad del dedo, no solo la distancia.
+        (function prepararHojas() {
+            const angosta = window.matchMedia('(max-width: 600px)');
+            document.querySelectorAll('.system-modal .modal-body').forEach((hoja, n) => {
+                const modal = hoja.parentElement, titulo = hoja.querySelector('h2');
+                hoja.setAttribute('role', 'dialog'); hoja.setAttribute('aria-modal', 'true');
+                if (titulo) { if (!titulo.id) titulo.id = 'tituloModal' + n; hoja.setAttribute('aria-labelledby', titulo.id); }
+                const asa = document.createElement('div'); asa.className = 'modal-asa'; asa.setAttribute('aria-hidden', 'true'); hoja.prepend(asa);
+                let y0 = null, t0 = 0, dy = 0;
+                hoja.addEventListener('touchstart', e => {
+                    // Un segundo dedo cancela el arrastre y la hoja vuelve a su sitio.
+                    if (y0 !== null) { y0 = null; hoja.classList.remove('arrastrando'); hoja.style.transform = ''; return; }
+                    if (!angosta.matches || e.touches.length > 1 || hoja.scrollTop > 0) return;
+                    if (e.target.closest('button, input, textarea, select, a')) return;
+                    const y = e.touches[0].clientY;
+                    if (y - hoja.getBoundingClientRect().top > 56) return;
+                    y0 = y; t0 = performance.now(); dy = 0; hoja.classList.add('arrastrando');
+                }, { passive: true });
+                hoja.addEventListener('touchmove', e => {
+                    if (y0 === null) return;
+                    e.preventDefault();
+                    dy = e.touches[0].clientY - y0;
+                    hoja.style.transform = `translateY(${dy > 0 ? dy : -Math.sqrt(-dy) * 1.5}px)`;
+                }, { passive: false });
+                const soltar = () => {
+                    if (y0 === null) return;
+                    const v = dy / Math.max(performance.now() - t0, 1);
+                    y0 = null; hoja.classList.remove('arrastrando'); void hoja.offsetHeight; hoja.style.transform = '';
+                    if (dy > hoja.offsetHeight * 0.3 || (v > 0.11 && dy > 24)) cerrarModal(modal.id);
+                };
+                hoja.addEventListener('touchend', soltar); hoja.addEventListener('touchcancel', soltar);
+            });
+        })();
+
+        // El candado se aparta al bajar y vuelve al subir.
+        (function candadoDiscreto() {
+            const b = document.getElementById('btnAccesoFamiliar'); if (!b) return;
+            let antes = window.scrollY, pendiente = false;
+            window.addEventListener('scroll', () => {
+                if (pendiente) return; pendiente = true;
+                requestAnimationFrame(() => {
+                    pendiente = false; const y = window.scrollY;
+                    if (Math.abs(y - antes) > 8) { b.classList.toggle('escondido', y > antes && y > 200); antes = y; }
+                });
+            }, { passive: true });
+        })();
+        document.addEventListener('touchstart', () => {}, { passive: true });   // sin esto :active no responde en Safari de iOS
+
+        // Fotos y temas también se abren con el teclado.
+        document.addEventListener('keydown', e => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            if (!e.target.matches('.gallery-item, .hl-img-wrap, .tema-card')) return;
+            e.preventDefault(); e.target.click();
+        });
+
         function prepararMomento(id, anio = "", titulo = "", desc = "") { document.getElementById('t_id').value = id || ""; document.getElementById('t_anio').value = anio; document.getElementById('t_titulo').value = titulo; document.getElementById('t_desc').value = desc; document.getElementById('modalMomentoTitulo').innerText = id ? "Editar Momento" : "Agregar Momento"; abrirModal('momentoModal'); }
-        function guardarMomento() { let id = document.getElementById('t_id').value; let datos = { anio: document.getElementById('t_anio').value, titulo: document.getElementById('t_titulo').value, descripcion: document.getElementById('t_desc').value }; if(!datos.anio || !datos.titulo) { return alert("Por favor, llena la fecha y el título."); } let url = id ? `/editar_momento/${id}` : `/agregar_momento/${ID_PERFIL}`; fetch(url, { method: id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json', 'X-Family-Pin': sessionStorage.getItem('family_pin_' + ID_PERFIL) || '' }, body: JSON.stringify(datos) }).then(() => window.location.reload()); }
+        function guardarMomento() { let id = document.getElementById('t_id').value; let datos = { anio: document.getElementById('t_anio').value, titulo: document.getElementById('t_titulo').value, descripcion: document.getElementById('t_desc').value }; if(!datos.anio || !datos.titulo) { return avisar("Por favor, llena la fecha y el título."); } let url = id ? `/editar_momento/${id}` : `/agregar_momento/${ID_PERFIL}`; fetch(url, { method: id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json', 'X-Family-Pin': sessionStorage.getItem('family_pin_' + ID_PERFIL) || '' }, body: JSON.stringify(datos) }).then(() => window.location.reload()); }
         function darLikeMensaje(mensajeId, element) { let icon = element.querySelector('i'); let countSpan = element.querySelector('.like-count'); icon.style.transform = 'scale(1.4)'; element.classList.add('liked'); setTimeout(() => { icon.style.transform = 'scale(1)'; }, 200); fetch(`/likear_mensaje/${mensajeId}`, { method: 'POST' }).then(res => res.json()).then(data => { countSpan.innerText = data.likes; }); }
-        function enviarMensaje() { let autor = document.getElementById('m_autor').value.trim(); let texto = document.getElementById('m_texto').value.trim(); if(!autor || !texto) { alert("Por favor, escribe tu nombre y un mensaje."); return; } let btn = document.getElementById('btnEnviarMsj'); btn.innerHTML = 'Publicando...'; btn.style.opacity = '0.7'; fetch(`/dejar_mensaje/${ID_PERFIL}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ autor: autor, texto: texto }) }).then(() => window.location.reload()); }
+        function enviarMensaje() { let autor = document.getElementById('m_autor').value.trim(); let texto = document.getElementById('m_texto').value.trim(); if(!autor || !texto) { avisar("Por favor, escribe tu nombre y un mensaje."); return; } let btn = document.getElementById('btnEnviarMsj'); btn.innerHTML = 'Publicando...'; btn.style.opacity = '0.7'; fetch(`/dejar_mensaje/${ID_PERFIL}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ autor: autor, texto: texto }) }).then(() => window.location.reload()); }
         
         let archivosAsubir = []; const dropZone = document.getElementById('dropZone'); const fileInput = document.getElementById('fotoInputMultiple');
         if (isFamilyAdmin) { dropZone.addEventListener('click', () => fileInput.click()); dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); }); dropZone.addEventListener('dragleave', () => { dropZone.classList.remove('dragover'); }); dropZone.addEventListener('drop', (e) => { e.preventDefault(); dropZone.classList.remove('dragover'); manejarArchivos(e.dataTransfer.files); }); fileInput.addEventListener('change', (e) => { manejarArchivos(e.target.files); }); }
         function manejarArchivos(files) { archivosAsubir = Array.from(files).filter(file => file.type.startsWith('image/')); if (archivosAsubir.length === 0) return; document.getElementById('uploadCountText').innerText = `${archivosAsubir.length} foto(s) seleccionada(s)`; const grid = document.getElementById('previewGrid'); grid.innerHTML = ''; archivosAsubir.forEach(file => { const img = document.createElement('img'); img.src = URL.createObjectURL(file); img.className = 'preview-item'; grid.appendChild(img); }); document.getElementById('uploadProgressContainer').style.display = 'none'; document.getElementById('btnConfirmUpload').style.display = 'block'; abrirModal('modalPreviewUpload'); }
-        function confirmarSubidaBatch() { if (archivosAsubir.length === 0) return; const formData = new FormData(); archivosAsubir.forEach(file => formData.append('archivos', file)); document.getElementById('btnConfirmUpload').style.display = 'none'; document.getElementById('uploadProgressContainer').style.display = 'block'; const xhr = new XMLHttpRequest(); xhr.open('POST', `/subir_fotos/${ID_PERFIL}`, true); xhr.setRequestHeader('X-Family-Pin', sessionStorage.getItem('family_pin_' + ID_PERFIL) || ''); xhr.upload.onprogress = function(e) { if (e.lengthComputable) { document.getElementById('uploadProgressBar').style.width = ((e.loaded / e.total) * 100) + '%'; } }; xhr.onload = function() { if (xhr.status === 200) { window.location.reload(); } else { alert('Error al subir imágenes'); cerrarModal('modalPreviewUpload'); } }; xhr.send(formData); }
-        function cambiarFotoPerfil() { let input = document.getElementById('fotoInput'); if(input.files.length === 0) return; if(input.files[0].size > 15 * 1024 * 1024) { alert("El video es muy pesado. Máximo 15MB."); return; } let formData = new FormData(); formData.append("archivo", input.files[0]); let btn = document.querySelector('button[onclick="document.getElementById(\'fotoInput\').click()"]'); btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>'; fetch(`/cambiar_foto_perfil/${ID_PERFIL}`, { method: 'POST', body: formData, headers: {'X-Family-Pin': sessionStorage.getItem('family_pin_' + ID_PERFIL) || ''} }).then(() => window.location.reload()); }
-        function cambiarFotoPortada() { let input = document.getElementById('portadaInput'); if(input.files.length === 0) return; if(input.files.length > 4) { alert("Máximo de 4 videos/fotos."); return; } let formData = new FormData(); let totalSize = 0; for(let i=0; i < input.files.length; i++) { totalSize += input.files[i].size; formData.append("archivos", input.files[i]); } if(totalSize > 40 * 1024 * 1024) { alert("Muy pesado en total."); return; } let btn = document.querySelector('button[onclick="document.getElementById(\'portadaInput\').click()"]'); btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>'; fetch(`/cambiar_foto_portada/${ID_PERFIL}`, { method: 'POST', body: formData, headers: {'X-Family-Pin': sessionStorage.getItem('family_pin_' + ID_PERFIL) || ''} }).then(() => window.location.reload()); }
+        function confirmarSubidaBatch() { if (archivosAsubir.length === 0) return; const formData = new FormData(); archivosAsubir.forEach(file => formData.append('archivos', file)); document.getElementById('btnConfirmUpload').style.display = 'none'; document.getElementById('uploadProgressContainer').style.display = 'block'; const xhr = new XMLHttpRequest(); xhr.open('POST', `/subir_fotos/${ID_PERFIL}`, true); xhr.setRequestHeader('X-Family-Pin', sessionStorage.getItem('family_pin_' + ID_PERFIL) || ''); xhr.upload.onprogress = function(e) { if (e.lengthComputable) { document.getElementById('uploadProgressBar').style.width = ((e.loaded / e.total) * 100) + '%'; } }; xhr.onload = function() { if (xhr.status === 200) { window.location.reload(); } else { avisar('Error al subir imágenes'); cerrarModal('modalPreviewUpload'); } }; xhr.send(formData); }
+        function cambiarFotoPerfil() { let input = document.getElementById('fotoInput'); if(input.files.length === 0) return; if(input.files[0].size > 15 * 1024 * 1024) { avisar("El video es muy pesado. Máximo 15MB."); return; } let formData = new FormData(); formData.append("archivo", input.files[0]); let btn = document.querySelector('button[onclick="document.getElementById(\'fotoInput\').click()"]'); btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>'; fetch(`/cambiar_foto_perfil/${ID_PERFIL}`, { method: 'POST', body: formData, headers: {'X-Family-Pin': sessionStorage.getItem('family_pin_' + ID_PERFIL) || ''} }).then(() => window.location.reload()); }
+        function cambiarFotoPortada() { let input = document.getElementById('portadaInput'); if(input.files.length === 0) return; if(input.files.length > 4) { avisar("Máximo de 4 videos/fotos."); return; } let formData = new FormData(); let totalSize = 0; for(let i=0; i < input.files.length; i++) { totalSize += input.files[i].size; formData.append("archivos", input.files[i]); } if(totalSize > 40 * 1024 * 1024) { avisar("Muy pesado en total."); return; } let btn = document.querySelector('button[onclick="document.getElementById(\'portadaInput\').click()"]'); btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>'; fetch(`/cambiar_foto_portada/${ID_PERFIL}`, { method: 'POST', body: formData, headers: {'X-Family-Pin': sessionStorage.getItem('family_pin_' + ID_PERFIL) || ''} }).then(() => window.location.reload()); }
         function guardarEdicion() { let datos = { identificador: ID_PERFIL, nombre: document.getElementById('e_nombre').value, fechas: document.getElementById('e_fechas').value, en_memoria_de: document.getElementById('e_memoria').value, cancion_favorita: document.getElementById('e_cancion').value, biografia: document.getElementById('e_bio').value }; fetch(`/editar_perfil/${ID_PERFIL}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Family-Pin': sessionStorage.getItem('family_pin_' + ID_PERFIL) || '' }, body: JSON.stringify(datos) }).then(() => window.location.reload()); }
 
         // =====================================
@@ -2301,7 +2453,7 @@
         function subirAudioVoz() {
             let input = document.getElementById('audioVozInput');
             if(input.files.length === 0) return;
-            if(input.files[0].size > 30 * 1024 * 1024) { alert("El audio es muy pesado. Máximo 30MB."); return; }
+            if(input.files[0].size > 30 * 1024 * 1024) { avisar("El audio es muy pesado. Máximo 30MB."); return; }
             let formData = new FormData();
             formData.append("archivo", input.files[0]);
             
@@ -2310,8 +2462,8 @@
             btn.disabled = true;
 
             fetch(`/subir_audio_voz/${ID_PERFIL}`, { method: 'POST', body: formData, headers: {'X-Family-Pin': sessionStorage.getItem('family_pin_' + ID_PERFIL) || ''} })
-            .then(res => { if(res.ok) window.location.reload(); else alert("Error subiendo audio"); })
-            .catch(err => alert("Fallo la conexión al subir audio."))
+            .then(res => { if(res.ok) window.location.reload(); else avisar("Error subiendo audio"); })
+            .catch(err => avisar("Falló la conexión al subir el audio."))
             .finally(() => { btn.disabled = false; btn.innerHTML = '<i class="fas fa-upload"></i> Subir Audio'; });
         }
 
@@ -2322,7 +2474,7 @@
             e.preventDefault();
             let btn = e.currentTarget;
             let bioOriginal = document.getElementById('e_bio').value.trim();
-            if(!bioOriginal) { alert('Escribe primero un pequeño boceto o datos básicos de la historia para que la IA la convierta en algo literario y hermoso.'); return; }
+            if(!bioOriginal) { avisar('Escribe primero un pequeño boceto o datos básicos de la historia para que la IA la convierta en algo literario y hermoso.'); return; }
             
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
             btn.disabled = true;
@@ -2338,9 +2490,9 @@
             })
             .then(data => {
                 if(data.biografia) document.getElementById('e_bio').value = data.biografia.replace(/"/g, '');
-                else alert("Error al mejorar la historia. Intenta de nuevo.");
+                else avisar("Error al mejorar la historia. Intenta de nuevo.");
             })
-            .catch(err => alert("No se pudo conectar a la IA. Reintenta."))
+            .catch(err => avisar("No se pudo conectar a la IA. Reintenta."))
             .finally(() => { 
                 btn.innerHTML = '<i class="fas fa-magic"></i>'; 
                 btn.disabled = false;
@@ -2362,7 +2514,7 @@
 
         function generarHomenajeIA() {
             let anecdota = document.getElementById('m_anecdota').value.trim();
-            if(!anecdota) { alert('Cuéntame brevemente qué era de ti o qué recuerdo tienes con él/ella.'); return; }
+            if(!anecdota) { avisar('Cuéntame brevemente qué era de ti o qué recuerdo tienes con él/ella.'); return; }
             let btn = document.getElementById('btnGenerarIA');
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Pensando...';
             btn.disabled = true;
@@ -2380,9 +2532,9 @@
                 if(data.homenaje) {
                     document.getElementById('m_texto').value = data.homenaje;
                     abrirAyudaIA();
-                } else alert("Hubo un pequeño error. Intenta de nuevo.");
+                } else avisar("Hubo un pequeño error. Intenta de nuevo.");
             })
-            .catch(err => alert("Error de conexión al Asistente IA."))
+            .catch(err => avisar("Error de conexión al Asistente IA."))
             .finally(() => { 
                 btn.innerHTML = 'Redactar con IA'; 
                 btn.disabled = false;
@@ -2391,41 +2543,33 @@
         // =====================================
         // ✨ CONTROLES DE COLAPRO (MOSTRAR/OCULTAR MÁS)
         // =====================================
-        function toggleTimeline(e) {
-            if(e) e.stopPropagation();
-            var wrap = document.getElementById('timelineWrapper');
-            let btnMas = document.getElementById('btnTimelineMas');
-            let btnMenos = document.getElementById('btnTimelineMenos');
-            if(wrap) {
-                if(wrap.classList.contains('expanded')) {
-                    wrap.classList.remove('expanded');
-                    if(btnMas) btnMas.style.display = 'block';
-                    if(btnMenos) btnMenos.style.display = 'none';
-                } else {
-                    wrap.classList.add('expanded');
-                    if(btnMas) btnMas.style.display = 'none';
-                    if(btnMenos) btnMenos.style.display = 'block';
-                }
-            }
+        // Se anima hasta la altura real del contenido. Con el tope fijo de 5000px el
+        // recorrido se gastaba en alto invisible y parecía que no respondía.
+        function alternarPliegue(idCaja, idMas, idMenos, e) {
+            if (e) e.stopPropagation();
+            const caja = document.getElementById(idCaja); if (!caja) return;
+            const mas = document.getElementById(idMas), menos = document.getElementById(idMenos);
+            const abrir = !caja.classList.contains('expanded');
+            clearTimeout(caja._fin);
+            caja.style.transition = 'none'; caja.style.overflow = 'hidden';
+            caja.style.maxHeight = caja.getBoundingClientRect().height + 'px';
+            caja.classList.toggle('expanded', abrir);
+            if (mas) mas.style.display = abrir ? 'none' : 'block';
+            if (menos) menos.style.display = abrir ? 'block' : 'none';
+            void caja.offsetHeight; caja.style.transition = '';
+            const plegada = parseFloat(getComputedStyle(caja).getPropertyValue('--alto-plegado')) || 240;
+            caja.style.maxHeight = (abrir ? caja.scrollHeight : plegada) + 'px';
+            const seccion = caja.closest('.timeline-section, .guestbook-section');
+            if (!abrir && seccion && seccion.getBoundingClientRect().top < 0) seccion.scrollIntoView({ block: 'start' });
+            caja._fin = setTimeout(() => {
+                caja.style.maxHeight = abrir ? 'none' : ''; caja.style.overflow = abrir ? 'visible' : '';
+                if (window.AOS) AOS.refresh();
+            }, msDeToken('--mov-suave', 400) + 50);
         }
-
-        function toggleRecuerdos(e) {
-            if(e) e.stopPropagation();
-            var wrap = document.getElementById('recuerdosWrapper');
-            let btnMas = document.getElementById('btnRecuerdosMas');
-            let btnMenos = document.getElementById('btnRecuerdosMenos');
-            if(wrap) {
-                if(wrap.classList.contains('expanded')) {
-                    wrap.classList.remove('expanded');
-                    if(btnMas) btnMas.style.display = 'block';
-                    if(btnMenos) btnMenos.style.display = 'none';
-                } else {
-                    wrap.classList.add('expanded');
-                    if(btnMas) btnMas.style.display = 'none';
-                    if(btnMenos) btnMenos.style.display = 'block';
-                }
-            }
-        }
+        function toggleTimeline(e) { alternarPliegue('timelineWrapper', 'btnTimelineMas', 'btnTimelineMenos', e); }
+        function toggleRecuerdos(e) { alternarPliegue('recuerdosWrapper', 'btnRecuerdosMas', 'btnRecuerdosMenos', e); }
+        // Sin botón "Ver todos" no hay nada que plegar: que no se recorte el contenido.
+        document.querySelectorAll('.collapsible-wrapper').forEach(c => { if (!c.querySelector('.collapsible-fade')) c.style.maxHeight = 'none'; });
 
         // =====================================
         // 🎨 SISTEMA DE TEMAS
@@ -2460,8 +2604,8 @@
                 body: JSON.stringify({ tema })
             }).then(r => {
                 if (r.ok) { aplicarTema(tema, true); cerrarModal('temaModal'); }
-                else alert('No se pudo guardar. Verifica tu acceso.');
-            });
+                else avisar('No se pudo guardar. Verifica tu acceso.');
+            }).catch(() => avisar('No se pudo guardar. Revisa tu conexión.'));
         }
 
         // Aplicar tema al cargar
@@ -2489,9 +2633,9 @@
                         const horas = parseInt(v.horas_restantes) || 0;
                         const tiempo = horas >= 48 ? `${Math.floor(horas/24)}d restantes` : `${horas}h restantes`;
                         const nombreSafe = escapeHTML(v.nombre || 'Anónimo');
-                        const msg = v.mensaje ? `<div class="vela-mensaje">"${escapeHTML(v.mensaje)}"</div>` : '';
+                        const msg = v.mensaje ? `<div class="vela-mensaje">“${escapeHTML(v.mensaje)}”</div>` : '';
                         return `<div class="vela-card">
-                            <span class="vela-flame">🕯️</span>
+                            <span class="vela-flame"><i class="fas fa-fire"></i></span>
                             <div class="vela-nombre">${nombreSafe}</div>
                             ${msg}
                             <div class="vela-tiempo">${tiempo}</div>
@@ -2517,9 +2661,9 @@
                     cargarVelasMuro();
                     if (navigator.vibrate) navigator.vibrate([30, 50, 30]);
                 } else {
-                    alert('No se pudo encender la vela. Intenta más tarde.');
+                    avisar('No se pudo encender la vela. Intenta más tarde.');
                 }
-            }).finally(() => {
+            }).catch(() => avisar('No se pudo encender la vela. Revisa tu conexión.')).finally(() => {
                 btn.innerHTML = '<i class="fas fa-fire"></i> Encender Vela';
                 btn.disabled = false;
             });
@@ -2546,7 +2690,7 @@
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '© OpenStreetMap', maxZoom: 19
             }).addTo(mapaLeaflet);
-            const icon = L.divIcon({ html: '<div style="font-size:var(--ico-3);line-height:1;">🌹</div>', className: '', iconAnchor: [14, 28] });
+            const icon = L.divIcon({ html: '<i class="fas fa-location-dot" style="font-size:32px;color:var(--accent);filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));"></i>', className: '', iconSize: [24, 32], iconAnchor: [12, 32], popupAnchor: [0, -30] });
             mapaMarker = L.marker([lat, lng], { icon }).addTo(mapaLeaflet);
             {% if mapa_direccion %}mapaMarker.bindPopup('<b>{{ mapa_direccion }}</b>').openPopup();{% endif %}
         }
@@ -2660,7 +2804,15 @@
         function abrirModal(id) {
             const modal = document.getElementById(id);
             if (!modal) return;
+            recordarDisparador();
             modal.classList.add('show');
+            // Se espera un instante porque una ventana todavía oculta no recibe el foco.
+            setTimeout(() => {
+                const cuerpo = modal.firstElementChild;
+                if (!modal.classList.contains('show') || cuerpo.contains(document.activeElement)) return;
+                if (id === 'modalLoginFamiliar' && matchMedia('(pointer: fine)').matches) return document.getElementById('f_pin').focus();
+                cuerpo.tabIndex = -1; cuerpo.focus({ preventScroll: true });
+            }, 60);
             sincronizarBloqueoDeFondo();
             if (id === 'mapaModal') {
                 // El botón de ubicación se conecta aparte del mapa a propósito: si
@@ -2674,7 +2826,7 @@
         function guardarMapa() {
             const lat = document.getElementById('m_lat').value.trim();
             const lng = document.getElementById('m_lng').value.trim();
-            if (!lat || !lng) { alert('Por favor marca un punto en el mapa o ingresa las coordenadas.'); return; }
+            if (!lat || !lng) { avisar('Por favor marca un punto en el mapa o ingresa las coordenadas.'); return; }
             const pin = sessionStorage.getItem('family_pin_' + ID_PERFIL) || '';
             const btn = document.querySelector('#mapaModal .btn-save');
             btn.innerHTML = 'Guardando...'; btn.disabled = true;
@@ -2689,8 +2841,8 @@
                 })
             }).then(r => {
                 if (r.ok) window.location.reload();
-                else alert('Error al guardar. Verifica tu acceso.');
-            }).finally(() => { btn.innerHTML = 'Guardar Ubicación'; btn.disabled = false; });
+                else avisar('Error al guardar. Verifica tu acceso.');
+            }).catch(() => avisar('No se pudo guardar. Revisa tu conexión.')).finally(() => { btn.innerHTML = 'Guardar Ubicación'; btn.disabled = false; });
         }
 
         // =====================================
@@ -2766,7 +2918,7 @@
             const memId = /^[a-zA-Z0-9_-]{1,100}$/.test(f.memorial_id || '') ? f.memorial_id : '';
             const enlace = memId ? `<a class="familiar-link" href="/perfil/${memId}" target="_blank" rel="noopener"><i class="fas fa-external-link-alt"></i> Ver memorial</a>` : '';
             const famId = parseInt(f.id) || 0;
-            const delBtn = isFamilyAdmin ? `<button class="familiar-delete admin-only" onclick="event.stopPropagation();eliminarFamiliar(${famId})"><i class="fas fa-times"></i></button>` : '';
+            const delBtn = isFamilyAdmin ? `<button class="familiar-delete admin-only" aria-label="Quitar a ${nombreSafe} del árbol" onclick="event.stopPropagation();eliminarFamiliar(${famId})"><i class="fas fa-times"></i></button>` : '';
             // Tocar la tarjeta la abre para corregirla. Antes solo se podía borrar:
             // una tilde mal puesta obligaba a sacar a la persona del árbol.
             const editable = isFamilyAdmin
@@ -2872,7 +3024,7 @@
 
         function guardarFamiliar() {
             const nombre = document.getElementById('f_nombre').value.trim();
-            if (!nombre) { alert('El nombre es obligatorio.'); return; }
+            if (!nombre) { avisar('El nombre es obligatorio.'); return; }
             const pin = sessionStorage.getItem('family_pin_' + ID_PERFIL) || '';
             const btn = document.querySelector('#familiarModal .btn-save');
             btn.innerHTML = 'Guardando...'; btn.disabled = true;
@@ -2907,22 +3059,27 @@
                 }
                 cerrarModal('familiarModal');
                 renderArbol();
-            }).catch(err => alert(err.message || 'Error al guardar el familiar.'))
+            }).catch(err => avisar(err.message || 'Error al guardar el familiar.'))
             .finally(() => { btn.innerHTML = 'Guardar'; btn.disabled = false; });
         }
 
         function eliminarFamiliar(id) {
-            if (!confirm('¿Eliminar este familiar del árbol?')) return;
-            const pin = sessionStorage.getItem('family_pin_' + ID_PERFIL) || '';
-            fetch(`/api/familiar/${id}`, {
-                method: 'DELETE',
-                headers: { 'X-Family-Pin': pin }
-            }).then(r => {
-                if (r.ok) {
-                    familiaresData = familiaresData.filter(f => f.id !== id);
-                    renderArbol();
-                }
-            });
+            itemAEliminarId = id; tipoEliminacion = 'familiar';
+            document.getElementById('confirmText').innerText = '¿Quitar a esta persona del árbol familiar?';
+            abrirModal('confirmModal');
+        }
+        function borrarFamiliarConfirmado() {
+            const id = itemAEliminarId, btn = document.getElementById('btnDeleteGlobal');
+            btn.innerHTML = 'Borrando...'; btn.style.opacity = '0.7';
+            fetch(`/api/familiar/${id}`, { method: 'DELETE', headers: { 'X-Family-Pin': sessionStorage.getItem('family_pin_' + ID_PERFIL) || '' } })
+                .then(r => {
+                    if (!r.ok) throw new Error();
+                    familiaresData = familiaresData.filter(f => String(f.id) !== String(id));
+                    itemAEliminarId = null; tipoEliminacion = null;
+                    renderArbol(); cerrarModal('confirmModal');
+                })
+                .catch(() => avisar('No se pudo quitar. Revisa tu conexión e inténtalo de nuevo.'))
+                .finally(() => { btn.innerHTML = 'Eliminar'; btn.style.opacity = ''; });
         }
 
         // =====================================
