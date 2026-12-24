@@ -270,7 +270,10 @@ def avisar_nuevo_recuerdo(perfil_id: int, tipo: str, autor: str, texto: str):
 
         que_dejo, encabezado = ETIQUETAS.get(tipo, ETIQUETAS["mensaje"])
         autor = (autor or "Alguien").strip()[:60]
-        texto = (texto or "").strip()[:200]
+        # El correo lleva un adelanto; el recuerdo completo está en el memorial.
+        texto = (texto or "").strip()
+        if len(texto) > 200:
+            texto = texto[:200].rsplit(None, 1)[0] + "…"
         enlace = f"{URL_BASE}/perfil/{perfil.identificador}"
         asunto = f"{encabezado} {perfil.nombre}"
 

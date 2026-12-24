@@ -2,9 +2,10 @@ name: Mantener despierto
 
 # Render apaga el servicio gratuito tras 15 minutos sin visitas, y quien escanea
 # el QR en la lápida se encuentra con "Service waking up" durante un minuto.
-# Este trabajo visita el memorial cada 5 minutos para que Render vea tráfico y
-# no lo apague. Va cada 5 y no cada 10 porque GitHub ejecuta los programados
-# con retrasos de varios minutos: con 10 el hueco podía pasar de los 15.
+# Quien evita que se duerma es el propio servicio, que se visita cada 10 minutos
+# (_mantenerse_despierto, en main.py). Este trabajo es el respaldo: si Render lo
+# reinicia y alcanza a dormirse, lo vuelve a despertar. No alcanza por sí solo,
+# porque GitHub ejecuta los programados cuando puede y a veces pasan horas.
 #
 # Golpea /salud, que responde sin tocar la base de datos ni contar visitas: el
 # despertador no deja rastro en las estadísticas de ningún memorial.

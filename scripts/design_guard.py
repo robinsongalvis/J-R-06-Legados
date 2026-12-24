@@ -44,10 +44,10 @@ METAS = {
 # Excepciones firmadas. Están escritas porque una excepción que hay que
 # escribir es una excepción que alguien decidió, no una que se coló.
 EXCEPCIONES = {
-    # Los 56 y 72 que había acá NO EXISTÍAN: hoy son 55 (paloma) y 80 (comillas).
     # Una excepción que no coincide con la realidad es peor que ninguna: parece
-    # cobertura y no protege nada. La paloma pasó a la rampa de iconos.
-    "tamaños de letra": {40.0, 80.0},  # nombre en el intro · comillas de la biografía
+    # cobertura y no protege nada. El 80 de las comillas salió con ellas, cuando
+    # la biografía pasó a leerse como una carta.
+    "tamaños de letra": {48.0},  # el nombre, en el intro y en escritorio
     "espaciados": set(),                      # el 20px ya es --esp-4, parte de la escala
     "radios": {"50%"},                        # círculos: retrato, avatares
     "duraciones": set(),                      # ahora las cubre RAMPA_ATMOSFERA
@@ -55,7 +55,7 @@ EXCEPCIONES = {
 }
 RAMPA_ICONOS = {16.0, 20.0, 28.0, 44.0}       # vive aparte de la escala de texto
 
-# La atmósfera no es interfaz. Una llama de vela que late a 2s y un botón que
+# La atmósfera no es interfaz. Una llama de vela que late a 3s y un botón que
 # responde en 0.3s no pertenecen a la misma escala, y meterlos en la misma cuenta
 # empujaría a acelerar la llama para bajar un número. Estos valores están fuera
 # de la escala de respuesta, pero NO fuera de control: agregar uno nuevo exige
@@ -67,8 +67,8 @@ RAMPA_ATMOSFERA = {
     0.85, 1.05,   # ondaLatido: el desfase del waveform, un ritmo y no una escala
     0.9,          # latidoCorazon del doble toque (el JS lo espera a los 950ms)
     1.2,          # crossfade de la portada
-    2.0,          # flicker de las velas
-    3.0,          # floatUp: íconos que respiran
+    2.0,          # la dedicatoria del intro
+    3.0,          # la llama de las velas y floatUp: lo que respira
     5.0,          # deriva de las partículas de luz
     6.0,          # zoom lento del hero
     # La coreografía del intro: una sola composición, no cuatro decisiones sueltas

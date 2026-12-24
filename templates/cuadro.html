@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+    <title>Cuadro del árbol de {{ nombre }}</title>
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#f8f7f5">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500..700;1,500&family=Inter:wght@400..700&display=swap" rel="stylesheet">
+    <!-- El tamaño de la hoja para Ctrl+P. Lo reescribe el JS cada vez que llega una lámina -->
+    <style id="hojaImpresa"></style>
+    <style>
+        /* ===== IDENTIDAD: la del memorial en su tema mármol, siempre clara ===== */
+        :root {
+            --letra-titulo: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+            --letra-texto: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --primary-bg: #f8f7f5; --text-main: #1a1a1a; --text-light: #6d6d6d;
+            --accent: #b8962e; --accent-text: #7d6416; --card-bg: #ffffff; --input-bg: #f2f0ec;
+            --acento-rgb: 184, 150, 46; --sobre-acento: #1a1408; --rojo: #a93226;
+            --borde-control: rgba(0, 0, 0, 0.16); --linea-fila: rgba(0, 0, 0, 0.08);
+            --tinte-velo: 0.08; --tinte-suave: 0.15; --tinte-borde: 0.3;
+            --mov-rapido: 0.16s; --mov-base: 0.25s;
+            --curva: cubic-bezier(0.23, 1, 0.32, 1); --curva-llegada: cubic-bezier(0.32, 0.72, 0, 1);
+            --radio-chico: 10px; --radio: 15px; --radio-pastilla: 999px;
+            --esp-1: 5px; --esp-2: 10px; --esp-3: 15px; --esp-4: 20px; --esp-5: 25px; --esp-6: 40px;
+            --txt-2: 13px; --txt-3: 15px; --txt-4: 17px; --txt-5: 23px; --txt-6: 34px;
+            /* La pared: un tono más honda que la página, para que hasta el papel blanco se despegue */
+            --pared: #e6e1d8; --pared-luz: #efebe4;
+            --sombra-lamina: 0 1px 2px rgba(58, 44, 16, 0.22), 0 6px 14px rgba(58, 44, 16, 0.12), 0 18px 40px rgba(58, 44, 16, 0.16);
+            /* Alto fijo: cambiar de papel mueve la lámina dentro de la pared, nunca la página */
+            --alto-pared: clamp(214px, 39vh, 430px);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html { overflow-x: hidden; overflow-anchor: none; scroll-padding: calc(var(--alto-pared) + var(--esp-3)) 0 140px; -webkit-text-size-adjust: 100%; }
+        html.ampliada { overflow: hidden; }
+        body { margin: 0; background: var(--primary-bg); color: var(--text-main); font: 400 var(--txt-3)/1.5 var(--letra-texto); -webkit-font-smoothing: antialiased; }
+        h1, h2, p, fieldset, legend { margin: 0; padding: 0; }
+        fieldset { border: 0; min-width: 0; }
+        button, textarea { font: inherit; color: inherit; }
+        button, a, label { touch-action: manipulation; }
+        [hidden] { display: none !important; }
+        .solo-lectores { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+        /* La respuesta empieza al apoyar el dedo, no al levantarlo */
+        .boton, .volver, .cara, .lamina { transition: transform var(--mov-rapido) var(--curva), opacity var(--mov-rapido) ease; }
+        .boton:active, .volver:active, label:active > .cara.suelta { transform: scale(0.97); }
+        .boton:focus-visible, .volver:focus-visible, .pared-aviso:focus-visible, .lamina:focus-visible, input:focus-visible + .cara { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+
+        /* ===== ESTRUCTURA: teléfono primero ===== */
+        .cuadro { display: block; }
+        .cabeza { padding: max(var(--esp-2), env(safe-area-inset-top)) var(--esp-4) var(--esp-4); max-width: 640px; margin: 0 auto; }
+        .volver { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-left: -4px; padding-right: var(--esp-2); border-radius: var(--radio-chico); color: var(--accent-text); font-weight: 600; text-decoration: none; }
+        .volver svg { width: 20px; height: 20px; }
+        h1 { margin-top: var(--esp-1); font: 600 var(--txt-6)/1.1 var(--letra-titulo); letter-spacing: -0.015em; text-wrap: balance; }
+        .cabeza p { margin-top: var(--esp-2); max-width: 46ch; color: var(--text-light); }
+
+        /* ===== LA PARED Y LA LÁMINA ===== */
+        .pared { position: sticky; top: 0; z-index: 5; height: var(--alto-pared); display: flex; flex-direction: column; overflow: hidden; background: linear-gradient(var(--pared-luz), var(--pared)); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06); }
+        .pared-sitio { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; margin: var(--esp-4) var(--esp-4) 0; }
+        /* El JS le da ancho y alto en píxeles según el papel; esto es solo el lugar donde cuelga */
+        .lamina { position: relative; display: block; padding: 0; border: 0; background: none; cursor: zoom-in; -webkit-user-select: none; user-select: none; }
+        .lamina:active { transform: scale(0.985); }
+        .papel, .dibujo { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        .papel { transform-origin: 0 0; box-shadow: var(--sombra-lamina); }
+        .dibujo { transition: opacity var(--mov-rapido) ease; }
+        .dibujo svg { display: block; width: 100%; height: 100%; }
+        /* El velo espera un instante: si la vista llega enseguida, no parpadea nada */
+        .espera .dibujo { opacity: 0.5; transition-delay: 0.12s; }
+        /* La primera vez no hay dibujo que velar: si tarda, el papel dice qué está pasando */
+        .dibujando { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: grid; place-items: center; color: {{ fondos[op.fondo].texto|default('#6d6d6d') }}; font-size: var(--txt-2); opacity: 0; transition: opacity var(--mov-base) ease; }
+        .primera.espera .dibujando { opacity: 0.75; transition-delay: 0.5s; }
+        html.ampliada .lamina { opacity: 0; transition: none; }
+        .pared-pie { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); height: 44px; padding: 0 var(--esp-4); color: #5a5347; font-size: var(--txt-2); }
+        .pared-medida { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 500; color: var(--text-main); }
+        .pared-ayuda { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+        .pared-ayuda svg { width: 16px; height: 16px; }
+        .con-raton { display: none; }
+        .pared-aviso { display: inline-flex; align-items: center; min-height: 44px; border-radius: 6px; color: #7a3b12; font-weight: 600; white-space: nowrap; text-underline-offset: 3px; }
+        .pared-error { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--esp-2); }
+        .pared-error > div { max-width: 300px; padding: var(--esp-3) var(--esp-4); border-radius: var(--radio); background: var(--card-bg); box-shadow: var(--sombra-lamina); text-align: center; }
+        .pared-error p { margin-bottom: var(--esp-2); }
+
+        /* ===== BOTONES ===== */
+        .boton { display: inline-flex; align-items: center; justify-content: center; gap: var(--esp-2); min-height: 44px; padding: var(--esp-2) var(--esp-4); border: 1px solid var(--borde-control); border-radius: var(--radio-pastilla); background: var(--card-bg); color: var(--text-main); font-size: var(--txt-3); font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer; }
+        .boton svg { width: 20px; height: 20px; flex: none; }
+        .boton-principal { width: 100%; min-height: 52px; border-color: transparent; background: var(--accent); color: var(--sobre-acento); font-size: var(--txt-4); }
+
+        /* ===== AJUSTES ===== */
+        .ajustes { padding: var(--esp-5) var(--esp-4) var(--esp-6); display: grid; gap: 36px; max-width: 640px; margin: 0 auto; }
+        .grupo { position: relative; }
+        .grupo > legend, .grupo > h2 { margin-bottom: var(--esp-3); font: 600 var(--txt-5)/1.15 var(--letra-titulo); letter-spacing: -0.01em; }
+        .pista { color: var(--text-light); font-size: var(--txt-2); }
+        label { position: relative; display: block; cursor: pointer; }
+        .cara { display: flex; align-items: center; }
+
+        /* Dos opciones con dibujo: orientación y fotos */
+        .pareja { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-2); }
+        .pareja .cara { flex-direction: column; justify-content: center; gap: var(--esp-2); height: 100%; padding: var(--esp-3) var(--esp-2); border-radius: var(--radio); background: var(--card-bg); box-shadow: inset 0 0 0 1px var(--borde-control); font-weight: 500; text-align: center; }
+        .pareja svg { width: 44px; height: 40px; color: var(--text-light); }
+        .pareja input:checked + .cara { box-shadow: inset 0 0 0 2px var(--accent-text); background: #fbf7ea; font-weight: 600; }
+        .pareja input:checked + .cara svg { color: var(--accent-text); }
+        .orienta { margin-top: var(--esp-2); min-height: 38px; line-height: 19px; }
+        .orienta.sugiere { color: #7a3a0f; font-weight: 500; }
+
+        /* Lista en una sola tarjeta: tamaños e interruptores */
+        .lista { border-radius: var(--radio); background: var(--card-bg); box-shadow: inset 0 0 0 1px var(--linea-fila); }
+        .lista + .lista-nombre { margin-top: var(--esp-4); }
+        .lista-nombre { margin-bottom: var(--esp-2); color: var(--text-light); font-size: var(--txt-2); font-weight: 500; }
+        .lista .cara { gap: var(--esp-3); min-height: 56px; padding: var(--esp-2) var(--esp-3); border-radius: var(--radio); }
+        .lista label + label::before { content: ''; position: absolute; top: 0; left: var(--esp-3); right: var(--esp-3); height: 1px; background: var(--linea-fila); }
+        .cara-texto { flex: 1; min-width: 0; }
+        .cara b { display: block; font-weight: 500; }
+        .cara small { display: block; font-size: var(--txt-2); line-height: 1.4; color: var(--text-light); }
+        /* Nombre y centímetros en un renglón; debajo, la referencia a todo lo ancho */
+        .lista .cara-papel { display: grid; grid-template-columns: 40px 1fr auto 22px; gap: 0 var(--esp-3); min-height: 62px; align-content: center; }
+        .cara-papel .papelito, .cara-papel .marca { grid-row: 1 / 3; }
+        .cara-papel .marca { grid-column: 4; }
+        .cara-papel small { grid-row: 2; grid-column: 2 / 4; }
+        .cara-medida { white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .papelito { flex: none; width: 40px; height: 40px; color: #a39a88; }
+        /* Las medidas y los dibujos se acuestan con la lámina */
+        [data-orientacion="horizontal"] .papelito { transform: rotate(90deg); }
+        [data-orientacion="horizontal"] .de-pie, [data-orientacion="vertical"] .acostada { display: none; }
+        .marca { flex: none; width: 22px; height: 22px; color: var(--accent-text); opacity: 0; transform: scale(0.8); transition: transform var(--mov-rapido) var(--curva), opacity var(--mov-rapido) ease; }
+        input:checked + .cara .marca { opacity: 1; transform: none; }
+        input:checked + .cara .papelito { color: var(--accent-text); }
+        input:checked + .cara-papel b, input:checked + .cara .cara-medida { font-weight: 600; }
+
+        /* El consejo del tamaño ocupa siempre el mismo sitio, diga lo que diga: así la lista no se corre bajo el dedo */
+        .consejo { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 6px; min-height: 134px; margin-bottom: var(--esp-3); padding: var(--esp-2) var(--esp-3); border-radius: var(--radio); background: rgba(var(--acento-rgb), var(--tinte-velo)); font-size: var(--txt-3); line-height: 1.4; }
+        .consejo p + p { margin-top: 6px; }
+        .consejo.alerta { background: #fbeadd; color: #5f2d0c; }
+
+        /* Interruptor: casilla de verdad por debajo, así el teclado y los lectores ya saben usarla */
+        .riel { flex: none; position: relative; width: 52px; height: 32px; border-radius: var(--radio-pastilla); background: #8d877c; }
+        .riel::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: inherit; background: var(--accent-text); opacity: 0; transition: opacity var(--mov-rapido) ease; }
+        .riel::after { content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform var(--mov-rapido) var(--curva); }
+        input:checked + .cara .riel::before { opacity: 1; }
+        input:checked + .cara .riel::after { transform: translateX(20px); }
+
+        /* Muestras de fondo */
+        .muestras { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--esp-3) var(--esp-2); }
+        .muestras .cara { flex-direction: column; gap: 6px; line-height: 1.3; text-align: center; border-radius: var(--radio-chico); font-size: var(--txt-2); }
+        .muestra { width: 100%; height: 56px; border-radius: var(--radio-chico); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14); display: grid; place-items: center; }
+        .muestra svg { width: 30px; height: 30px; }
+        .muestras input:checked + .cara { font-weight: 600; }
+        .muestras input:checked + .cara .muestra { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14), 0 0 0 2px var(--primary-bg), 0 0 0 4px var(--accent-text); }
+
+        textarea { display: block; width: 100%; padding: var(--esp-3); border: 1px solid var(--borde-control); border-radius: var(--radio); background: var(--card-bg); font-size: var(--txt-4); line-height: 1.45; resize: none; }
+        textarea:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -1px; }
+        .frase-pie { display: flex; justify-content: space-between; gap: var(--esp-3); margin-top: var(--esp-2); }
+        .frase-pie span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+        /* ===== LA ACCIÓN: pegada abajo, siempre a la mano ===== */
+        .accion { position: sticky; bottom: 0; z-index: 6; padding: var(--esp-2) var(--esp-4) max(var(--esp-3), env(safe-area-inset-bottom)); background: var(--primary-bg); box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.08); }
+        .accion > * { max-width: 600px; margin-left: auto; margin-right: auto; }
+        .estado { padding: 2px 0 var(--esp-2); font-size: var(--txt-3); line-height: 1.4; text-align: center; }
+        .estado:empty { padding: 0; }
+        .estado.mal { color: var(--rojo); font-weight: 500; }
+        .estado a { color: var(--accent-text); font-weight: 600; text-underline-offset: 3px; white-space: nowrap; }
+        .boton-principal { display: flex; }
+        .giro { display: none; width: 20px; height: 20px; border: 2.5px solid rgba(26, 20, 8, 0.25); border-top-color: currentColor; border-radius: 50%; animation: girar 0.8s linear infinite; }
+        .preparando .giro { display: block; }
+        .preparando svg { display: none; }
+        @keyframes girar { to { transform: rotate(1turn); } }
+        @keyframes latir { 50% { opacity: 0.35; } }
+
+        /* ===== AMPLIADA: acercarse a la misma pared, no salir a un cuarto negro ===== */
+        .visor { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 20; overflow: hidden; touch-action: none; visibility: hidden; cursor: grab; -webkit-user-select: none; user-select: none; }
+        .visor.abierto { visibility: visible; }
+        .visor.agarrada { cursor: grabbing; }
+        .visor-pared { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(var(--pared-luz), var(--pared)); opacity: 0; transition: opacity 0.2s ease; }
+        .visor.abierto.puesto .visor-pared { opacity: 1; }
+        .visor-hoja { position: absolute; top: 0; left: 0; transform-origin: 0 0; box-shadow: var(--sombra-lamina); }
+        .visor-hoja svg { display: block; width: 100%; height: 100%; }
+        .visor.suave .visor-hoja { transition: transform 0.28s var(--curva-llegada); }
+        .visor-barra { position: absolute; display: flex; align-items: center; gap: var(--esp-2); opacity: 0; transition: opacity var(--mov-rapido) ease; }
+        .visor.puesto .visor-barra { opacity: 1; }
+        .visor-arriba { top: max(var(--esp-2), env(safe-area-inset-top)); right: var(--esp-3); }
+        .visor-abajo { bottom: max(var(--esp-3), env(safe-area-inset-bottom)); left: 0; right: 0; justify-content: center; pointer-events: none; }
+        .visor-abajo > * { pointer-events: auto; }
+        .visor-abajo .boton { width: 48px; height: 48px; padding: 0; }
+        .visor .boton { box-shadow: 0 2px 10px rgba(58, 44, 16, 0.16); }
+
+        /* ===== SIN FAMILIA TODAVÍA ===== */
+        .vacio { padding: var(--esp-3) var(--esp-4) var(--esp-6); max-width: 640px; margin: 0 auto; }
+        .vacio .boton { max-width: 420px; }
+        .sin-familia .cabeza { padding-top: max(var(--esp-6), env(safe-area-inset-top)); }
+        .vacio h2 { font: 600 var(--txt-5)/1.2 var(--letra-titulo); }
+        .vacio p { margin: var(--esp-2) 0 var(--esp-5); color: var(--text-light); }
+
+        @media (hover: hover) and (pointer: fine) {
+            .boton:not(.boton-principal):hover { background: #fbf9f5; }
+            .boton-principal:hover { background: #c4a23a; }
+            .volver:hover { text-decoration: underline; text-underline-offset: 3px; }
+            .con-raton { display: inline; } .con-dedo { display: none; } .pared-ayuda { cursor: zoom-in; }
+            .lista label:hover .cara { background: rgba(var(--acento-rgb), 0.05); }
+        }
+
+        @media (max-width: 359px) {
+            .lista .cara-papel { gap: 0 var(--esp-2); }
+        }
+        @media (max-width: 379px) { .consejo { min-height: 156px; } }
+
+        @media (min-width: 640px) and (max-width: 959px) { .consejo { min-height: 116px; } .orienta { min-height: 19px; } }
+
+        /* ===== DOS COLUMNAS: la pared entera a la izquierda. También el teléfono acostado, donde apiladas no caben ===== */
+        @media (min-width: 960px), (min-width: 640px) and (max-height: 560px) {
+            :root { --alto-pared: 100vh; }
+            html { scroll-padding: var(--esp-4) 0 140px; }
+            .cuadro:not(.sin-familia) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 34vw, 460px); grid-template-rows: auto 1fr auto; }
+            .pared { grid-column: 1; grid-row: 1 / 4; align-self: start; }
+            .pared-sitio { margin: clamp(var(--esp-3), 5vw, 72px) clamp(var(--esp-3), 5vw, 80px) clamp(0px, 1.5vw, 20px); }
+            .pared-pie { height: 56px; padding: 0 var(--esp-5) var(--esp-2); }
+            .cuadro:not(.sin-familia) .cabeza { grid-column: 2; padding: var(--esp-4) var(--esp-5) 0; margin: 0; }
+            .ajustes { grid-column: 2; padding: var(--esp-5) var(--esp-5) var(--esp-6); margin: 0; }
+            .consejo { min-height: 156px; }
+            .accion { grid-column: 2; padding-left: var(--esp-5); padding-right: var(--esp-5); }
+            noscript { grid-column: 2; }
+        }
+        @media (min-width: 1200px) { .consejo { min-height: 134px; } .orienta { min-height: 19px; } }
+
+        /* Con teclado no se anima nada: quien pasa opciones con las flechas quiere ver el resultado ya */
+        html.con-teclado { --mov-rapido: 0.01ms; --mov-base: 0.01ms; }
+        html.con-teclado .espera .dibujo { transition-delay: 0s; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .boton, .volver, .cara, .lamina, .marca, .riel::after { transition: opacity var(--mov-rapido) ease; }
+            .boton:active, .volver:active, .lamina:active, label:active > .cara.suelta { transform: none; opacity: 0.75; }
+            .visor.suave .visor-hoja { transition: none; }
+            .giro { animation: latir 1.6s ease-in-out infinite; }
+        }
+        @media (prefers-contrast: more) { :root { --text-light: #3d3d3d; --borde-control: rgba(0, 0, 0, 0.6); --linea-fila: rgba(0, 0, 0, 0.4); } }
+        @media (forced-colors: active) { input:checked + .cara { outline: 2px solid Highlight; outline-offset: -2px; } }
+
+        /* ===== CTRL+P: queda solo la lámina, a sangre ===== */
+        @media print {
+            html, body { height: auto; background: none; overflow: visible; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .cabeza, .ajustes, .accion, .visor, .vacio, .pared-pie, .pared-error, noscript { display: none !important; }
+            .cuadro, .pared, .pared-sitio { display: block; position: static; height: 0; margin: 0; background: none; box-shadow: none; overflow: visible; }
+            .dibujando { display: none; }
+            /* Al tamaño de la hoja que haya, aunque el navegador no respete @page. No sirve position: fixed: con la página bajada, Chrome deja por fuera la mitad de la familia */
+            .lamina { position: absolute; top: 0; left: 0; opacity: 1 !important; width: 100% !important; height: 100% !important; margin: 0 !important; transform: none !important; }
+            .papel { box-shadow: none; transform: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .dibujo { opacity: 1 !important; transition: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+{#- Nombres y referencias de cada papel. La referencia es siempre la misma vara, la hoja carta, para poder comparar.
+    Un papel que no esté aquí sale igual, con su clave por nombre -#}
+{%- set papel_info = {
+    "carta": ("Carta", "la hoja de todos los días"),
+    "a4": ("A4", "casi igual a la hoja carta"),
+    "doble-carta": ("Doble carta", "como dos hojas carta juntas"),
+    "a3": ("A3", "como dos hojas carta juntas"),
+    "a2": ("A2", "como cuatro hojas carta juntas"),
+    "50x70": ("Medio pliego", "como seis hojas carta juntas"),
+    "60x90": ("Afiche grande", "como nueve hojas carta juntas")} -%}
+{%- set en_casa = ["carta", "a4"] -%}
+{%- macro cm(mm) %}{{ ("%g"|format((mm / 10)|round(1)))|replace(".", ",") }}{% endmacro -%}
+{%- macro fila_papel(clave, medida) %}
+                    <label><input class="solo-lectores" type="radio" name="papel" value="{{ clave }}" data-ancho="{{ medida[0] }}" data-alto="{{ medida[1] }}"{% if op.papel == clave %} checked{% endif %}>
+                        <span class="cara cara-papel">
+                            <svg class="papelito" viewBox="0 0 92 92" aria-hidden="true"><rect x="{{ 46 - medida[0] / 20 }}" y="{{ 46 - medida[1] / 20 }}" width="{{ medida[0] / 10 }}" height="{{ medida[1] / 10 }}" rx="1.5" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="3"/></svg>
+                            <b>{{ papel_info[clave][0] if clave in papel_info else clave }}</b>
+                            <span class="cara-medida"><span class="de-pie">{{ cm(medida[0]) }} × {{ cm(medida[1]) }} cm</span><span class="acostada">{{ cm(medida[1]) }} × {{ cm(medida[0]) }} cm</span></span>
+                            {% if clave in papel_info %}<small>{{ papel_info[clave][1] }}</small>{% endif %}
+                            <svg class="marca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                        </span></label>
+{%- endmacro -%}
+{%- macro interruptor(clave, titulo, detalle) %}
+                    <label><input class="solo-lectores" type="checkbox" role="switch" name="{{ clave }}"{% if op[clave] %} checked{% endif %}>
+                        <span class="cara cara-interruptor"><span class="cara-texto"><b>{{ titulo }}</b><small>{{ detalle }}</small></span><span class="riel"></span></span></label>
+{%- endmacro %}
+<body>
+    <main class="cuadro{% if not hay_personas %} sin-familia{% endif %}">
+        <header class="cabeza">
+            {% if hay_personas %}<a class="volver" href="/perfil/{{ identificador }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Volver al memorial</a>{% endif %}
+            <h1>Un cuadro para la pared</h1>
+            <p>El árbol familiar de {{ nombre }}, listo para imprimir y enmarcar.</p>
+        </header>
+{% if hay_personas %}
+        <section class="pared" id="pared" aria-label="Así va a quedar">
+            <div class="pared-sitio" id="sitio">
+                <button type="button" class="lamina primera" id="lamina" aria-label="Ampliar la lámina para revisarla de cerca">
+                    <span class="papel" id="papel" style="background: {{ fondos[op.fondo].fondo }}"></span>
+                    <span class="dibujo" id="dibujo"></span>
+                    <span class="dibujando" aria-hidden="true">Dibujando el árbol</span>
+                </button>
+                <div class="pared-error" id="error" role="alert" hidden></div>
+            </div>
+            <div class="pared-pie">
+                <span class="pared-medida" id="medida"></span>
+                <a class="pared-aviso" id="avisoPie" href="#consejo" hidden>Mira el tamaño</a>
+                <span class="pared-ayuda" id="ayuda" aria-hidden="true" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M10.5 8v5M8 10.5h5"/></svg><span class="con-dedo">Toca para ampliar</span><span class="con-raton">Ampliar</span></span>
+            </div>
+        </section>
+
+        <form class="ajustes" id="ajustes" autocomplete="off" data-orientacion="{{ op.orientacion }}">
+            <fieldset class="grupo">
+                <legend>Orientación</legend>
+                <div class="pareja">
+                    <label><input class="solo-lectores" type="radio" name="orientacion" value="horizontal"{% if op.orientacion == "horizontal" %} checked{% endif %}>
+                        <span class="cara suelta"><svg viewBox="0 0 44 40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="7" width="38" height="27" rx="2"/><circle cx="22" cy="15" r="3.2"/><path d="M22 18.5v4M10 26v-3.5h24V26M22 22.5V26" stroke-width="1.6"/><circle cx="10" cy="28" r="1.8"/><circle cx="22" cy="28" r="1.8"/><circle cx="34" cy="28" r="1.8"/></svg>Horizontal</span></label>
+                    <label><input class="solo-lectores" type="radio" name="orientacion" value="vertical"{% if op.orientacion == "vertical" %} checked{% endif %}>
+                        <span class="cara suelta"><svg viewBox="0 0 44 40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8.5" y="1.5" width="27" height="37" rx="2"/><circle cx="22" cy="11" r="3.2"/><path d="M22 14.5v7M14.5 27v-5.5h15V27" stroke-width="1.6"/><circle cx="14.5" cy="29" r="1.8"/><circle cx="29.5" cy="29" r="1.8"/></svg>Vertical</span></label>
+                </div>
+                <p class="pista orienta" id="orienta"></p>
+            </fieldset>
+
+            <fieldset class="grupo">
+                <legend>Tamaño</legend>
+                <div class="consejo" id="consejo" tabindex="-1"><div class="textos" id="consejoTextos"><p>Revisando si la letra se lee bien.</p></div><button type="button" class="boton" id="recomendado" hidden>Usar ese tamaño</button></div>
+{%- set orden = papeles|dictsort(by="value") %}
+                <p class="lista-nombre">Salen en la impresora de casa</p>
+                <div class="lista">
+{%- for clave in en_casa if clave in papeles %}{{ fila_papel(clave, papeles[clave]) }}{% endfor %}
+                </div>
+                <p class="lista-nombre">Se mandan a imprimir en una papelería</p>
+                <div class="lista">
+{%- for clave, medida in orden if clave not in en_casa %}{{ fila_papel(clave, medida) }}{% endfor %}
+                </div>
+            </fieldset>
+
+            <fieldset class="grupo">
+                <legend>Fondo</legend>
+                <div class="muestras">
+{%- for clave, f in fondos.items() %}
+                    <label><input class="solo-lectores" type="radio" name="fondo" value="{{ clave }}" data-color="{{ f.fondo }}"{% if op.fondo == clave %} checked{% endif %}>
+                        <span class="cara suelta"><span class="muestra" style="background: {{ f.fondo }}; color: {{ f.linea }}"><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="15" cy="8" r="4.5"/><path d="M15 12.5V18M5 22v-4h20v4"/><circle cx="5" cy="24.5" r="2.5"/><circle cx="25" cy="24.5" r="2.5"/></svg></span>{{ f.nombre|default(clave|capitalize) }}</span></label>
+{%- endfor %}
+                </div>
+            </fieldset>
+
+            <fieldset class="grupo">
+                <legend>Qué incluye</legend>
+                <div class="lista">
+{{- interruptor("titulo", "Título", "Las palabras «Árbol familiar»") }}
+{{- interruptor("nombre", "Nombre", nombre) }}
+{{- interruptor("fechas", "Fechas", "Los años de cada vida") }}
+{{- interruptor("cercanos", "Personas cercanas", "Amistades y seres queridos") }}
+{{- interruptor("filete", "Marco fino", "Una línea doble alrededor") }}
+                </div>
+            </fieldset>
+
+            <div class="grupo">
+                <h2><label for="frase">Frase</label></h2>
+                <textarea id="frase" name="frase" rows="3" maxlength="140" enterkeyhint="done" placeholder="Unas palabras para la lámina" aria-describedby="frasePista quedan">{{ op.frase }}</textarea>
+                <p class="frase-pie pista"><span id="frasePista">Bórrala si la prefieres sin frase.</span><span id="quedan"></span></p>
+            </div>
+
+            <fieldset class="grupo">
+                <legend>Fotos</legend>
+                <div class="pareja">
+                    <label><input class="solo-lectores" type="radio" name="fotos" value="color"{% if op.fotos != "calida" %} checked{% endif %}>
+                        <span class="cara suelta"><svg viewBox="0 0 44 40" aria-hidden="true"><circle cx="22" cy="20" r="19" fill="#9cc3d8"/><path d="M8.5 33.5a13.5 11 0 0 1 27 0A19 19 0 0 1 8.5 33.5z" fill="#5d8f5a"/><circle cx="22" cy="16" r="7" fill="#d9a07b"/></svg>A color</span></label>
+                    <label><input class="solo-lectores" type="radio" name="fotos" value="calida"{% if op.fotos == "calida" %} checked{% endif %}>
+                        <span class="cara suelta"><svg viewBox="0 0 44 40" aria-hidden="true"><circle cx="22" cy="20" r="19" fill="#c4bcaf"/><path d="M8.5 33.5a13.5 11 0 0 1 27 0A19 19 0 0 1 8.5 33.5z" fill="#7c746a"/><circle cx="22" cy="16" r="7" fill="#aba194"/></svg>Tono cálido</span></label>
+                </div>
+            </fieldset>
+
+            <div class="grupo">
+                <div class="lista">
+{{- interruptor("imprenta", "Es para una imprenta", "Agrega la sangría: 3 mm de color que se cortan, para que no quede un borde blanco.") }}
+                </div>
+            </div>
+        </form>
+
+        <div class="accion">
+            <p class="estado" id="estado" role="status"></p>
+            <button type="button" class="boton boton-principal" id="descargar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/></svg><span class="giro" aria-hidden="true"></span><span id="descargarTexto">Descargar PDF</span></button>
+        </div>
+        <noscript><p class="vacio">Para ver la lámina hace falta activar JavaScript en el navegador.</p></noscript>
+{% else %}
+        <section class="vacio">
+            <h2>Todavía no hay familia en el árbol</h2>
+            <p>Agrega primero a sus papás, hermanos, hijos o nietos en el memorial. Después vuelve aquí y armamos el cuadro.</p>
+            <a class="boton boton-principal" href="/perfil/{{ identificador }}">Volver al memorial</a>
+        </section>
+{% endif %}
+    </main>
+{% if hay_personas %}
+    <div class="visor" id="visor" role="dialog" aria-modal="true" aria-label="La lámina de cerca">
+        <div class="visor-pared"></div>
+        <div class="visor-hoja" id="visorHoja"></div>
+        <div class="visor-barra visor-arriba"><button type="button" class="boton" id="cerrarVisor">Cerrar</button></div>
+        <div class="visor-barra visor-abajo">
+            <button type="button" class="boton" id="alejar" aria-label="Alejar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+            <button type="button" class="boton" id="acercar" aria-label="Acercar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+        </div>
+    </div>
+    <script>
+    (function () {
+        'use strict';
+        const $ = id => document.getElementById(id);
+        const RUTA = {{ ("/api/cuadro/" ~ identificador)|tojson }};
+        const raiz = document.documentElement, principal = document.querySelector('main');
+        const form = $('ajustes'), sitio = $('sitio'), lamina = $('lamina'), papel = $('papel'), dibujo = $('dibujo');
+        const pocoMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
+        const esApple = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+        // Con teclado las respuestas son inmediatas; con el dedo o el ratón se mueven
+        const conTeclado = () => raiz.classList.contains('con-teclado');
+        addEventListener('keydown', () => raiz.classList.add('con-teclado'), true);
+        addEventListener('pointerdown', () => raiz.classList.remove('con-teclado'), true);
+        const quieto = () => conTeclado() || pocoMovimiento.matches;
+
+        // ===== LO QUE SE ELIGIÓ =====
+        const elegido = nombre => form.querySelector(`[name="${nombre}"]:checked`);
+        function opciones() {
+            const q = new URLSearchParams();
+            for (const n of ['papel', 'orientacion', 'fondo']) q.set(n, elegido(n).value);
+            for (const n of ['titulo', 'nombre', 'fechas', 'cercanos', 'filete']) q.set(n, form.elements[n].checked ? '1' : '0');
+            q.set('frase', $('frase').value.replace(/\s+/g, ' ').trim());
+            q.set('fotos', elegido('fotos').value);
+            q.set('imprenta', form.elements.imprenta.checked ? '1' : '0');
+            return q.toString();
+        }
+        function medidaPapel() {
+            const d = elegido('papel').dataset, lados = [+d.ancho, +d.alto];
+            return elegido('orientacion').value === 'horizontal' ? lados.reverse() : lados;
+        }
+        // Safari se queja si se escribe la dirección muchas veces seguidas; perder una no importa
+        function escribeDireccion() { try { history.replaceState(history.state, '', '?' + opciones()); } catch (e) {} }
+
+        // ===== LA LÁMINA EN LA PARED =====
+        let colgado = null;
+        function cuelga(conMovimiento) {
+            const [w, h] = medidaPapel(), k = Math.min(sitio.clientWidth / w, sitio.clientHeight / h);
+            const antes = papel.getBoundingClientRect();        // incluye lo que llevaba andado, si venía en camino
+            if (colgado) colgado.cancel();
+            lamina.style.width = w * k + 'px';
+            lamina.style.height = h * k + 'px';
+            papel.style.background = elegido('fondo').dataset.color;
+            if (!conMovimiento || quieto() || !papel.animate || !antes.width) return;
+            const ya = papel.getBoundingClientRect();
+            if (Math.abs(ya.width - antes.width) < 1 && Math.abs(ya.height - antes.height) < 1) return;
+            colgado = papel.animate([{ transform: `translate(${antes.left - ya.left}px, ${antes.top - ya.top}px) scale(${antes.width / ya.width}, ${antes.height / ya.height})` }, { transform: 'none' }],
+                { duration: 250, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+        }
+
+        // Los rostros se traen antes de cambiar de dibujo; si no, parpadean en cada ajuste
+        function trae(fotos) {
+            const cargadas = fotos.map(url => new Promise(listo => { const i = new Image(); i.onload = i.onerror = listo; i.src = url; }));
+            return Promise.race([Promise.all(cargadas), new Promise(listo => setTimeout(listo, 1500))]);
+        }
+        // La que no carga se quita: debajo están las iniciales, que es lo que saldrá en el papel
+        document.addEventListener('error', e => { if (e.target.localName === 'image') e.target.remove(); }, true);
+
+        // ===== PEDIR LA VISTA =====
+        let turno = 0, reloj = 0, peticion = null, puesta = null, enCurso = null;
+        const espera = si => { lamina.classList.toggle('espera', si); sitio.setAttribute('aria-busy', si); };
+
+        function cambio(pausa = 250) {
+            cuelga(true);
+            olvidaDescarga();
+            const q = opciones();
+            if (q === enCurso) return;
+            // Desde aquí lo que venga en camino ya es viejo, aunque todavía no se pida lo nuevo
+            turno++; clearTimeout(reloj); if (peticion) peticion.abort();
+            enCurso = null;
+            quitaError();
+            if (q === puesta) { espera(false); escribeDireccion(); return; }
+            enCurso = q; espera(true);
+            reloj = setTimeout(pide, pausa);
+        }
+
+        async function pide() {
+            const mio = ++turno, q = opciones(), medida = medidaPapel(), color = elegido('fondo').dataset.color;
+            const control = peticion = new AbortController(), tope = setTimeout(() => control.abort(), 45000);
+            enCurso = q; espera(true); quitaError(); escribeDireccion();
+            try {
+                const r = await fetch(`${RUTA}/vista?${q}`, { signal: control.signal });
+                if (!r.ok) throw await falla(r);
+                const vista = await r.json();
+                const svg = new DOMParser().parseFromString(vista.svg, 'image/svg+xml').documentElement;
+                if (svg.localName !== 'svg' || svg.querySelector('parsererror')) throw new Error('dibujo roto');
+                await trae([...new Set([...svg.querySelectorAll('image')].map(i => i.getAttribute('href') || i.getAttributeNS('http://www.w3.org/1999/xlink', 'href')).filter(Boolean))]);
+                if (mio !== turno) return;
+                puesta = q; enCurso = null;
+                pone(svg, vista, medida, color);
+            } catch (e) {
+                if (mio !== turno) return;
+                enCurso = null; puesta = null;
+                muestraError(e.deServidor || (navigator.onLine === false ? 'Parece que no hay internet.' : 'No pudimos dibujar la lámina.'));
+            } finally { clearTimeout(tope); }
+        }
+
+        function pone(svg, vista, [w, h], color) {
+            svg.removeAttribute('width'); svg.removeAttribute('height');
+            dibujo.replaceChildren(document.importNode(svg, true));
+            lamina.classList.remove('primera');
+            espera(false);
+            // Chrome recorta la hoja en puntos enteros: se le pide un pelo más y así no asoma una línea blanca en el borde
+            const pt = mm => Math.round(mm * 72 / 25.4) + 0.4 + 'pt';
+            $('hojaImpresa').textContent = `@page { size: ${pt(w)} ${pt(h)}; margin: 0 } @media print { html { background: ${color} !important } }`;
+            $('medida').textContent = vista.medidas_texto || '';
+            aconseja(vista);
+        }
+
+        // Lo que dice la orientación va debajo de sus dos botones, donde se corrige
+        function orienta(aviso) {
+            $('orienta').textContent = aviso ? aviso.texto : elegido('orientacion').value === 'horizontal' ? 'Más ancha que alta.' : 'Más alta que ancha.';
+            $('orienta').classList.toggle('sugiere', !!aviso);
+        }
+
+        // El aviso de letra trae en `papel` el que la arregla; los demás son solo texto
+        function aconseja(vista) {
+            orienta((vista.avisos || []).find(a => a.tipo === 'orientacion'));
+            const lista = document.querySelector('.lista'), antes = lista.getBoundingClientRect().top;
+            const lectura = (vista.avisos || []).find(a => a.tipo === 'lectura');
+            const avisos = (vista.avisos || []).filter(a => a.tipo !== 'orientacion' && a !== lectura), textos = avisos.length ? avisos.map(a => a.texto) : [lectura ? lectura.texto : 'En este tamaño los nombres se leen bien.', `Busca un marco de ${vista.medidas_texto} y, al imprimir, pide tamaño real, sin ajustar a la hoja.`];
+            const junto = textos.join('\n'), caja = $('consejoTextos');
+            if (caja.dataset.dice !== junto) {
+                caja.dataset.dice = junto;
+                caja.replaceChildren(...textos.map(t => Object.assign(document.createElement('p'), { textContent: t })));
+            }
+            $('consejo').classList.toggle('alerta', avisos.length > 0);
+            const mejor = (vista.avisos || []).map(a => a.papel && form.querySelector(`[name="papel"][value="${CSS.escape(a.papel)}"]`)).find(r => r && !r.checked);
+            const boton = $('recomendado');
+            boton.hidden = !mejor;
+            if (mejor) { boton.value = mejor.value; }
+            const pie = $('avisoPie');
+            pie.hidden = !avisos.length; $('ayuda').hidden = !!avisos.length;
+            pie.textContent = avisos.some(a => a.tipo === 'letra') ? 'Letra muy chica' : 'Hay un aviso';
+            // Con varios avisos juntos la caja crece: se corrige el desplazamiento y lo que está bajo el dedo no se mueve
+            const corrio = lista.getBoundingClientRect().top - antes;
+            if (corrio && antes < innerHeight) scrollBy({ top: corrio, behavior: 'instant' });
+        }
+        $('recomendado').addEventListener('click', e => {
+            const radio = form.querySelector(`[name="papel"][value="${CSS.escape(e.currentTarget.value)}"]`);
+            radio.checked = true;
+            // El botón se va a esconder: el foco pasa al tamaño que acaba de elegir
+            radio.focus({ preventScroll: true });
+            cambio();
+        });
+        $('avisoPie').addEventListener('click', e => {
+            e.preventDefault();
+            $('consejo').scrollIntoView({ block: 'start', behavior: quieto() ? 'auto' : 'smooth' });
+            $('consejo').focus({ preventScroll: true });
+        });
+
+        function muestraError(texto) {
+            espera(true);
+            const caja = document.createElement('div'), p = document.createElement('p'), b = document.createElement('button');
+            p.textContent = texto;
+            b.type = 'button'; b.className = 'boton'; b.textContent = 'Intentar otra vez';
+            b.addEventListener('click', () => { lamina.focus({ preventScroll: true }); olvidaDescarga(); pide(); });
+            caja.append(p, b);
+            $('error').replaceChildren(caja); $('error').hidden = false;
+        }
+        function quitaError() { $('error').hidden = true; $('error').replaceChildren(); }
+
+        // Lo que explica el servidor (muchos pedidos, faltan letras) se muestra tal cual; lo demás no le sirve a nadie
+        async function falla(r) {
+            const e = new Error('respuesta ' + r.status);
+            if (r.status === 429 || r.status === 503) {
+                try { const d = (await r.json()).detail; if (typeof d === 'string') e.deServidor = d; } catch (x) {}
+                e.deServidor = e.deServidor || (r.status === 429 ? 'Van muchos pedidos seguidos. Espera un minuto.' : 'Por ahora no se puede. Inténtalo más tarde.');
+            }
+            return e;
+        }
+
+        // ===== LA FRASE =====
+        const frase = $('frase');
+        function cuenta() { const n = frase.maxLength - frase.value.length; $('quedan').textContent = n === 1 ? 'Queda 1 letra' : `Quedan ${n} letras`; }
+        frase.addEventListener('input', () => { cuenta(); cambio(1000); });     // al escribir se espera a que termine
+        // Es una sola línea: en el teléfono «Listo» guarda el teclado en vez de bajar de renglón
+        frase.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (matchMedia('(pointer: coarse)').matches) frase.blur(); } });
+
+        // El navegador solo acomoda la casilla, que mide un píxel: aquí se trae la fila completa, sin que la tape la barra de abajo
+        form.addEventListener('focusin', e => { if (conTeclado()) (e.target.closest('label') || e.target).scrollIntoView({ block: 'nearest' }); });
+        form.addEventListener('submit', e => e.preventDefault());
+        form.addEventListener('change', e => {
+            if (e.target.name === 'orientacion') { form.dataset.orientacion = e.target.value; orienta(); }
+            cambio();
+        });
+
+        // ===== DESCARGAR =====
+        let preparando = null, intento = '';
+        // Una foto que no llegó, o que saldrá borrosa, se dice antes de que la familia pague la impresión
+        function deLasFotos(r) {
+            let f;
+            try { f = JSON.parse(r.headers.get('X-Fotos')); } catch (e) {}
+            const { faltan, chicas } = f || {}, dice = [];
+            const quienes = l => {
+                const n = l.nombres.map(q => q || 'alguien sin nombre');
+                if (l.total > n.length) n.push(`${l.total - n.length} más`);
+                const ultimo = n.pop();
+                return n.length ? `${n.join(', ')} ${/^h?[ií](?![aeou])/i.test(ultimo) ? 'e' : 'y'} ${ultimo}` : ultimo;
+            };
+            if (faltan && faltan.total) {
+                dice.push(faltan.total === 1 ? `No llegó la foto de ${quienes(faltan)} y en su lugar van las iniciales.` : `No llegaron las fotos de ${quienes(faltan)} y en su lugar van las iniciales.`,
+                    `Toca otra vez Descargar PDF para buscarla${faltan.total === 1 ? '' : 's'} de nuevo, o cámbiala${faltan.total === 1 ? '' : 's'} en el árbol.`);
+            }
+            if (chicas && chicas.total) dice.push(chicas.total === 1 ? `La foto de ${quienes(chicas)} es pequeña para este tamaño y se verá borrosa.` : `Las fotos de ${quienes(chicas)} son pequeñas para este tamaño y se verán borrosas.`);
+            return { texto: dice.join(' '), faltan: !!(faltan && faltan.total) };
+        }
+        function estado(texto, mal, enlace, dice = 'Abrir el PDF') {
+            const e = $('estado');
+            e.classList.toggle('mal', !!mal);
+            e.textContent = texto;
+            if (enlace) { const a = Object.assign(document.createElement('a'), { href: enlace, textContent: dice }); if (!esApple) { a.target = '_blank'; a.rel = 'noopener'; } e.append(' ', a); }
+        }
+        function boton(ocupado) {
+            $('descargar').classList.toggle('preparando', ocupado);
+            $('descargar').setAttribute('aria-disabled', ocupado);
+            $('descargarTexto').textContent = ocupado ? 'Preparando' : 'Descargar PDF';
+        }
+        // Si se cambia la lámina, el PDF que venía en camino ya no es el que quiere
+        function olvidaDescarga() {
+            if (preparando) { preparando.abort(); preparando = null; boton(false); estado('Cambiaste la lámina. Toca otra vez Descargar PDF.'); }
+            else if ($('estado').textContent) estado('');
+        }
+        $('descargar').addEventListener('click', async () => {
+            if (preparando) return;
+            const control = preparando = new AbortController(), url = `${RUTA}/pdf?${opciones()}${intento && '&intento=' + intento}`;
+            const tope = setTimeout(() => control.abort(), 90000);
+            escribeDireccion();
+            boton(true); estado('Preparando el PDF. Puede tardar un minuto.');
+            try {
+                // 'reload': si la familia corrigió algo hace un momento, el PDF guardado ya no vale
+                const r = await fetch(url, { signal: control.signal, cache: 'reload' });
+                if (!r.ok) throw await falla(r);
+                await r.blob();                                  // hasta aquí se sabe que terminó; el enlace ya sale al instante
+                if (preparando !== control) return;
+                preparando = null; boton(false);
+                const fotos = deLasFotos(r);
+                intento = fotos.faltan ? Date.now().toString(36) : '';
+                if (fotos.texto) return estado(fotos.texto, false, url, 'Abrir el PDF así');
+                estado(esApple ? 'Listo. Al imprimir, elige tamaño real.' : 'Listo, quedó en tus descargas. Al imprimir, elige tamaño real.', false, url);
+                // En el iPhone se abre a la vista, donde está Compartir para guardarlo o imprimirlo
+                if (esApple) location.href = url;
+                else { const a = Object.assign(document.createElement('a'), { href: url, download: '' }); document.body.append(a); a.click(); a.remove(); }
+            } catch (e) {
+                if (preparando !== control) return;
+                preparando = null; boton(false);
+                estado(e.deServidor || (navigator.onLine === false ? 'Parece que no hay internet. Revisa la conexión y toca otra vez.' : 'No pudimos preparar el PDF. Toca otra vez Descargar PDF.'), true);
+            } finally { clearTimeout(tope); }
+        });
+
+        // ===== VER DE CERCA =====
+        // Mientras se mueve va por transform; al soltar se «hornea» en ancho y alto, y así la letra queda nítida
+        const visor = $('visor'), hoja = $('visorHoja'), dedos = new Map();
+        const MARGEN = 16, ARRIBA = 68, ABAJO = 84;
+        let abierto = false, ancho0 = 1, alto0 = 1, horneado = 1, s = 1, x = 0, y = 0, tope = 8, horno = 0;
+        let inicio = null, rastro = [], recorrido = 0, toqueAntes = null;
+
+        const entre = (v, a, b) => Math.min(Math.max(v, a), b);
+        // Pasado el borde cede cada vez menos, como un elástico
+        const elastico = (v, a, b, dim) => { const d = v < a ? v - a : v > b ? v - b : 0; return d ? entre(v, a, b) + Math.sign(d) * (Math.abs(d) * 0.5 * dim) / (dim + 0.5 * Math.abs(d)) : v; };
+        function limites(esc) {
+            const W = visor.clientWidth, H = visor.clientHeight, w = ancho0 * esc, h = alto0 * esc, libre = H - ARRIBA - ABAJO;
+            const lx = w <= W - 2 * MARGEN ? [(W - w) / 2, (W - w) / 2] : [W - MARGEN - w, MARGEN];
+            const ly = h <= libre ? [ARRIBA + (libre - h) / 2, ARRIBA + (libre - h) / 2] : [H - ABAJO - h, ARRIBA];
+            return { lx, ly };
+        }
+        const pinta = () => { hoja.style.transform = `translate(${x}px, ${y}px) scale(${s / horneado})`; };
+        function hornea() {
+            clearTimeout(horno);
+            if (dedos.size) return;
+            visor.classList.remove('suave');
+            horneado = s; hoja.style.width = ancho0 * s + 'px'; hoja.style.height = alto0 * s + 'px';
+            pinta();
+            $('alejar').disabled = s <= 1.001; $('acercar').disabled = s >= tope - 0.001;
+        }
+        function detiene() {
+            clearTimeout(horno);
+            if (!visor.classList.contains('suave')) return;
+            const m = new DOMMatrix(getComputedStyle(hoja).transform);
+            x = m.e; y = m.f; s = m.a * horneado;
+            visor.classList.remove('suave'); pinta();
+        }
+        function va(ns, nx, ny, conMovimiento) {
+            s = ns; x = nx; y = ny;
+            if (!conMovimiento || quieto()) return hornea();
+            visor.classList.add('suave'); pinta();
+            clearTimeout(horno); horno = setTimeout(hornea, 300);
+        }
+        // Acerca o aleja dejando quieto el punto (px, py) de la pantalla
+        function escala(ns, px, py, conMovimiento) {
+            ns = entre(ns, 1, tope);
+            const { lx, ly } = limites(ns);
+            va(ns, entre(px - (px - x) * ns / s, ...lx), entre(py - (py - y) * ns / s, ...ly), conMovimiento);
+        }
+        function acomoda() {
+            const [w, h] = medidaPapel(), W = visor.clientWidth - 2 * MARGEN, H = visor.clientHeight - ARRIBA - ABAJO;
+            const k = Math.max(0.05, Math.min(W / w, H / h));
+            ancho0 = w * k; alto0 = h * k;
+            tope = entre(6 / k, 4, 10);                          // hasta unos 6 px por milímetro: más cerca que con el papel en la mano
+        }
+
+        function abre(px, py) {
+            const svg = dibujo.firstElementChild;
+            if (abierto || !svg || !$('error').hidden) return;
+            abierto = true;
+            const de = lamina.getBoundingClientRect();
+            hoja.replaceChildren(svg.cloneNode(true));
+            hoja.style.background = papel.style.background;
+            visor.classList.add('abierto'); raiz.classList.add('ampliada');
+            principal.inert = true; principal.setAttribute('aria-hidden', 'true');
+            acomoda();
+            s = de.width / ancho0; x = de.left; y = de.top; hornea();
+            void hoja.offsetWidth;
+            visor.classList.add('puesto');
+            // En un teléfono parado la lámina entera casi no crece: se entra directo al sitio que tocó
+            const cabe = 1 / s >= 1.3, { lx, ly } = limites(1);
+            if (cabe) va(1, lx[0], ly[0], true);
+            else {
+                const ns = entre(2.6, 1, tope), l = limites(ns), fx = (px - x) / (ancho0 * s), fy = (py - y) / (alto0 * s);
+                va(ns, entre(visor.clientWidth / 2 - fx * ancho0 * ns, ...l.lx), entre(visor.clientHeight / 2 - fy * alto0 * ns, ...l.ly), true);
+            }
+            $('cerrarVisor').focus({ preventScroll: true });
+            // «Atrás» en el teléfono cierra la lámina ampliada, no la página
+            history.pushState({ ampliada: true }, '');
+        }
+        function cierra() {
+            if (!abierto) return;
+            abierto = false; dedos.clear(); detiene();
+            const a = lamina.getBoundingClientRect();
+            visor.classList.remove('puesto');
+            va(a.width / ancho0, a.left, a.top, true);
+            principal.inert = false; principal.removeAttribute('aria-hidden');
+            lamina.focus({ preventScroll: true });
+            setTimeout(() => { if (!abierto) { visor.classList.remove('abierto', 'suave'); raiz.classList.remove('ampliada'); } }, quieto() ? 0 : 280);
+            if (history.state && history.state.ampliada) history.back();
+        }
+        addEventListener('popstate', () => { cierra(); escribeDireccion(); });
+
+        lamina.addEventListener('click', e => {
+            const r = lamina.getBoundingClientRect(), conDedo = e.detail > 0;
+            abre(conDedo ? e.clientX : r.left + r.width / 2, conDedo ? e.clientY : r.top + r.height / 2);
+        });
+        $('ayuda').addEventListener('click', () => { const r = lamina.getBoundingClientRect(); abre(r.left + r.width / 2, r.top + r.height / 2); });
+        $('cerrarVisor').addEventListener('click', cierra);
+        const alCentro = f => { detiene(); escala(s * f, visor.clientWidth / 2, visor.clientHeight / 2, true); };
+        $('acercar').addEventListener('click', () => alCentro(1.6));
+        $('alejar').addEventListener('click', () => alCentro(1 / 1.6));
+
+        const centro = () => { const d = [...dedos.values()]; return { x: d.reduce((t, p) => t + p.x, 0) / d.length, y: d.reduce((t, p) => t + p.y, 0) / d.length, sep: d.length > 1 ? Math.hypot(d[0].x - d[1].x, d[0].y - d[1].y) || 1 : 0 }; };
+        const reparte = () => { inicio = dedos.size ? Object.assign(centro(), { s, x0: x, y0: y }) : null; rastro = []; };
+        visor.addEventListener('pointerdown', e => {
+            if (!abierto || e.button || e.target.closest('.boton')) return;
+            detiene();
+            try { visor.setPointerCapture(e.pointerId); } catch (x) {}
+            if (!dedos.size) recorrido = 0;
+            dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (dedos.size > 1) recorrido = 99;
+            visor.classList.add('agarrada');
+            reparte();
+        });
+        visor.addEventListener('pointermove', e => {
+            const d = dedos.get(e.pointerId);
+            if (!d || !inicio) return;
+            recorrido += Math.hypot(e.clientX - d.x, e.clientY - d.y);
+            d.x = e.clientX; d.y = e.clientY;
+            const c = centro();
+            const pedido = inicio.sep && c.sep ? inicio.s * c.sep / inicio.sep : inicio.s;
+            s = pedido < 1 ? 1 - (1 - pedido) * 0.4 : pedido > tope ? tope + (pedido - tope) * 0.2 : pedido;
+            const { lx, ly } = limites(s);
+            x = elastico(c.x - (inicio.x - inicio.x0) * s / inicio.s, ...lx, visor.clientWidth);
+            y = elastico(c.y - (inicio.y - inicio.y0) * s / inicio.s, ...ly, visor.clientHeight);
+            pinta();
+            rastro.push({ t: e.timeStamp, x: c.x, y: c.y });
+            while (rastro.length > 2 && e.timeStamp - rastro[0].t > 90) rastro.shift();
+        });
+        function suelta(e) {
+            if (!dedos.delete(e.pointerId)) return;
+            if (dedos.size) return reparte();
+            visor.classList.remove('agarrada');
+            const c = { x: e.clientX, y: e.clientY };
+            if (recorrido < 8 && e.type === 'pointerup') return toque(c, e.timeStamp);
+            const a = rastro[0], b = rastro[rastro.length - 1], dt = a && b ? b.t - a.t : 0;
+            const impulso = dt > 8 && e.timeStamp - b.t < 60 ? 130 / dt : 0;
+            const ns = entre(s, 1, tope), { lx, ly } = limites(ns);
+            const nx = c.x - (c.x - x) * ns / s + (impulso ? (b.x - a.x) * impulso : 0), ny = c.y - (c.y - y) * ns / s + (impulso ? (b.y - a.y) * impulso : 0);
+            va(ns, entre(nx, ...lx), entre(ny, ...ly), true);
+        }
+        visor.addEventListener('pointerup', suelta);
+        visor.addEventListener('pointercancel', suelta);
+        function toque(c, t) {
+            const r = hoja.getBoundingClientRect();
+            if (c.x < r.left || c.x > r.right || c.y < r.top || c.y > r.bottom) return cierra();     // tocó la pared
+            if (toqueAntes && t - toqueAntes.t < 320 && Math.hypot(c.x - toqueAntes.x, c.y - toqueAntes.y) < 40) {
+                toqueAntes = null;
+                return escala(s < 1.5 ? 3 : 1, c.x, c.y, true);
+            }
+            toqueAntes = { t, x: c.x, y: c.y };
+            hornea();
+        }
+        visor.addEventListener('wheel', e => {
+            e.preventDefault();
+            if (!abierto) return;
+            detiene();
+            const paso = e.deltaY * (e.deltaMode === 1 ? 16 : 1), ns = entre(s * Math.exp(-entre(paso, -120, 120) * (e.ctrlKey ? 0.01 : 0.0025)), 1, tope), { lx, ly } = limites(ns);
+            x = entre(e.clientX - (e.clientX - x) * ns / s, ...lx); y = entre(e.clientY - (e.clientY - y) * ns / s, ...ly); s = ns;
+            pinta(); horno = setTimeout(hornea, 160);
+        }, { passive: false });
+        for (const n of ['gesturestart', 'touchmove']) visor.addEventListener(n, e => e.preventDefault(), { passive: false });
+
+        addEventListener('keydown', e => {
+            if (!abierto) return;
+            const mueve = { ArrowLeft: [90, 0], ArrowRight: [-90, 0], ArrowUp: [0, 90], ArrowDown: [0, -90] }[e.key];
+            if (e.key === 'Escape') cierra();
+            else if (e.key === '+' || e.key === '=') alCentro(1.6);
+            else if (e.key === '-') alCentro(1 / 1.6);
+            else if (mueve) { detiene(); const { lx, ly } = limites(s); va(s, entre(x + mueve[0], ...lx), entre(y + mueve[1], ...ly), false); }
+            else if (e.key === 'Tab') {
+                // El foco da vueltas entre los tres botones; inert no existe en los teléfonos de hace unos años
+                const b = [$('cerrarVisor'), $('alejar'), $('acercar')].filter(n => !n.disabled), i = b.indexOf(document.activeElement);
+                b[(i + (e.shiftKey ? -1 : 1) + b.length) % b.length].focus();
+            } else return;
+            if (!e.metaKey && !e.ctrlKey) e.preventDefault();
+        });
+
+        // ===== ARRANQUE =====
+        new ResizeObserver(() => {
+            cuelga(false);
+            if (abierto) { detiene(); acomoda(); const { lx, ly } = limites(1); va(1, lx[0], ly[0], false); }
+        }).observe(sitio);
+        // Al volver desde el PDF, el iPhone devuelve la página tal como quedó
+        addEventListener('pageshow', e => { if (e.persisted) { preparando = null; boton(false); } });
+        cuenta(); orienta(); cuelga(false); pide();
+    })();
+    </script>
+{% endif %}
+</body>
+</html>

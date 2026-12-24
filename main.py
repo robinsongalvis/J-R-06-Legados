@@ -17,9 +17,16 @@ import threading
 import json
 import base64
 import time
-from collections import defaultdict
+import ipaddress
+import unicodedata
+import zlib
+from collections import OrderedDict, defaultdict
+from functools import lru_cache
+from urllib.parse import urljoin, urlsplit
 import httpx
 from starlette.concurrency import run_in_threadpool
+from starlette.exceptions import HTTPException as ErrorHTTP
+from fastapi.exception_handlers import http_exception_handler
 
 # ==========================================
 # HORA DE COLOMBIA
@@ -201,6 +208,8 @@ cloudinary.config(
   secure = True
 )
 
+import arbol
+import cuadro
 import database
 import notificaciones
 
@@ -426,8 +435,11 @@ def validar_pin_o_admin(request: Request, perfil):
     # ANTES de que se calcule ninguna huella.
     alcance = f"pin:{perfil.identificador}"
     verificar_bloqueo(request, alcance)
-    pin = request.headers.get("x-family-pin", "")
-    if not verificar_pin_familiar(pin, perfil):
+    acierto = verificar_pin_familiar(request.headers.get("x-family-pin", ""), perfil)
+    # Comparar tarda: entre tanto pudieron fallar otros intentos lanzados a la vez, y
+    # quien ya agotó los suyos no se entera de si este era el bueno.
+    verificar_bloqueo(request, alcance)
+    if not acierto:
         registrar_fallo(request, alcance)
         raise HTTPException(status_code=403, detail="PIN familiar requerido o incorrecto")
     limpiar_intentos(request, alcance)
@@ -455,12 +467,23 @@ def exigir_pin_o_admin(request: Request, perfil):
 _rate_store = defaultdict(list)
 
 def _ip_cliente(request: Request) -> str:
-    """IP real del visitante. Render entrega la original en X-Forwarded-For;
-    sin esto todas las peticiones parecerían venir del proxy y compartirían cupo."""
-    reenviada = request.headers.get("x-forwarded-for", "")
-    if reenviada:
-        return reenviada.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
+    """La dirección del visitante; sin esto todas las peticiones parecerían venir del
+    proxy y compartirían cupo.
+
+    CF-Connecting-IP la pone Cloudflare, que va delante de Render, y el visitante no la
+    puede inventar. X-Forwarded-For sí: basta mandarla con un número distinto cada vez
+    para saltarse el freno del PIN. Por eso solo se usa si no viene la primera."""
+    reenviada = request.headers.get("x-forwarded-for", "").split(",")[0]
+    ip = (request.headers.get("cf-connecting-ip") or reenviada).strip()
+    if not ip:
+        return request.client.host if request.client else "unknown"
+    try:
+        # En IPv6 cada casa tiene millones de direcciones: se cuenta la casa, no la dirección.
+        if ipaddress.ip_address(ip).version == 6:
+            return str(ipaddress.ip_network(f"{ip}/64", strict=False))
+    except ValueError:
+        pass
+    return ip
 
 
 def rate_limit_check(request: Request, endpoint: str, max_calls: int = 10, window: int = 60):
@@ -520,6 +543,33 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
 
 
+def pagina_no_encontrada(request: Request):
+    """La página amable de un enlace que no lleva a ninguna parte.
+
+    Quien llega aquí casi siempre tiene un enlace cortado al copiarlo, y busca a
+    alguien que perdió. Antes veía {"detail":"Not Found"}, y Chrome en el iPhone
+    ni siquiera lo mostraba: le ofrecía descargar un archivo "document.json"."""
+    ruta = request.url.path
+    es_memorial = ruta.startswith(("/perfil", "/generar_qr", "/arbol"))
+    return templates.TemplateResponse(
+        "no_encontrado.html", {"request": request, "es_memorial": es_memorial}, status_code=404)
+
+
+@app.exception_handler(ErrorHTTP)
+async def responder_error_http(request: Request, error: ErrorHTTP):
+    """Un 404 abierto en el navegador recibe una página; todo lo demás, JSON.
+
+    La diferencia la hace el encabezado Accept: al abrir un enlace el navegador
+    pide text/html, mientras que los fetch() de las plantillas piden */* y
+    esperan el JSON de siempre."""
+    abre_una_pagina = (request.method == "GET"
+                       and "text/html" in request.headers.get("accept", "")
+                       and not request.url.path.startswith(("/api/", "/static/")))
+    if error.status_code == 404 and abre_una_pagina:
+        return pagina_no_encontrada(request)
+    return await http_exception_handler(request, error)
+
+
 def miniatura(url: str, ancho: int = 400) -> str:
     """Devuelve una versión ligera de la imagen para las cuadrículas.
 
@@ -531,6 +581,26 @@ def miniatura(url: str, ancho: int = 400) -> str:
     if not url or "/upload/" not in url or "res.cloudinary.com" not in url:
         return url
     return url.replace("/upload/", f"/upload/f_auto,q_auto,w_{ancho},c_fill,g_auto/", 1)
+
+
+def retrato(url: str, lado: int, para_papel: bool = False) -> str:
+    """La cara de alguien del árbol, en cuadrado: la página la recorta en círculo.
+
+    Se le pide a Cloudinary que centre en el rostro, porque casi ninguna de estas
+    fotos es un retrato: son recortes de paseos y fiestas. Si es un video se usa su
+    primer fotograma. Las fotos de otros sitios van tal cual.
+
+    Para el papel se pide el mismo recorte pero sin agrandarla: si la foto es pequeña
+    tiene que llegar pequeña, y así cuadro.py puede avisar que se verá borrosa."""
+    url = str(url or "").strip()
+    if "/upload/" not in url or "res.cloudinary.com" not in url:
+        return url
+    cuadro_del_video = ""
+    if _es_video(url):
+        cuadro_del_video, url = "so_0,", url[:url.rfind(".")] + ".jpg"
+    pedido = (f"ar_1:1,c_fill,g_face/c_limit,w_{lado},f_jpg,q_92" if para_papel
+              else f"f_auto,q_auto,w_{lado},h_{lado},c_fill,g_face")
+    return url.replace("/upload/", f"/upload/{cuadro_del_video}{pedido}/", 1)
 
 
 def liviano(url: str, ancho: int = 720) -> str:
@@ -766,13 +836,23 @@ class MapaUpdate(BaseModel):
     privacidad: str = "publico"
 
 class FamiliarRequest(BaseModel):
+    """Alguien del árbol. Al editar, lo que no se manda se queda como estaba."""
     nombre: str
-    relacion: str
+    relacion: str                          # relativa a la persona homenajeada
     foto_url: str = ""
     memorial_id: str = ""
     orden: int = 0
-    padre_id: Optional[int] = None    # de quién desciende. None = del homenajeado
-    pareja_id: Optional[int] = None   # con quién se dibuja en pareja
+    # Por dónde pasa el parentesco. None = no se sabe. Ver database.FamiliarArbol.
+    padre_id: Optional[int] = None
+    pareja_id: Optional[int] = None
+    rama_id: Optional[int] = None
+    otra_pareja: Optional[bool] = None
+    vive: Optional[bool] = None
+    nacimiento: str = ""
+    fallecimiento: str = ""
+    nota: str = ""
+    # La familia confirmó que es otra persona con el mismo nombre y parentesco.
+    es_otra: bool = False
 
 def get_db():
     db = database.SessionLocal()
@@ -780,9 +860,61 @@ def get_db():
     finally: db.close()
 
 # --- COMPRESOR MÁGICO REPARADO PARA CLOUDINARY ---
+def quitar_lugar(datos, img):
+    """La misma foto sin lo que le anota el celular, que incluye el sitio donde la tomaron.
+
+    Es para la que no cabe en la memoria: esos trozos se quitan sin abrirla. De ellos solo
+    se conserva hacia qué lado está girada. Lanza si no se puede."""
+    giro = Image.Exif()
+    giro[0x0112] = img.getexif().get(0x0112, 1)
+    giro = giro.tobytes()             # empieza por "Exif" y dos ceros; PNG y WEBP lo llevan sin eso
+    if img.format in ("JPEG", "MPO"):
+        trozos, i = [b"\xff\xd8\xff\xe1", (len(giro) + 2).to_bytes(2, "big"), giro], 2
+        while datos[i + 1] != 0xDA:   # hasta aquí van las anotaciones; de aquí en adelante, la foto
+            fin = i + 2 + int.from_bytes(datos[i + 2:i + 4], "big")
+            if datos[i + 1] not in (0xE1, 0xED) and datos[i + 4:i + 8] != b"MPF\0":
+                trozos.append(datos[i:fin])
+            i = fin
+        # Lo que venga después del final es otra foto, la vista previa, con sus propias anotaciones.
+        limpia = b"".join(trozos) + datos[i:datos.index(b"\xff\xd9", i) + 2]
+    elif img.format in ("PNG", "WEBP"):
+        es_png = img.format == "PNG"
+        trozos, i = [], 8 if es_png else 12
+        while i + 8 <= len(datos):
+            largo = int.from_bytes(datos[i:i + 4], "big") if es_png else int.from_bytes(datos[i + 4:i + 8], "little")
+            clase, fin = datos[i + 4:i + 8] if es_png else datos[i:i + 4], i + (12 + largo if es_png else 8 + largo + largo % 2)
+            trozo = datos[i:fin]
+            if clase == b"eXIf":
+                cuerpo = clase + giro[6:]
+                trozo = len(giro[6:]).to_bytes(4, "big") + cuerpo + zlib.crc32(cuerpo).to_bytes(4, "big")
+            elif clase == b"EXIF":
+                trozo = clase + len(giro[6:]).to_bytes(4, "little") + giro[6:] + bytes(len(giro) % 2)
+            elif clase == b"VP8X":
+                trozo = trozo[:8] + bytes([trozo[8] & ~4]) + trozo[9:]       # ya no trae XMP
+            if clase not in (b"tEXt", b"zTXt", b"iTXt", b"XMP "):
+                trozos.append(trozo)
+            i = fin
+        cuerpo = b"".join(trozos)
+        limpia = datos[:8] + cuerpo if es_png else b"RIFF" + (len(cuerpo) + 4).to_bytes(4, "little") + b"WEBP" + cuerpo
+    else:
+        raise ValueError("no se le pueden quitar las anotaciones a un %s" % img.format)
+    if Image.open(io.BytesIO(limpia)).size != img.size:
+        raise ValueError("la foto quedó dañada al quitarle las anotaciones")
+    return limpia
+
+
 def comprimir_imagen(file_content):
+    enorme = None
     try:
         img = Image.open(io.BytesIO(file_content))
+        # Una foto de 50 o 108 megapíxeles abierta entera agota la memoria del servidor y tumba el sitio.
+        # La de celular se lee ya reducida. Las que solo se pueden abrir enteras, si son enormes, van sin abrir.
+        if img.format in ("JPEG", "MPO") and "progressive" not in img.info:   # MPO: el JPEG con vista previa de varios celulares
+            veces = max(img.size) / 2400
+            img.draft(None, tuple(max(1, int(lado / veces)) for lado in img.size))
+        if img.width * img.height > (cuadro.MEGAPIXELES_WEBP if img.format == "WEBP" else cuadro.MEGAPIXELES_ENTERA) * 1e6:
+            enorme = img
+            raise ValueError("demasiado grande para abrirla: %d x %d" % img.size)
         img = ImageOps.exif_transpose(img)
         if img.mode in ("RGBA", "P"): img = img.convert("RGB")
         img.thumbnail((1600, 1600)) 
@@ -792,7 +924,7 @@ def comprimir_imagen(file_content):
         return buffer # Empaque perfecto para Cloudinary
     except Exception as e:
         print(f"Aviso en compresión: {e}")
-        return io.BytesIO(file_content)
+        return io.BytesIO(quitar_lugar(file_content, enorme) if enorme else file_content)
 
 def borrar_de_cloudinary(url: str):
     """Borra de Cloudinary el archivo al que apunta una URL nuestra.
@@ -829,7 +961,7 @@ def registrar_interaccion(perfil, db):
         perfil.interacciones_hoy = 1
         perfil.dia_interacciones = hoy_str
     else:
-        perfil.interacciones_hoy += 1
+        perfil.interacciones_hoy = (perfil.interacciones_hoy or 0) + 1
     db.commit()
 
 # ==========================================
@@ -867,6 +999,13 @@ def admin_logout():
     return response
 
 # --- RUTAS DE IA (ASYNC CON HTTPX) ---
+# No todas las personas tuvieron pareja o hijos, y la IA tiende a ponérselos.
+SOLO_LO_CONTADO = (
+    " Usa únicamente lo que está en esos datos. No inventes ni des a entender pareja, hijos, nietos u otros"
+    " familiares, ni fechas, lugares, oficios o hechos que no aparezcan ahí. Si no se mencionan pareja o hijos,"
+    " no hables de ellos ni digas que no los tuvo."
+)
+
 @app.post("/api/generar_biografia")
 async def generar_biografia(datos: DatosIA, request: Request):
     rate_limit_check(request, "generar_ia", max_calls=5, window=60)
@@ -878,7 +1017,7 @@ async def generar_biografia(datos: DatosIA, request: Request):
             lista_modelos = res_modelos.json().get("models", [])
             modelo_elegido = next((m.get("name") for m in lista_modelos if "generateContent" in m.get("supportedGenerationMethods", []) and "gemini" in m.get("name", "").lower()), None)
             if not modelo_elegido: raise HTTPException(status_code=500, detail="Sin modelos")
-            instruccion = f"Actúa como un escritor profesional especializado en homenajes y obituarios. Redacta una biografía breve, respetuosa, poética y muy emotiva para un memorial digital basada en estos datos: '{datos.datos_clave}'. No uses lenguaje robótico ni frases cliché. Hazlo sonar humano, reconfortante y divide el texto en 2 o 3 párrafos cortos. No pongas título."
+            instruccion = f"Actúa como un escritor profesional especializado en homenajes y obituarios. Redacta una biografía breve, respetuosa, poética y muy emotiva para un memorial digital basada en estos datos: '{datos.datos_clave}'. No uses lenguaje robótico ni frases cliché. Hazlo sonar humano, reconfortante y divide el texto en 2 o 3 párrafos cortos. No pongas título." + SOLO_LO_CONTADO
             url_generar = f"https://generativelanguage.googleapis.com/v1beta/{modelo_elegido}:generateContent?key={API_KEY_GEMINI}"
             respuesta = await client.post(url_generar, headers={'Content-Type': 'application/json'}, json={"contents": [{"parts": [{"text": instruccion}]}]})
             if respuesta.status_code != 200: raise HTTPException(status_code=500, detail="Error de Google")
@@ -899,12 +1038,12 @@ async def generar_homenaje(datos: DatosHomenaje, request: Request):
             lista_modelos = res_modelos.json().get("models", [])
             modelo_elegido = next((m.get("name") for m in lista_modelos if "generateContent" in m.get("supportedGenerationMethods", []) and "gemini" in m.get("name", "").lower()), None)
             if not modelo_elegido: raise HTTPException(status_code=500, detail="Sin modelos")
-            instruccion = f"Escribe o redacta un hermoso y breve mensaje de condolencia o recuerdo para la persona fallecida '{datos.perfil_nombre}'. Mi relación o anécdota con él/ella es la siguiente: '{datos.parentezco_o_anecdota}'. Quiero publicarlo en su libro de recuerdos (Guestbook). Que el mensaje sea corto (máximo 40 palabras), poético, profundamente empático y cálido, en primera persona hacia él o ella. Omite saludos o despedidas largas. Entrega sólo el texto final sin comillas ni aclaraciones."
+            instruccion = f"Escribe o redacta un hermoso y breve mensaje de condolencia o recuerdo para la persona fallecida '{datos.perfil_nombre}'. Mi relación o anécdota con él/ella es la siguiente: '{datos.parentezco_o_anecdota}'. Quiero publicarlo en su libro de recuerdos (Guestbook). Que el mensaje sea corto (máximo 40 palabras), poético, profundamente empático y cálido, en primera persona hacia él o ella. Omite saludos o despedidas largas. Entrega sólo el texto final sin comillas ni aclaraciones." + SOLO_LO_CONTADO
             url_generar = f"https://generativelanguage.googleapis.com/v1beta/{modelo_elegido}:generateContent?key={API_KEY_GEMINI}"
             respuesta = await client.post(url_generar, headers={'Content-Type': 'application/json'}, json={"contents": [{"parts": [{"text": instruccion}]}]})
             if respuesta.status_code != 200: raise HTTPException(status_code=500, detail="Error de Google")
             texto_generado = respuesta.json()['candidates'][0]['content']['parts'][0]['text'].strip().replace('"', '')
-            return {"homenaje": texto_generado[:150]}
+            return {"homenaje": recortar_en_palabra(texto_generado, LARGO_RECUERDO)}
     except HTTPException:
         raise
     except Exception as e:
@@ -918,7 +1057,9 @@ def verificar_pin(identificador: str, req: PinRequest, request: Request, db: Ses
     perfil = db.query(database.PerfilDifunto).filter(database.PerfilDifunto.identificador == identificador).first()
     if not perfil: raise HTTPException(status_code=404)
 
-    if verificar_pin_familiar(req.pin, perfil):
+    acierto = verificar_pin_familiar(req.pin, perfil)
+    verificar_bloqueo(request, alcance)     # ver validar_pin_o_admin
+    if acierto:
         limpiar_intentos(request, alcance)
         return {"success": True}
 
@@ -935,12 +1076,15 @@ def _estado_pago_valido(valor: str) -> str:
     limpio = (valor or "").strip().lower()
     return limpio if limpio in ESTADOS_PAGO else "pendiente"
 
+# La silueta con la que nace un memorial, y la que se ve si se queda sin foto.
+FOTO_PERFIL_DEFECTO = "https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png"
+
 # --- CRUD PROTEGIDO POR ADMIN ---
 @app.post("/crear_perfil/")
 def crear_perfil(perfil: PerfilDatos, request: Request, db: Session = Depends(get_db), admin: bool = Depends(verificar_admin)):
     existente = db.query(database.PerfilDifunto).filter(database.PerfilDifunto.identificador == perfil.identificador).first()
     if existente: raise HTTPException(status_code=400, detail="Ese identificador ya existe.")
-    nuevo_difunto = database.PerfilDifunto(identificador=perfil.identificador, nombre=perfil.nombre, fechas=perfil.fechas, biografia=perfil.biografia, foto_perfil="https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png", foto_portada="https://images.unsplash.com/photo-1444065707204-12decac917e8?q=80&w=1200&auto=format&fit=crop", en_memoria_de=perfil.en_memoria_de, esposa=perfil.esposa, hijos=perfil.hijos, cancion_favorita=perfil.cancion_favorita, juego_favorito=perfil.juego_favorito,
+    nuevo_difunto = database.PerfilDifunto(identificador=perfil.identificador, nombre=perfil.nombre, fechas=perfil.fechas, biografia=perfil.biografia, foto_perfil=FOTO_PERFIL_DEFECTO, foto_portada="https://images.unsplash.com/photo-1444065707204-12decac917e8?q=80&w=1200&auto=format&fit=crop", en_memoria_de=perfil.en_memoria_de, esposa=perfil.esposa, hijos=perfil.hijos, cancion_favorita=perfil.cancion_favorita, juego_favorito=perfil.juego_favorito,
         fecha_creacion=datetime.datetime.utcnow(),
         contacto_nombre=perfil.contacto_nombre.strip(), contacto_telefono=perfil.contacto_telefono.strip(),
         contacto_email=perfil.contacto_email.strip(), estado_pago=_estado_pago_valido(perfil.estado_pago),
@@ -1047,10 +1191,13 @@ async def subir_fotos(identificador: str, request: Request, archivos: List[Uploa
             fotos_guardadas.append({"id": nueva_foto.id, "url": respuesta_cloud['secure_url']})
         
         registrar_interaccion(perfil, db)
-        return {"fotos": fotos_guardadas}
     except Exception as e:
         print(f"Error en Cloudinary Galería: {e}")
-        raise HTTPException(status_code=500, detail="Fallo la subida a la nube.")
+        db.rollback()
+        # Las que alcanzaron a guardarse se cuentan: si esto dijera que falló todo, la familia las repetiría.
+        if not fotos_guardadas:
+            raise HTTPException(status_code=500, detail="Fallo la subida a la nube.")
+    return {"fotos": fotos_guardadas}
 
 @app.post("/subir_audio_voz/{identificador}")
 async def subir_audio_voz(identificador: str, request: Request, archivo: UploadFile = File(...), db: Session = Depends(get_db)):
@@ -1081,12 +1228,27 @@ def eliminar_foto(foto_id: int, request: Request, db: Session = Depends(get_db))
     return {"mensaje": "Foto eliminada"}
 
 # --- RUTAS DE RECUERDOS Y MOMENTOS ---
+# Eran 150 caracteres y cortaban a media palabra: hubo recuerdos que se publicaron
+# sin su final. Lo que alguien escribe aquí merece caber entero; el tope solo existe
+# para que nadie pegue un libro. El formulario usa este mismo número, para que nunca
+# prometa más de lo que se guarda.
+LARGO_RECUERDO = 1000
+
+def recortar_en_palabra(texto: str, limite: int) -> str:
+    """Recorta sin partir palabras y deja puntos suspensivos si faltó algo."""
+    texto = (texto or "").strip()
+    if len(texto) <= limite:
+        return texto
+    corto = texto[:limite - 1]
+    entero = corto.rsplit(None, 1)[0] if re.search(r"\s", corto) else corto
+    return entero.rstrip(" ,;:.") + "…"
+
 @app.post("/dejar_mensaje/{identificador}")
 def dejar_mensaje(identificador: str, mensaje: MensajeNuevo, request: Request, tareas: BackgroundTasks, db: Session = Depends(get_db)):
     rate_limit_check(request, "dejar_mensaje", max_calls=10, window=60)
     perfil = db.query(database.PerfilDifunto).filter(database.PerfilDifunto.identificador == identificador).first()
     if not perfil: raise HTTPException(status_code=404)
-    nuevo_msj = database.MensajeRecuerdo(autor=mensaje.autor, texto=mensaje.texto[:150], perfil_id=perfil.id)
+    nuevo_msj = database.MensajeRecuerdo(autor=mensaje.autor, texto=recortar_en_palabra(mensaje.texto, LARGO_RECUERDO), perfil_id=perfil.id)
     db.add(nuevo_msj)
     registrar_interaccion(perfil, db)
     # El aviso sale despues de responder: si el correo tarda o falla, el visitante
@@ -1099,7 +1261,7 @@ def likear_mensaje(mensaje_id: int, request: Request, db: Session = Depends(get_
     rate_limit_check(request, "likear", max_calls=30, window=60)
     mensaje = db.query(database.MensajeRecuerdo).filter(database.MensajeRecuerdo.id == mensaje_id).first()
     if not mensaje: raise HTTPException(status_code=404)
-    mensaje.likes += 1
+    mensaje.likes = (mensaje.likes or 0) + 1
     if mensaje.perfil: registrar_interaccion(mensaje.perfil, db)
     return {"likes": mensaje.likes}
 
@@ -1210,6 +1372,9 @@ def eliminar_perfil_completo(identificador: str, request: Request, db: Session =
     for foto in perfil.fotos_galeria: db.delete(foto)
     for msj in perfil.mensajes: db.delete(msj)
     for mom in perfil.momentos: db.delete(mom)
+    # sueltos primero: la base no deja borrar a alguien mientras otro lo señale
+    for f in perfil.familiares_arbol: f.padre_id = f.pareja_id = f.rama_id = None
+    db.flush()
     db.delete(perfil)
     db.commit()
     return {"mensaje": "Perfil eliminado."}
@@ -1254,7 +1419,7 @@ def ver_perfil(request: Request, identificador: str, db: Session = Depends(get_d
         selectinload(database.PerfilDifunto.momentos),
         selectinload(database.PerfilDifunto.familiares_arbol)
     ).filter(database.PerfilDifunto.identificador == identificador).first()
-    if not perfil: return HTMLResponse(content="<h1>Error 404: Perfil no encontrado</h1>", status_code=404)
+    if not perfil: return pagina_no_encontrada(request)
 
     hoy_str = ahora_colombia().strftime("%Y-%m-%d")
     if getattr(perfil, 'dia_interacciones', '') != hoy_str:
@@ -1264,7 +1429,7 @@ def ver_perfil(request: Request, identificador: str, db: Session = Depends(get_d
 
     nombre_cookie = f"visita_{identificador}"
     if not request.cookies.get(nombre_cookie):
-        perfil.visitas += 1
+        perfil.visitas = (perfil.visitas or 0) + 1
         perfil.ultima_visita = datetime.datetime.utcnow()
         registrar_interaccion(perfil, db) 
 
@@ -1275,7 +1440,7 @@ def ver_perfil(request: Request, identificador: str, db: Session = Depends(get_d
     for foto in fotos_db:
         corazones = foto.likes or 0
         total_corazones_galeria += corazones
-        comentarios_feed = [{"texto": c.texto} for c in list(foto.comentarios)[-3:]]
+        comentarios_feed = [{"texto": c.texto or ""} for c in list(foto.comentarios)[-3:]]
         fotos_feed.append({"id": foto.id, "url": foto.url_foto, "likes": corazones, "comentarios": comentarios_feed})
 
     # El bloque se llama "Recuerdo de hoy", así que tiene que ser el de hoy: antes
@@ -1293,8 +1458,9 @@ def ver_perfil(request: Request, identificador: str, db: Session = Depends(get_d
         foto_aleatoria = None
     foto_mas_recordada = max(fotos_feed, key=lambda f: f["likes"]) if fotos_feed and total_corazones_galeria > 0 else None
 
-    mensajes_feed = [{"id": m.id, "autor": m.autor, "texto": m.texto, "fecha": fecha_colombia_str(m.fecha_creacion), "likes": m.likes} for m in reversed(perfil.mensajes)]
-    momentos_feed = [{"id": m.id, "anio": m.anio, "titulo": m.titulo, "descripcion": m.descripcion, "icono": obtener_icono_momento(m.titulo)} for m in perfil.momentos]
+    # Un campo nulo en la base salía escrito como "None", o tumbaba la página.
+    mensajes_feed = [{"id": m.id, "autor": m.autor or "", "texto": m.texto or "", "fecha": fecha_colombia_str(m.fecha_creacion), "likes": m.likes or 0} for m in reversed(perfil.mensajes)]
+    momentos_feed = [{"id": m.id, "anio": m.anio or "", "titulo": m.titulo or "", "descripcion": m.descripcion or "", "icono": obtener_icono_momento(m.titulo or "")} for m in perfil.momentos]
     momentos_feed.sort(key=lambda x: parse_date_for_sorting(x["anio"])) # ✅ CRONOLOGÍA AUTOMÁTICA
 
     # Aniversario que cae hoy, si hay alguno. Sale de los momentos que ya tenemos:
@@ -1302,7 +1468,8 @@ def ver_perfil(request: Request, identificador: str, db: Session = Depends(get_d
     # puede decir "hace 40 años" en una plataforma que lleva meses en pie.
     efemeride = efemeride_del_dia(momentos_feed, ahora_colombia().date())
 
-    es_video_perfil = perfil.foto_perfil.endswith(('.mp4', '.mov', '.webm'))
+    foto_perfil = perfil.foto_perfil or FOTO_PERFIL_DEFECTO
+    es_video_perfil = foto_perfil.endswith(('.mp4', '.mov', '.webm'))
     
     portadas_raw = perfil.foto_portada.split(',') if perfil.foto_portada else ["https://images.unsplash.com/photo-1444065707204-12decac917e8?q=80&w=1200&auto=format&fit=crop"]
     lista_portadas = [{"url": p.strip(), "es_video": p.endswith(('.mp4', '.mov', '.webm'))} for p in portadas_raw if p.strip()]
@@ -1319,7 +1486,7 @@ def ver_perfil(request: Request, identificador: str, db: Session = Depends(get_d
     epitafio = (perfil.en_memoria_de or "").strip()
     og_descripcion = _resumir_para_vista_previa(epitafio) or (
         f"Un espacio para recordar a {nombre_limpio}: sus fotos, su historia y "
-        "los mensajes de quienes lo quisieron."
+        "los mensajes de sus seres queridos."
     )
 
     datos_diccionario = {
@@ -1329,26 +1496,22 @@ def ver_perfil(request: Request, identificador: str, db: Session = Depends(get_d
         "og_imagen": compartible["url"],
         "og_ancho": compartible["ancho"], "og_alto": compartible["alto"],
         "og_url": url_publica(request),
-        "biografia": perfil.biografia, "foto_perfil": perfil.foto_perfil,
+        "biografia": perfil.biografia or "", "foto_perfil": foto_perfil,
         "portadas": lista_portadas,
-        "es_video_perfil": es_video_perfil, "visitas": perfil.visitas, "ultima_visita": fecha_colombia_str(perfil.ultima_visita),
-        "en_memoria_de": perfil.en_memoria_de, "esposa": perfil.esposa, "hijos": perfil.hijos, 
-        "cancion_favorita": perfil.cancion_favorita, "juego_favorito": perfil.juego_favorito, 
+        "es_video_perfil": es_video_perfil, "visitas": perfil.visitas or 0, "ultima_visita": fecha_colombia_str(perfil.ultima_visita),
+        "en_memoria_de": perfil.en_memoria_de or "", "esposa": perfil.esposa or "", "hijos": perfil.hijos or "", 
+        "cancion_favorita": perfil.cancion_favorita or "", "juego_favorito": perfil.juego_favorito or "", 
         "fotos": fotos_feed, "mensajes": mensajes_feed, "momentos": momentos_feed, "velas": perfil.velas or 0,
         "efemeride": efemeride,
-        "interacciones_hoy": perfil.interacciones_hoy,
+        "interacciones_hoy": perfil.interacciones_hoy or 0,
+        "largo_recuerdo": LARGO_RECUERDO,
         "total_corazones_galeria": total_corazones_galeria,
         "foto_aleatoria": foto_aleatoria,
         "foto_mas_recordada": foto_mas_recordada,
         "audio_voz": getattr(perfil, 'audio_voz', ''),
         "tema_visual": getattr(perfil, 'tema_visual', 'noche') or 'noche',
         **_mapa_context(perfil, request),
-        "familiares": [
-            {"id": f.id, "nombre": f.nombre, "relacion": f.relacion,
-             "foto_url": f.foto_url or '', "memorial_id": f.memorial_id or '',
-             "orden": f.orden, "padre_id": f.padre_id, "pareja_id": f.pareja_id}
-            for f in sorted(getattr(perfil, 'familiares_arbol', []), key=lambda x: x.orden)
-        ],
+        "familiares": _familiares_en_orden(perfil),
     }
 
     pagina_html = templates.TemplateResponse("perfil.html", {"request": request, **datos_diccionario})
@@ -1372,9 +1535,9 @@ def estadisticas_admin(request: Request, db: Session = Depends(get_db), admin: b
     viaja a la página pública del memorial."""
     perfiles = db.query(database.PerfilDifunto).all()
     return {
-        "total_perfiles": len(perfiles), "total_visitas": sum([p.visitas for p in perfiles]),
+        "total_perfiles": len(perfiles), "total_visitas": sum([p.visitas or 0 for p in perfiles]),
         "total_pendientes": sum(1 for p in perfiles if _estado_pago_valido(p.estado_pago) == "pendiente"),
-        "perfiles": [{"identificador": p.identificador, "nombre": p.nombre, "visitas": p.visitas, "pin_debil": (bool(getattr(p, "pin_debil", 0)) if (getattr(p, "pin_hash", "") or "") else None), "ultima_visita": fecha_colombia_str(p.ultima_visita, vacio="Nueva"),
+        "perfiles": [{"identificador": p.identificador, "nombre": p.nombre, "visitas": p.visitas or 0, "pin_debil": (bool(getattr(p, "pin_debil", 0)) if (getattr(p, "pin_hash", "") or "") else None), "ultima_visita": fecha_colombia_str(p.ultima_visita, vacio="Nueva"),
                       "fecha_creacion": fecha_colombia_str(p.fecha_creacion),
                       "contacto_nombre": p.contacto_nombre or "", "contacto_telefono": p.contacto_telefono or "",
                       "contacto_email": p.contacto_email or "", "estado_pago": _estado_pago_valido(p.estado_pago),
@@ -1533,10 +1696,7 @@ def descargar_respaldo(request: Request, db: Session = Depends(get_db), admin: b
             # Con id y vínculos: sin ellos el respaldo guardaría los nombres pero
             # perdería la forma del árbol, que es justo lo que la familia construyó.
             "familiares": [
-                {"id": fa.id, "nombre": fa.nombre, "relacion": fa.relacion,
-                 "foto_url": fa.foto_url, "orden": fa.orden,
-                 "padre_id": fa.padre_id, "pareja_id": fa.pareja_id}
-                for fa in p.familiares_arbol
+                _datos_familiar(fa) for fa in p.familiares_arbol
             ],
             # Las dedicadas (con nombre y mensaje) van enteras. Las anónimas, que
             # son solo "alguien pasó por aquí", van como lista de fechas: guardan
@@ -1696,7 +1856,7 @@ def encender_vela_muro(identificador: str, datos: VelaRequest, request: Request,
     duracion = min(72, max(1, datos.duracion_horas))
     nueva_vela = database.VelaEncendida(
         nombre=datos.nombre[:50] if datos.nombre else "Visitante Anónimo",
-        mensaje=datos.mensaje[:150] if datos.mensaje else "",
+        mensaje=recortar_en_palabra(datos.mensaje, 150),
         duracion_horas=duracion,
         perfil_id=perfil.id
     )
@@ -1718,7 +1878,8 @@ def actualizar_mapa(identificador: str, datos: MapaUpdate, request: Request, db:
     if not perfil: raise HTTPException(status_code=404)
     validar_pin_o_admin(request, perfil)
     try:
-        float(datos.lat); float(datos.lng)
+        # Escrito así también rechaza "nan" e "inf", que float() acepta.
+        if not (abs(float(datos.lat)) <= 90 and abs(float(datos.lng)) <= 180): raise ValueError
     except (ValueError, TypeError):
         raise HTTPException(status_code=400, detail="Coordenadas inválidas")
     perfil.mapa_lat = datos.lat
@@ -1732,78 +1893,227 @@ def actualizar_mapa(identificador: str, datos: MapaUpdate, request: Request, db:
 # ==========================================
 # 🌳 PREMIUM: ÁRBOL FAMILIAR
 # ==========================================
-@app.get("/api/familiares/{identificador}")
-def listar_familiares(identificador: str, db: Session = Depends(get_db)):
+def _datos_familiar(f) -> dict:
+    """Alguien del árbol, con todo lo que la familia anotó. Es la única lista de sus
+    campos: la usan la página, la API, el dibujo, el cuadro impreso y el respaldo."""
+    return {
+        "id": f.id, "nombre": f.nombre, "relacion": f.relacion, "orden": f.orden or 0,
+        "foto_url": f.foto_url or "", "memorial_id": f.memorial_id or "",
+        "padre_id": f.padre_id, "pareja_id": f.pareja_id, "rama_id": f.rama_id, "otra_pareja": f.otra_pareja,
+        "vive": f.vive, "nacimiento": f.nacimiento or "", "fallecimiento": f.fallecimiento or "", "nota": f.nota or "",
+    }
+
+
+def _familiares_en_orden(perfil) -> list:
+    return [_datos_familiar(f) for f in sorted(perfil.familiares_arbol, key=lambda f: (f.orden or 0, f.id))]
+
+
+def _perfil_o_404(db: Session, identificador: str):
     perfil = db.query(database.PerfilDifunto).filter(database.PerfilDifunto.identificador == identificador).first()
     if not perfil: raise HTTPException(status_code=404)
-    return {"familiares": [
-        {"id": f.id, "nombre": f.nombre, "relacion": f.relacion,
-         "foto_url": f.foto_url or '', "memorial_id": f.memorial_id or '', "orden": f.orden,
-         "padre_id": f.padre_id, "pareja_id": f.pareja_id}
-        for f in sorted(perfil.familiares_arbol, key=lambda x: x.orden)
-    ]}
+    return perfil
+
+
+@app.get("/api/familiares/{identificador}")
+def listar_familiares(identificador: str, db: Session = Depends(get_db)):
+    return {"familiares": _familiares_en_orden(_perfil_o_404(db, identificador))}
+
+
+# Dónde va cada persona lo decide arbol.py, que prueba muchos acomodos y se queda
+# con el mejor. La clave es el contenido y no el memorial: un cambio de la familia,
+# o del propio motor, estrena dibujo solo, sin que nadie deba borrar el anterior.
+_turno_dibujo = threading.Lock()
+_version_motor = hashlib.sha256(open(arbol.__file__, "rb").read()).hexdigest()
+MAX_DIBUJOS = 16   # por memorial y por uso: los de pantalla y los del cuadro no se desalojan entre sí
+FORMAS_ARBOL = {"alto": 0.8, "ancho": 1.5}   # para el celular y para una pantalla ancha
+
+
+def _componer_una_vez(db: Session, perfil_id: int, sigue_vigente=lambda: True):
+    """arbol.componer para este memorial, pero lo que ya se acomodó se trae de la base.
+
+    'sigue_vigente' dice, cuando por fin llega el turno, si alguien espera todavía el
+    dibujo: quien cambia de papel tres veces seguidas solo quiere ver el último."""
+    def guardado(clave):
+        fila = db.query(database.DibujoArbol).filter_by(perfil_id=perfil_id, clave=clave).first()
+        return json.loads(fila.contenido) if fila else None
+
+    def componer(homenajeado, familiares, *forma, **opciones):
+        # la foto, la nota y el enlace no mueven a nadie de su sitio
+        familiares = [{k: v for k, v in f.items() if k not in ("foto_url", "memorial_id", "nota")} for f in familiares]
+        pedido = json.dumps([_version_motor, homenajeado, familiares, forma, opciones], sort_keys=True)
+        grupo = "lamina-" if len(forma) > 1 else "pantalla-"
+        clave = grupo + hashlib.sha256(pedido.encode()).hexdigest()
+        dibujo = guardado(clave)
+        if dibujo is None:
+            db.close()                 # esperar el turno y dibujar tarda: la conexión se devuelve
+            with _turno_dibujo:        # de a uno: dos visitas a la vez no lo calculan dos veces
+                dibujo = guardado(clave)
+                if dibujo is None:
+                    if not sigue_vigente():
+                        raise HTTPException(status_code=503, headers={"Retry-After": "2"},
+                                            detail="Ya se pidió otra vista más nueva. Toca otra vez si no aparece.")
+                    db.close()
+                    contenido = json.dumps(arbol.componer(homenajeado, familiares, *forma, **opciones), ensure_ascii=False)
+                    dibujo = json.loads(contenido)
+                    db.add(database.DibujoArbol(perfil_id=perfil_id, clave=clave, contenido=contenido))
+                    viejos = (db.query(database.DibujoArbol).filter_by(perfil_id=perfil_id)
+                                .filter(database.DibujoArbol.clave.startswith(grupo))
+                                .order_by(database.DibujoArbol.id.desc()).offset(MAX_DIBUJOS - 1).all())
+                    for viejo in viejos:
+                        db.delete(viejo)
+                    db.commit()
+        return dibujo
+    return componer
+
+
+def _anios_de_una_vida(fechas: str) -> str:
+    """"12 de marzo de 1948 - 3 de junio de 2023" pasa a "1948 – 2023"; si no hay dos años, queda igual."""
+    anios = re.findall(r"(?<!\d)(?:1[5-9]|20)\d\d(?!\d)", fechas)
+    return f"{anios[0]} – {anios[-1]}" if len(anios) > 1 else fechas
+
+
+def _dibujo_de_pantalla(db: Session, perfil, familiares: list, forma: str) -> dict:
+    fechas = _anios_de_una_vida((perfil.fechas or "").strip())
+    homenajeado = {"nombre": (perfil.nombre or "").strip(), "fechas": " · ".join(x for x in (fechas, "Q.E.P.D.") if x)}
+    # Una familia pequeña se arma más angosta en el celular: así se ve entera, sin moverla.
+    proporcion = 0.6 if forma == "alto" and len(familiares) <= 12 else FORMAS_ARBOL[forma]
+    return _componer_una_vez(db, perfil.id)(homenajeado, familiares, proporcion)
+
+
+def _adelantar_dibujo(identificador: str, forma: str):
+    """Deja listo el dibujo de la otra pantalla, ya con la respuesta entregada."""
+    with database.SessionLocal() as db:
+        perfil = db.query(database.PerfilDifunto).filter(database.PerfilDifunto.identificador == identificador).first()
+        if perfil:
+            _dibujo_de_pantalla(db, perfil, _familiares_en_orden(perfil), forma)
+
+
+@app.get("/api/arbol/{identificador}")
+def dibujar_arbol(identificador: str, tareas: BackgroundTasks, response: Response, forma: str = "alto", db: Session = Depends(get_db)):
+    """El árbol ya acomodado: dónde va cada retrato, cada texto y cada línea."""
+    perfil = _perfil_o_404(db, identificador)
+    familiares = _familiares_en_orden(perfil)
+    foto = retrato(perfil.foto_perfil, 400)
+    if familiares:
+        forma = forma if forma in FORMAS_ARBOL else "alto"
+        dibujo = _dibujo_de_pantalla(db, perfil, familiares, forma)
+        tareas.add_task(_adelantar_dibujo, identificador, "ancho" if forma == "alto" else "alto")
+        db.close()                     # si no, la conexión sigue ocupada mientras se adelanta el otro
+    else:
+        dibujo = None
+    for f in familiares:
+        f["retrato"] = retrato(f["foto_url"], 240)
+    response.headers["Cache-Control"] = "no-store"
+    return {"dibujo": dibujo, "familiares": familiares, "retrato": foto}
+
+
+def _pareja_anotada(db: Session, familiar):
+    """La otra mitad de la pareja, esté anotada en esta persona o en la otra."""
+    if familiar.pareja_id:
+        return db.query(database.FamiliarArbol).filter(database.FamiliarArbol.id == familiar.pareja_id).first()
+    return (db.query(database.FamiliarArbol).filter(database.FamiliarArbol.pareja_id == familiar.id)
+              .order_by(database.FamiliarArbol.orden, database.FamiliarArbol.id).first() if familiar.id else None)
+
+
+def _se_lee(texto: str) -> bool:
+    """Falso si solo trae espacios o caracteres que no se ven, como los que se cuelan al pegar."""
+    return any(unicodedata.category(c)[0] in "LNPS" for c in texto)
+
+
+def _mismo_nombre(texto: str) -> str:
+    """El nombre sin tildes, mayúsculas ni espacios de más, para saber si dos son el mismo."""
+    plano = unicodedata.normalize("NFD", texto or "").casefold()
+    return " ".join("".join(c for c in plano if unicodedata.category(c) not in ("Mn", "Cf")).split())
+
+
+def _anotar_familiar(db: Session, familiar, datos: FamiliarRequest):
+    """Pasa a la fila lo que mandó la familia, y solo eso.
+
+    Un formulario viejo abierto en otro celular no conoce los vínculos ni las
+    fechas: si lo que falta se tomara como vacío, corregir una tilde desde ahí
+    desarmaría el árbol."""
+    mandados = datos.model_fields_set
+    nombre = datos.nombre.strip()
+    # Un nombre que ya venía más largo se deja quieto: corregir otra cosa no lo recorta.
+    if nombre != (familiar.nombre or "").strip():
+        if len(nombre) > 80:
+            raise HTTPException(status_code=400, detail="El nombre es muy largo: caben 80 letras.")
+        familiar.nombre = nombre
+    familiar.relacion = datos.relacion.strip()[:60]
+    if not _se_lee(familiar.nombre or "") or not _se_lee(familiar.relacion):
+        raise HTTPException(status_code=400, detail="Escribe el nombre y elige la relación.")
+    for campo, largo in (("foto_url", 500), ("memorial_id", 100), ("nacimiento", 40), ("fallecimiento", 40), ("nota", 280)):
+        if campo in mandados:
+            valor = getattr(datos, campo).strip()
+            # Una dirección cortada no abre nada, y la familia creería que la foto quedó puesta.
+            if campo in ("foto_url", "memorial_id") and len(valor) > largo:
+                raise HTTPException(status_code=400, detail="El enlace de la foto es demasiado largo. Súbela con el botón de la cámara." if campo == "foto_url"
+                                    else "El identificador del memorial es demasiado largo.")
+            setattr(familiar, campo, valor[:largo])
+    if "orden" in mandados:
+        familiar.orden = datos.orden
+    for campo in ("vive", "otra_pareja"):
+        if campo in mandados:
+            valor = getattr(datos, campo)
+            setattr(familiar, campo, None if valor is None else int(valor))
+    for campo in ("padre_id", "rama_id"):
+        if campo in mandados:
+            setattr(familiar, campo, _vinculo_valido(db, familiar, campo, getattr(datos, campo)))
+    if "pareja_id" in mandados:
+        nueva, antes = _vinculo_valido(db, familiar, "pareja_id", datos.pareja_id), _pareja_anotada(db, familiar)
+        if (antes.id if antes else None) != nueva:
+            if antes and antes.pareja_id == familiar.id:
+                antes.pareja_id = None       # estaba anotada al otro lado: se corrige donde está
+            familiar.pareja_id = nueva
+
+
+# De a uno: con dos peticiones a la vez, ninguna ve todavía a quien está guardando la otra.
+_turno_agregar = threading.Lock()
+MAX_FAMILIARES = 200
+
 
 @app.post("/api/familiar/{identificador}")
 def agregar_familiar(identificador: str, datos: FamiliarRequest, request: Request, db: Session = Depends(get_db)):
-    perfil = db.query(database.PerfilDifunto).filter(database.PerfilDifunto.identificador == identificador).first()
-    if not perfil: raise HTTPException(status_code=404)
+    perfil = _perfil_o_404(db, identificador)
     validar_pin_o_admin(request, perfil)
-    nuevo = database.FamiliarArbol(
-        nombre=datos.nombre[:80], relacion=datos.relacion,
-        foto_url=datos.foto_url[:500] if datos.foto_url else "",
-        memorial_id=datos.memorial_id[:100] if datos.memorial_id else "",
-        orden=datos.orden, perfil_id=perfil.id,
-        padre_id=_vinculo_valido(db, perfil.id, datos.padre_id),
-        pareja_id=_vinculo_valido(db, perfil.id, datos.pareja_id),
-    )
-    db.add(nuevo)
-    db.commit()
+    with _turno_agregar:
+        familia = db.query(database.FamiliarArbol).filter(database.FamiliarArbol.perfil_id == perfil.id).all()
+        # Un doble toque, una respuesta que no llegó o dos teléfonos a la vez no pueden
+        # repetir a nadie. Si de verdad son dos con el mismo nombre, la familia lo confirma.
+        if not datos.es_otra:
+            clave = (_mismo_nombre(datos.nombre), _mismo_nombre(datos.relacion))
+            for ya in familia:
+                if (_mismo_nombre(ya.nombre), _mismo_nombre(ya.relacion)) == clave:
+                    raise HTTPException(status_code=409, detail=f"{ya.nombre} ya está en el árbol con ese parentesco.")
+        if len(familia) >= MAX_FAMILIARES:
+            raise HTTPException(status_code=400, detail=f"Este árbol ya tiene {MAX_FAMILIARES} personas, que es el máximo.")
+        nuevo = database.FamiliarArbol(perfil_id=perfil.id, orden=0, foto_url="", memorial_id="",
+                                       nacimiento="", fallecimiento="", nota="")
+        _anotar_familiar(db, nuevo, datos)
+        db.add(nuevo)
+        db.commit()
     db.refresh(nuevo)
     return {"id": nuevo.id, "mensaje": "Familiar agregado"}
 
-def _vinculo_valido(db: Session, perfil_id: int, vinculo_id, propio_id=None) -> Optional[int]:
-    """Comprueba que un padre_id o pareja_id se pueda usar, o revienta con 400.
 
-    Tres cosas que hay que impedir, y ninguna es hipotética:
+def _vinculo_valido(db: Session, familiar, campo: str, vinculo_id) -> Optional[int]:
+    """Comprueba que un vínculo se pueda guardar, o responde 400.
 
     OTRO MEMORIAL. Sin esta comprobación, alguien con el PIN de su memorial podría
-    colgar a una persona del árbol de otra familia — y como el árbol es público,
-    ese nombre y esa foto aparecerían en una página ajena.
+    colgar a una persona del árbol de otra familia, y como el árbol es público, ese
+    nombre y esa foto aparecerían en una página ajena.
 
-    A SÍ MISMO. Nadie desciende de sí mismo.
-
-    UN CICLO. Si A desciende de B y luego B se cuelga de A, el árbol deja de tener
-    raíz: cualquier recorrido da vueltas para siempre y la página se congela. Se
-    sube por la cadena de ancestros antes de aceptar el cambio.
+    PARENTESCO. Una nieta puede ser hija de una hija, no de una tía. Esto también
+    impide los círculos: cada quien solo cuelga de la generación de arriba.
     """
-    if vinculo_id in (None, "", 0):
+    if not vinculo_id:
         return None
-    try:
-        vinculo_id = int(vinculo_id)
-    except (TypeError, ValueError):
-        raise HTTPException(status_code=400, detail="Vínculo familiar inválido.")
-
     otro = db.query(database.FamiliarArbol).filter(database.FamiliarArbol.id == vinculo_id).first()
-    if not otro or otro.perfil_id != perfil_id:
+    if not otro or otro.perfil_id != familiar.perfil_id:
         raise HTTPException(status_code=400, detail="Esa persona no está en este árbol.")
-    if propio_id is not None and vinculo_id == propio_id:
-        raise HTTPException(status_code=400, detail="Nadie desciende de sí mismo.")
-
-    # Subir por los ancestros del futuro padre: si aparece uno mismo, es un ciclo.
-    # El tope no es paranoia sobre familias muy largas: es la red que evita un
-    # bucle infinito si los datos ya venían corruptos.
-    visto, actual, saltos = set(), otro, 0
-    while actual is not None and saltos < 200:
-        if propio_id is not None and actual.id == propio_id:
-            raise HTTPException(status_code=400, detail="Eso crearía un círculo en el árbol.")
-        if actual.id in visto:
-            break
-        visto.add(actual.id)
-        actual = (db.query(database.FamiliarArbol)
-                    .filter(database.FamiliarArbol.id == actual.padre_id).first()
-                  if actual.padre_id else None)
-        saltos += 1
-    return vinculo_id
+    if otro.id == familiar.id or not arbol.vinculo_permitido(campo, familiar.relacion, otro.relacion):
+        raise HTTPException(status_code=400, detail=f"Ese vínculo con {otro.nombre} no corresponde al parentesco.")
+    return otro.id
 
 
 @app.post("/api/familiar/foto/{identificador}")
@@ -1842,13 +2152,7 @@ def editar_familiar(familiar_id: int, datos: FamiliarRequest, request: Request, 
     familiar = db.query(database.FamiliarArbol).filter(database.FamiliarArbol.id == familiar_id).first()
     if not familiar: raise HTTPException(status_code=404)
     exigir_pin_o_admin(request, familiar.perfil)
-    familiar.nombre = datos.nombre[:80]
-    familiar.relacion = datos.relacion
-    familiar.foto_url = datos.foto_url[:500] if datos.foto_url else ""
-    familiar.memorial_id = datos.memorial_id[:100] if datos.memorial_id else ""
-    familiar.orden = datos.orden
-    familiar.padre_id = _vinculo_valido(db, familiar.perfil_id, datos.padre_id, familiar.id)
-    familiar.pareja_id = _vinculo_valido(db, familiar.perfil_id, datos.pareja_id, familiar.id)
+    _anotar_familiar(db, familiar, datos)
     db.commit()
     return {"mensaje": "Familiar actualizado"}
 
@@ -1858,28 +2162,182 @@ def eliminar_familiar(familiar_id: int, request: Request, db: Session = Depends(
     if not familiar: raise HTTPException(status_code=404)
     exigir_pin_o_admin(request, familiar.perfil)
 
-    # Quien tenía descendencia no se la lleva consigo. Sus hijos suben a colgar de
-    # su abuelo —o del homenajeado, si no había—, en vez de quedar apuntando a un
-    # id que ya no existe: eso los borraría de la pantalla sin avisar, porque el
-    # árbol se dibuja bajando desde la raíz y a ellos ya no los alcanzaría nadie.
-    hijos = db.query(database.FamiliarArbol).filter(database.FamiliarArbol.padre_id == familiar.id).all()
-    for h in hijos:
-        h.padre_id = familiar.padre_id
-    # Y quien lo tenía como pareja deja de tenerla, en vez de apuntar a un fantasma.
-    for otro in db.query(database.FamiliarArbol).filter(database.FamiliarArbol.pareja_id == familiar.id).all():
-        otro.pareja_id = None
+    # Quienes estaban unidos a esta persona siguen en el árbol: solo se suelta el
+    # vínculo. Si no, apuntarían a alguien que ya no existe.
+    sueltos = 0
+    for campo in ("padre_id", "pareja_id", "rama_id"):
+        columna = getattr(database.FamiliarArbol, campo)
+        for otro in db.query(database.FamiliarArbol).filter(columna == familiar.id).all():
+            setattr(otro, campo, None)
+            sueltos += 1
 
     db.delete(familiar)
     db.commit()
-    return {"mensaje": "Familiar eliminado", "hijos_reubicados": len(hijos)}
+    return {"mensaje": "Familiar eliminado", "vinculos_sueltos": sueltos}
+
+
+# ==========================================
+# 🖼️ EL ÁRBOL COMO CUADRO PARA IMPRIMIR
+# arbol.py acomoda a la familia, cuadro.py la pone en el papel, y aquí se juntan
+# con los datos del memorial y las fotos.
+# ==========================================
+def _memorial_para_cuadro(perfil) -> dict:
+    return {
+        "identificador": perfil.identificador, "nombre": (perfil.nombre or "").strip(),
+        "fechas": (perfil.fechas or "").strip(), "frase": (perfil.en_memoria_de or "").strip(),
+        "foto": perfil.foto_perfil or "",
+    }
+
+
+@app.get("/arbol/{identificador}/cuadro", response_class=HTMLResponse)
+def ver_cuadro(identificador: str, request: Request, db: Session = Depends(get_db)):
+    perfil = _perfil_o_404(db, identificador)
+    memorial = _memorial_para_cuadro(perfil)
+    return templates.TemplateResponse("cuadro.html", {
+        "request": request, "identificador": perfil.identificador, "nombre": memorial["nombre"], "frase": memorial["frase"],
+        "papeles": cuadro.PAPELES, "fondos": cuadro.FONDOS, "op": cuadro.opciones(request.query_params, memorial),
+        "hay_personas": bool(perfil.familiares_arbol),
+    })
+
+
+_ultima_vista = {}   # (visitante, memorial) -> su petición más reciente
+
+
+@app.get("/api/cuadro/{identificador}/vista")
+def vista_del_cuadro(identificador: str, request: Request, db: Session = Depends(get_db)):
+    rate_limit_check(request, "cuadro_vista", max_calls=60)
+    perfil = _perfil_o_404(db, identificador)
+    memorial = _memorial_para_cuadro(perfil)
+    quien, yo = (_ip_cliente(request), perfil.id), object()
+    if len(_ultima_vista) > 500:
+        _ultima_vista.clear()
+    _ultima_vista[quien] = yo
+    pagina = cuadro.compone_pagina(memorial, _familiares_en_orden(perfil), cuadro.opciones(request.query_params, memorial),
+                                   componer=_componer_una_vez(db, perfil.id, lambda: _ultima_vista.get(quien, yo) is yo))
+    medida = lambda mm: f"{mm / 10:.1f}".rstrip("0").rstrip(".").replace(".", ",")
+    return JSONResponse({
+        "svg": cuadro.a_svg(pagina, foto=lambda url, px: retrato(url, 480)), "avisos": pagina["avisos"],
+        "medidas_texto": f"{medida(pagina['ancho'])} × {medida(pagina['alto'])} cm",
+    }, headers={"Cache-Control": "no-store"})
+
+
+MAX_PESO_FOTO = 10 * 1024 * 1024
+PLAZO_FOTO = 12     # segundos para una
+PLAZO_FOTOS = 30    # y para todas las de un cuadro
+
+
+def _es_sitio_publico(url: str) -> bool:
+    """La dirección de una foto la escribe la familia: que no sirva para que el
+    servidor visite por ella su propia red."""
+    partes = urlsplit(url)
+    if partes.scheme != "https" or not partes.hostname or partes.port not in (None, 443):
+        return False
+    try:
+        return all(ipaddress.ip_address(d[4][0].split("%")[0]).is_global
+                   for d in socket.getaddrinfo(partes.hostname, 443, proto=socket.IPPROTO_TCP))
+    except (OSError, ValueError):
+        return False
+
+
+@lru_cache(maxsize=1)
+def _tls():
+    """Los certificados se leen una sola vez: leerlos para cada foto gastaba el plazo de las familias grandes."""
+    return httpx.create_ssl_context()
+
+
+def _traer_foto(url: str, px: int) -> Optional[bytes]:
+    """La foto en tamaño de impresión, o None: en ese caso el cuadro deja las iniciales."""
+    direccion = re.sub(r"^http://", "https://", retrato(url, px, para_papel=True))
+    limite = time.monotonic() + PLAZO_FOTO
+    try:
+        with httpx.Client(verify=_tls(), timeout=6.0, follow_redirects=False) as cliente:
+            for _ in range(3):
+                if not _es_sitio_publico(direccion):
+                    return None
+                # Sin comprimir: una respuesta pequeña podría inflarse hasta llenar la memoria.
+                with cliente.stream("GET", direccion, headers={"Accept-Encoding": "identity"}) as r:
+                    if r.is_redirect:
+                        direccion = urljoin(direccion, r.headers.get("location", ""))
+                        continue
+                    if r.status_code != 200 or r.headers.get("content-encoding", "identity") != "identity":
+                        return None
+                    contenido = bytearray()
+                    for pedazo in r.iter_raw():
+                        contenido += pedazo
+                        if len(contenido) > MAX_PESO_FOTO or time.monotonic() > limite:
+                            return None
+                    return bytes(contenido)
+    except (httpx.HTTPError, httpx.InvalidURL) as e:
+        print(f"Foto del cuadro sin bajar: {type(e).__name__}")
+    return None
+
+
+# La página pide el PDF, espera a que esté y después abre el mismo enlace: por eso
+# se guarda un rato. Caben pocos porque cada uno pesa varios megas.
+_cuadros_listos = OrderedDict()
+MAX_CUADROS = 6
+MAX_PESO_CUADROS = 60 * 1024 * 1024
+VIDA_CUADRO = 600   # segundos
+# Las fotos de una familia pueden tardar: mientras llegan, otras dos pueden hacer el suyo.
+# Escribir el PDF es rápido y gasta memoria, y eso sí va de a uno.
+_puestos_cuadro = threading.BoundedSemaphore(3)
+_turno_cuadro = threading.Lock()
+
+
+def _hacer_cuadro(pagina: dict) -> tuple:
+    """(PDF, lo que la familia debe saber de sus fotos antes de imprimirlo)."""
+    fotos, faltan, chicas = cuadro.reune_fotos(pagina, _traer_foto, PLAZO_FOTOS)
+    resumen = lambda nombres: {"nombres": [n[:40] for n in nombres[:3]], "total": len(nombres)}
+    with _turno_cuadro:
+        return cuadro.a_pdf(pagina, fotos), json.dumps({"faltan": resumen(faltan), "chicas": resumen(chicas)})
+
+
+@app.get("/api/cuadro/{identificador}/pdf")
+def descargar_cuadro(identificador: str, request: Request, db: Session = Depends(get_db)):
+    perfil = _perfil_o_404(db, identificador)
+    memorial, familiares = _memorial_para_cuadro(perfil), _familiares_en_orden(perfil)
+    op = cuadro.opciones(request.query_params, memorial)
+    # Con otro "intento" se vuelven a buscar las fotos que no llegaron.
+    intento = request.query_params.get("intento", "")[:20]
+    clave = hashlib.sha256(json.dumps([memorial, familiares, op, intento], sort_keys=True).encode()).hexdigest()
+
+    def guardado():
+        hecho = _cuadros_listos.get(clave)
+        return hecho[1:] if hecho and time.time() - hecho[0] < VIDA_CUADRO else None
+
+    hecho = guardado()
+    if hecho is None:
+        rate_limit_check(request, "cuadro_pdf", max_calls=12, window=600)
+        pagina = cuadro.compone_pagina(memorial, familiares, op, componer=_componer_una_vez(db, perfil.id))
+        db.close()                     # lo que sigue tarda y ya no necesita la base de datos
+        if not _puestos_cuadro.acquire(timeout=15):
+            raise HTTPException(status_code=503, headers={"Retry-After": "30"},
+                                detail="Se están preparando varios cuadros a la vez. Espera medio minuto y toca otra vez.")
+        try:
+            hecho = guardado() or _hacer_cuadro(pagina)
+        except cuadro.FaltanLetras:
+            raise HTTPException(status_code=503, detail="El cuadro todavía no se puede descargar. Inténtalo más tarde.")
+        finally:
+            _puestos_cuadro.release()
+        with _turno_cuadro:
+            _cuadros_listos[clave] = (time.time(), *hecho)
+            while len(_cuadros_listos) > 1 and (len(_cuadros_listos) > MAX_CUADROS
+                                                or sum(len(c[1]) for c in _cuadros_listos.values()) > MAX_PESO_CUADROS):
+                _cuadros_listos.popitem(last=False)
+    pdf, sobre_las_fotos = hecho
+    llano = unicodedata.normalize("NFKD", memorial["nombre"]).encode("ascii", "ignore").decode().lower()
+    archivo = "-".join(["arbol-familiar"] + re.findall(r"[a-z0-9]+", llano))[:90]
+    return Response(pdf, media_type="application/pdf", headers={
+        "Content-Disposition": f'inline; filename="{archivo}.pdf"', "Cache-Control": "private, max-age=600",
+        "X-Fotos": sobre_las_fotos})
 
 
 # ------------------------------------------------------------------
 # LATIDO PARA EL DESPERTADOR
-# Render apaga el servicio gratuito tras 15 minutos sin visitas. El trabajo
-# .github/workflows/mantener-despierto.yml llama aquí cada 5 minutos para
-# que no lo apague. No toca la base de datos ni cuenta como visita de ningún
-# memorial: solo confirma que el proceso está vivo y respondiendo.
+# Render apaga el servicio gratuito tras 15 minutos sin visitas. Para que no lo
+# apague, el servicio se visita a sí mismo aquí (ver _mantenerse_despierto). No
+# toca la base de datos ni cuenta como visita de ningún memorial: solo confirma
+# que el proceso está vivo y respondiendo.
 # ------------------------------------------------------------------
 @app.get("/salud", include_in_schema=False)
 @app.head("/salud", include_in_schema=False)
@@ -1891,3 +2349,32 @@ async def salud():
 def _lanzar_migracion_pines():
     """Último paso del arranque, en segundo plano: dejar de tener PINes en claro."""
     threading.Thread(target=migrar_pines_a_huella, name="migrar-pines", daemon=True).start()
+
+
+ENTRE_VISITAS = 600        # segundos; Render apaga a los 900
+SI_NO_RESPONDE = 60
+
+
+def _mantenerse_despierto(direccion: str):
+    """Visita /salud por la dirección pública, para que Render vea tráfico.
+
+    Tiene que ser la pública: una petición a localhost no pasa por Render y no
+    cuenta. Solo evita que se duerma; si ya está dormido no hay quien visite, y
+    ahí lo despiertan .github/workflows/mantener-despierto.yml o quien entre.
+    """
+    espera = ENTRE_VISITAS
+    while True:
+        time.sleep(espera)
+        try:
+            httpx.get(f"{direccion}/salud", timeout=30).raise_for_status()
+            espera = ENTRE_VISITAS
+        except Exception as error:
+            print(f"  Despertador: la visita propia no llegó ({type(error).__name__}). Se repite en un minuto.")
+            espera = SI_NO_RESPONDE
+
+
+@app.on_event("startup")
+def _lanzar_visita_propia():
+    direccion = os.getenv("RENDER_EXTERNAL_URL", "").rstrip("/")    # la pone Render; en otro equipo no existe
+    if direccion:
+        threading.Thread(target=_mantenerse_despierto, args=(direccion,), name="despertador", daemon=True).start()

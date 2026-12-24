@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a0a0f">
+    <meta name="robots" content="noindex">
+    <title>{% if es_memorial %}No encontramos este memorial{% else %}No encontramos esta página{% endif %} · Legados</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+    {# Los mismos colores, letra y botón de index.html: quien se pierde sigue
+       sintiéndose en el mismo sitio. #}
+    <style>
+        :root {
+            --bg-deep: #0a0a0f;
+            --gold-bright: #FFD700;
+            --texto: #f5f5f7;
+            --texto-2: rgba(245, 245, 247, 0.72);
+            --sale: cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { color-scheme: dark; -webkit-text-size-adjust: 100%; }
+        body { background: var(--bg-deep); color: var(--texto-2); font-family: 'Poppins', sans-serif; line-height: 1.6; -webkit-font-smoothing: antialiased; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+        :focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 3px; }
+
+        .marca { padding: 24px; font-family: 'Playfair Display', serif; font-weight: 700; font-size: 22px; color: var(--gold-bright); text-decoration: none; align-self: flex-start; }
+        main { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 16px; padding: 0 24px 96px; }
+        h1 { font-family: 'Playfair Display', serif; font-weight: 700; color: var(--texto); font-size: clamp(32px, 4.4vw, 48px); line-height: 1.12; letter-spacing: -0.02em; text-wrap: balance; }
+        p { max-width: 34ch; font-size: 17px; text-wrap: pretty; }
+        .btn { margin-top: 16px; min-height: 50px; padding: 0 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--gold-bright); color: #17130a; font-weight: 600; font-size: 16px; text-decoration: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform 160ms var(--sale); }
+        .btn:active { transform: scale(0.97); }
+    </style>
+</head>
+<body>
+    <a class="marca" href="/">Legados</a>
+    <main>
+        {% if es_memorial %}
+        <h1>No encontramos este memorial</h1>
+        <p>A veces el enlace se corta al copiarlo. Pídele a la familia que te lo envíe otra vez, o escanea de nuevo el código.</p>
+        {% else %}
+        <h1>No encontramos esta página</h1>
+        <p>Puede que el enlace esté incompleto o que la página haya cambiado de lugar.</p>
+        {% endif %}
+        <a class="btn" href="/">Ir al inicio</a>
+    </main>
+</body>
+</html>

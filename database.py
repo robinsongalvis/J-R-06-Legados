@@ -50,7 +50,11 @@ else:
     if os.getenv("DB_SSL_REQUIRED", "true").lower() == "false":
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
-    engine = create_engine(SQLALCHEMY_DATABASE_URL, connect_args={"ssl_context": ctx})
+    # La base gratuita se duerme tras unos minutos sin uso y corta las conexiones que
+    # tenía abiertas. Antes de usar una se comprueba que siga viva, y ninguna se guarda
+    # más de cuatro minutos: si no, la primera visita después de un rato recibe un error.
+    engine = create_engine(SQLALCHEMY_DATABASE_URL, connect_args={"ssl_context": ctx},
+                           pool_pre_ping=True, pool_recycle=240)
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
@@ -138,6 +142,7 @@ class PerfilDifunto(Base):
     momentos = relationship("MomentoInolvidable", back_populates="perfil")
     velas_list = relationship("VelaEncendida", back_populates="perfil", cascade="all, delete-orphan", order_by="VelaEncendida.id")
     familiares_arbol = relationship("FamiliarArbol", back_populates="perfil", cascade="all, delete-orphan")
+    dibujos_arbol = relationship("DibujoArbol", cascade="all, delete-orphan")
 
 class FotoGaleria(Base):
     __tablename__ = "fotos_galeria"
@@ -191,23 +196,23 @@ class VelaEncendida(Base):
     perfil = relationship("PerfilDifunto", back_populates="velas_list")
 
 class FamiliarArbol(Base):
-    """Una persona del árbol. Con jerarquía: puede descender de otra y tener pareja.
+    """Una persona del árbol familiar.
 
-    'relacion' es relativa a AQUEL DE QUIEN DESCIENDE, no al difunto. El hijo de
-    una hija es "Hijo" —hijo de ella—, y que sea nieto del homenajeado se deduce
-    de su posición en el árbol. Decirlo al revés obligaría a cada persona a saber
-    a qué distancia está del difunto, y esa distancia cambia cuando el árbol
-    crece por arriba.
+    'relacion' es SIEMPRE relativa a la persona homenajeada: su nieta es "Nieta",
+    aunque también sea hija de su hija. De ahí sale la generación en que se dibuja.
 
-    padre_id nulo significa "cuelga del homenajeado": es el caso de sus padres,
-    sus hermanos y sus hijos, y es lo que tenían todas las filas antes de que
-    existiera la jerarquía. Por eso los datos viejos siguen siendo correctos.
+    Los vínculos dicen por dónde pasa el parentesco, y todos pueden ir vacíos:
+      padre_id   de quién es hija esta persona (una nieta, de cuál hija)
+      pareja_id  de quién es pareja (un yerno, de cuál hija)
+      rama_id    por el lado de quién viene (una abuela, del papá o de la mamá)
 
-    LOS HIJOS CUELGAN DE UNA SOLA PERSONA, no de la pareja. Genealógicamente lo
-    correcto sería una entidad "unión", pero eso son dos tablas y tres consultas
-    más para agregar a alguien. Acá el vínculo de pareja es aparte (pareja_id) y
-    quien dibuja junta a los dos y les pone los hijos debajo es la interfaz: el
-    árbol se ve correcto sin que agregar a un nieto cueste tres pasos.
+    Vacío quiere decir "no se sabe", nunca "cuelga del homenajeado": el árbol une
+    con una línea solo lo que la familia anotó y lo demás lo agrupa por generación.
+    Qué vínculo cabe entre dos parentescos lo dice arbol.vinculo_permitido.
+
+    La pareja se anota en una sola de las dos personas, y los hijos cuelgan de una
+    sola: arbol.py junta a los dos y dibuja la rama debajo. Así ninguna relación
+    queda guardada dos veces.
     """
     __tablename__ = "familiares_arbol"
     id = Column(Integer, primary_key=True, index=True)
@@ -221,6 +226,28 @@ class FamiliarArbol(Base):
 
     padre_id = Column(Integer, ForeignKey("familiares_arbol.id"), nullable=True, index=True)
     pareja_id = Column(Integer, ForeignKey("familiares_arbol.id"), nullable=True)
+    rama_id = Column(Integer, nullable=True)
+    otra_pareja = Column(Integer, nullable=True)    # 1 = hijo solo del homenajeado, no de su pareja anotada
+
+    vive = Column(Integer, nullable=True)           # 1 vive, 0 falleció, vacío = no se dijo
+    nacimiento = Column(String, default="")         # texto libre: "1951" o "12 de mayo de 1951"
+    fallecimiento = Column(String, default="")
+    nota = Column(String, default="")               # una frase de la familia sobre esta persona
+
+class DibujoArbol(Base):
+    """Un árbol ya acomodado: la salida de arbol.componer, tal cual.
+
+    No es información de la familia sino un resultado guardado, y se puede vaciar
+    sin perder nada. Existe porque acomodar a una familia grande cuesta varios
+    segundos en el servidor gratuito, que además olvida la memoria cada vez que se
+    reinicia: así se calcula una vez por cambio y no una vez por visita.
+    """
+    __tablename__ = "dibujos_arbol"
+    id = Column(Integer, primary_key=True)
+    # Se va con su memorial aunque lo borre una versión del sitio que no conoce esta tabla.
+    perfil_id = Column(Integer, ForeignKey("perfiles.id", ondelete="CASCADE"), index=True)
+    clave = Column(String, index=True)              # huella de lo que se dibujó y del motor que lo hizo
+    contenido = Column(Text)
 
 # Esto crea las tablas automáticamente en Neon.tech si no existen
 Base.metadata.create_all(bind=engine)
@@ -333,8 +360,14 @@ for _columna in _COLUMNAS_PIN:
         pass
 
 _COLUMNAS_ARBOL = [
-    "padre_id INTEGER",    # de quién desciende. NULL = cuelga del homenajeado
-    "pareja_id INTEGER",   # con quién forma pareja, para dibujarlos juntos
+    "padre_id INTEGER",
+    "pareja_id INTEGER",
+    "rama_id INTEGER",
+    "otra_pareja INTEGER",
+    "vive INTEGER",
+    "nacimiento VARCHAR",
+    "fallecimiento VARCHAR",
+    "nota VARCHAR",
 ]
 for _columna in _COLUMNAS_ARBOL:
     try:
@@ -360,80 +393,9 @@ except Exception:
 # ==========================================
 # 🌳 FASE 2 · La familia deja de vivir en dos lugares
 # ==========================================
-# El memorial guardaba la familia dos veces: 'esposa' e 'hijos' como texto suelto
-# en tarjetas, y el Árbol Familiar como tabla con nombre, parentesco y foto. El
-# Árbol lo hace mejor, así que las tarjetas se van — pero lo que las familias ya
-# escribieron NO se pierde: se muda al Árbol.
+# 'esposa' e 'hijos' eran texto suelto y pasaron al Árbol Familiar. Esa mudanza
+# corría en cada arranque desde el 30 de julio de 2026 y ya terminó. Se quitó
+# porque deshacía lo que la familia corrige: al arreglar una tilde o quitar a
+# alguien, el nombre viejo volvía a aparecer en el siguiente arranque.
 #
-# Las columnas viejas NO se borran. Quedan como respaldo hasta que la migración
-# esté verificada en producción; borrarlas es un paso aparte y deliberado.
-
-def _partes_de_hijos(texto: str) -> list:
-    """Separa 'Ana, Luis y Pedro' en tres, pero solo cuando es claramente una lista.
-
-    Si el campo trae una frase —'Sus tres hijos, que lo adoraban'— partirla la
-    destroza. Ante la duda se deja entera: una fila con el texto exacto es fea
-    pero recuperable; tres filas mal cortadas no.
-
-    La prueba es si CADA pieza parece un nombre: empieza en mayúscula, tiene tres
-    palabras o menos y no arrastra puntuación interna. 'que lo adoraban siempre'
-    falla la primera condición, y con eso la frase entera se salva de la tijera.
-    """
-    import re as _re
-    limpio = texto.strip()
-    if not limpio:
-        return []
-    if "." in limpio.rstrip("."):          # un punto interior delata una frase
-        return [limpio]
-    piezas = [p.strip() for p in _re.split(r",| y ", limpio.rstrip(".")) if p.strip()]
-
-    def parece_nombre(p):
-        return p[:1].isupper() and len(p.split()) <= 3 and len(p) <= 40
-
-    if len(piezas) > 1 and all(parece_nombre(p) for p in piezas):
-        return piezas
-    return [limpio]
-
-
-def _migrar_familia_al_arbol():
-    """Muda 'esposa' e 'hijos' al Árbol Familiar. Idempotente y sin pérdida.
-
-    La idempotencia no usa una bandera: comprueba si ya existe un familiar con
-    ese mismo nombre y parentesco. Así, correrla mil veces no duplica a nadie, y
-    si la familia borró a mano el registro migrado, no vuelve a aparecer.
-    """
-    sesion = SessionLocal()
-    try:
-        movidos = 0
-        for perfil in sesion.query(PerfilDifunto).all():
-            existentes = {(f.nombre or "").strip().lower()
-                          for f in sesion.query(FamiliarArbol).filter_by(perfil_id=perfil.id)}
-            siguiente = max([f.orden or 0 for f in
-                             sesion.query(FamiliarArbol).filter_by(perfil_id=perfil.id)] or [0])
-
-            candidatos = []
-            if (perfil.esposa or "").strip():
-                candidatos.append((perfil.esposa.strip(), "Compañera de vida"))
-            for hijo in _partes_de_hijos(perfil.hijos or ""):
-                if hijo:
-                    candidatos.append((hijo, "Su legado"))
-
-            for nombre, relacion in candidatos:
-                if nombre.lower() in existentes:
-                    continue
-                siguiente += 1
-                sesion.add(FamiliarArbol(nombre=nombre, relacion=relacion, foto_url="",
-                                         perfil_id=perfil.id, orden=siguiente))
-                existentes.add(nombre.lower())
-                movidos += 1
-        if movidos:
-            sesion.commit()
-            print(f"  Fase 2: {movidos} familiares mudados al Árbol Familiar.")
-    except Exception as e:
-        sesion.rollback()
-        print(f"  Fase 2: la migración de familia no corrió ({e}). Las tarjetas viejas siguen intactas.")
-    finally:
-        sesion.close()
-
-
-_migrar_familia_al_arbol()
+# Las columnas viejas NO se borran: quedan como respaldo del texto original.
