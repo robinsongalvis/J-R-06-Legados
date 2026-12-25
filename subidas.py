@@ -7,6 +7,7 @@ nube: si algo falla en el medio sobra un archivo, nunca falta una foto.
 """
 import asyncio
 import contextlib
+import ctypes
 import datetime
 import hashlib
 import io
@@ -32,6 +33,21 @@ from notificaciones import _entero_env
 log = logging.getLogger("legados.subidas")
 
 MB = 1024 * 1024
+
+
+def _devolver_la_memoria():
+    """Que en Linux cada foto devuelva al sistema lo que ocupó, apenas se cierra.
+
+    Pillow pide la memoria en bloques de 16 MB. Al soltar el primero, Linux empieza a guardarse
+    los siguientes «por si acaso», y ocho fotos pesadas seguidas llegaban a 482 MB de los 512 que
+    hay. Con el límite fijo en 1 MB, todo lo grande se pide aparte y se devuelve de una vez."""
+    try:
+        ctypes.CDLL(None).mallopt(-3, MB)       # M_MMAP_THRESHOLD
+    except (AttributeError, OSError, TypeError):
+        pass                                    # Mac, Windows y otros Linux no lo tienen ni lo necesitan
+
+
+_devolver_la_memoria()
 
 
 def _megas(clave, de_fabrica):
