@@ -134,12 +134,12 @@ def _cuerpo_correo(nombre_difunto: str, tipo: str, autor: str, texto: str, enlac
         </td></tr>
         <tr><td style="padding:8px 28px 30px;">
           <a href="{enlace}" style="display:inline-block;background:linear-gradient(135deg,#e3c15a,#b8952c);color:#14100a;text-decoration:none;font-weight:700;font-size:15px;padding:13px 26px;border-radius:12px;">
-            Ver el memorial
+            Ver el homenaje
           </a>
         </td></tr>
         <tr><td style="padding:18px 28px;border-top:1px solid rgba(255,255,255,0.07);">
           <p style="margin:0;color:#8fa0b3;font-size:12px;line-height:1.6;">
-            Recibes este aviso porque tu familia administra este memorial.
+            Recibes este aviso porque tu familia administra este homenaje.
             Para dejar de recibirlos, responde a este correo.
           </p>
         </td></tr>
@@ -295,9 +295,9 @@ def avisar_dueno(asunto: str, texto: str) -> None:
 # ==========================================
 
 ETIQUETAS = {
-    "mensaje": ("un recuerdo", "Nuevo recuerdo en el memorial de"),
+    "mensaje": ("un recuerdo", "Nuevo recuerdo en el homenaje de"),
     "vela": ("una vela", "Encendieron una vela por"),
-    "comentario": ("un comentario en una foto", "Nuevo comentario en el memorial de"),
+    "comentario": ("un comentario en una foto", "Nuevo comentario en el homenaje de"),
 }
 
 
@@ -362,7 +362,7 @@ def avisar_nuevo_recuerdo(perfil_id: int, tipo: str, autor: str, texto: str):
             texto_plano = (
                 f"{autor} dejó {que_dejo} para {perfil.nombre}.\n\n"
                 f'"{texto}"\n\n'
-                f"Ver el memorial: {enlace}"
+                f"Ver el homenaje: {enlace}"
             )
             cuerpo = _cuerpo_correo(perfil.nombre, que_dejo, autor, texto, enlace)
             enviado = enviar_correo(destinatario_correo, asunto, cuerpo, texto_plano) or enviado

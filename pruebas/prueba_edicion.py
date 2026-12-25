@@ -1,5 +1,6 @@
 """El día del último cambio, y los enlaces de un familiar a otro homenaje (pruebas 64 y 73 de ESPEC_SERVIDOR.md)."""
 
+import os
 from datetime import datetime
 
 import base
@@ -90,6 +91,27 @@ def prueba_el_mismo_momento_dos_veces():
         with database.SessionLocal() as db:
             anios = sorted(m.anio for m in db.query(database.MomentoInolvidable).filter_by(perfil_id=h.id, titulo="El viaje"))
         assert anios == (["1981", "1982"] if familia else ["1981", "1981", "1982"]), anios
+
+
+def prueba_el_mismo_momento_dos_veces_a_la_vez():
+    """Las dos peticiones llegan juntas: la segunda espera a la primera, y también queda uno solo."""
+    import threading
+    import database
+    if os.environ["DATABASE_URL"].startswith("postgres") and not base.POSTGRES_COMPLETO:
+        raise base.Omitida("el Postgres de prueba atiende una sola conexión a la vez")
+    for ronda in range(8):
+        h, juntos, codigos = siembra("publicado", **p.CON_CLAVE), threading.Barrier(2), []
+
+        def manda():
+            c = p.con_clave()
+            juntos.wait()
+            codigos.append(c.post(f"/agregar_momento/{h.identificador}", json={"titulo": "El viaje", "anio": "1981", "descripcion": ""}).status_code)
+        hilos = [threading.Thread(target=manda) for _ in range(2)]
+        [x.start() for x in hilos]
+        [x.join() for x in hilos]
+        with database.SessionLocal() as db:
+            quedaron = db.query(database.MomentoInolvidable).filter_by(perfil_id=h.id, titulo="El viaje").count()
+        assert (quedaron, codigos) == (1, [200, 200]), (ronda, quedaron, codigos)
 
 
 def prueba_una_foto_de_su_galeria_para_alguien():
@@ -226,3 +248,9 @@ def prueba_el_aviso_no_deja_la_base_tomada():
         for direccion in ("/dejar_mensaje/{identificador}", "/api/velas_muro/{identificador}", "/api/comentar_foto/{foto_id}"):
             assert pide(c, "POST", direccion, p.numeros(h)).status_code == 200
     assert tomadas == [("mensaje", 0), ("vela", 0), ("comentario", 0)], tomadas
+
+
+def prueba_todo_lo_anterior_en_postgres():
+    """Este mismo archivo contra Postgres, que es el motor del sitio publicado."""
+    if not os.environ["DATABASE_URL"].startswith("postgres"):
+        base.en_postgres("prueba_edicion")

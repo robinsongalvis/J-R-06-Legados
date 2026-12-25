@@ -136,7 +136,7 @@
     const planes = LEGADOS.planes || [], dias = LEGADOS.diasParaPagar;
     if (!planes.length) return Promise.resolve(null);
     const estado = n('p.estado', { role: 'status' });
-    const cabecera = 'Es un solo pago, por Nequi. Puedes crearlo y publicarlo primero, y pagar después.' + (dias > 0 ? ' Desde que lo publicas hay ' + dias + ' días.' : '');
+    const cabecera = 'Es un solo pago, por Nequi. Puedes crearlo y publicarlo primero, y pagar después.' + (dias > 0 ? ' Desde que lo publicas hay ' + dias + ' días. Si para entonces no se ha pagado, lo verá solo la familia hasta que se pague. No se borra nada.' : '');
     let guardando = false;
     const v = abre('Cuánto cuesta', [], { antes: origen, clase: planes.length > 1 ? 'ancha' : '' });
 

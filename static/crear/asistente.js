@@ -231,7 +231,12 @@
     if (registro().empezado) Registro.manda(reg);
   }
 
+  /* Con la mano temblorosa o la señal lenta se toca dos veces: el segundo toque no puede contestar una pregunta que no se ha leído. */
+  let quietoHasta = 0;
+  asis.addEventListener('click', ev => { if (Date.now() < quietoHasta) { ev.preventDefault(); ev.stopPropagation(); } }, true);
+
   function montaPantalla(p, op) {
+    if (op.lado) quietoHasta = Date.now() + 600;
     /* Corre lo que mide la orilla y no más: si se sale de la pantalla, el celular cree que cambió de tamaño. */
     const corre = Math.min(28, (parseFloat(getComputedStyle(cajon).paddingLeft) || 20) + (computador() ? 8 : 0)) * (op.lado || 0);
     const viaja = !op.primera && op.lado && !Tarjeta.sinViaje(), viejas = Array.from(preguntas.children);
@@ -573,7 +578,8 @@
     origen = esNodo(desde) || origen;
     if (!identificador) return sinNuevos() ? Ventanas.estaCerrada(origen) : abreNuevo(pon);
     const r = Registro.busca(identificador);
-    if (r) return abreRegistro(r, paso, pon);
+    // La lista del servidor puede ir atrasada: manda este aparato, salvo que en otro celular se haya llegado más lejos.
+    if (r) return abreRegistro(r, Registro.PASOS.indexOf(r.paso) >= Registro.PASOS.indexOf(paso) ? '' : paso, pon);
     const h = (LEGADOS.misHomenajes || []).find(x => x.identificador === identificador);
     if (h && h.estado !== 'borrador') return location.assign(h.url);
     pon({ que: 'paso-' + (TRAMO[paso] ? paso : 'nacio'), reg: '', antes: 'inicio', inicio: donde });

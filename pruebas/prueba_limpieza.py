@@ -143,7 +143,7 @@ def prueba_61_uno_que_falla_no_detiene_a_los_demas():
 
 def prueba_61_un_corte_a_la_mitad():
     """61. El proceso muere entre los archivos o entre las filas: queda en borrando y la vuelta siguiente lo termina."""
-    if EN_POSTGRES:
+    if EN_POSTGRES and not base.POSTGRES_COMPLETO:
         raise base.Omitida("el Postgres de prueba atiende una sola conexión, y el proceso cortado la deja ocupada")
     entre_archivos = """
 import os, creacion
@@ -173,7 +173,7 @@ creacion.limpiar_una_vuelta(None, lambda url: True)"""
 
 def prueba_61_dos_procesos_limpian_a_la_vez():
     """61. En un despliegue hay dos procesos a la vez: los dos limpian, y queda bien."""
-    if EN_POSTGRES:
+    if EN_POSTGRES and not base.POSTGRES_COMPLETO:
         raise base.Omitida("el Postgres de prueba atiende una sola conexión a la vez")
     _vacia()
     todos = [base.siembra("borrando", llave_hash="") for _ in range(12)]
@@ -188,8 +188,57 @@ def prueba_61_dos_procesos_limpian_a_la_vez():
     assert not [h for h in todos if base.fila(h.id)] and base.fila(queda.id) and not _sueltas()
 
 
+def prueba_60_tambien_lo_que_la_base_no_conoce():
+    """60. Una foto que se probó para alguien del árbol y se cambió no está en la base: también se va, y sin llevarse la carpeta del vecino."""
+    base.sitio()
+    _vacia()
+    h = base.siembra("borrador", con_todo=False)
+    base.nube.pon(f"{h.carpeta}/familiares/probada")
+    base.nube.pon(f"{h.carpeta}/voz/probada", "video")
+    vecina = base.nube.pon(f"{h.carpeta}0/familiares/suya")
+    r = base.cliente(cookies={f"familia_{h.id}": h.llave}).delete(f"/api/homenajes/{h.identificador}")
+    assert r.status_code == 200, r.text
+    assert _limpia()["borrados"] == 1
+    assert base.fila(h.id) is None and list(base.nube.archivos) == [("image", f"{h.carpeta}0/familiares/suya")], (vecina, base.nube.archivos)
+
+
+def prueba_61_si_la_carpeta_no_se_puede_borrar():
+    """61. Si la nube falla con la carpeta, o avisa que faltan archivos, las filas esperan a la vuelta siguiente."""
+    import cloudinary.api
+    base.sitio()
+    _vacia()
+    h = base.siembra("borrando", llave_hash="", con_todo=False)
+    base.nube.pon(f"{h.carpeta}/familiares/probada")
+
+    def cae(*a, **k):
+        raise RuntimeError("La nube de mentira está caída")
+    for falla in (cae, lambda *a, **k: {"deleted": {}, "partial": True}):
+        with base.cambia(cloudinary.api, delete_resources_by_prefix=falla):
+            assert _limpia()["fallaron"] == 1
+        assert base.fila(h.id).estado == "borrando"
+    assert _limpia()["borrados"] == 1 and base.fila(h.id) is None and not base.nube.archivos
+
+
+def prueba_61_la_carpeta_que_usa_uno_de_antes():
+    """61. El panel dejaba crear uno llamado «h7». Al borrar el homenaje 7, las fotos de ese otro quedan."""
+    import subidas
+    base.sitio()
+    _vacia()
+    h = base.siembra("borrando", llave_hash="")
+    antes = base.siembra("publicado", familia=False, identificador=f"h{h.id}", con_todo=False)
+    ajena = base.nube.pon(f"memoriales/h{h.id}/galeria/de-antes")
+    assert _limpia()["borrados"] == 1 and base.fila(h.id) is None and base.fila(antes.id)
+    assert list(base.nube.archivos) == [("image", f"memoriales/h{h.id}/galeria/de-antes")], (ajena, base.nube.archivos)
+    # Y nunca una carpeta que no sea la de un homenaje de familia: vacía sería toda la nube.
+    base.nube.pedidos.clear()
+    for mala in ("", "/", "memoriales/", "memoriales/h7", "memoriales/ana/", "memoriales/h7/../"):
+        assert subidas.borrar_carpeta(mala) is False, mala
+    assert not base.nube.pedidos
+
+
 def prueba_solo_sus_archivos():
     """Una dirección que no es de su carpeta no se borra: puede ser la foto de otro homenaje."""
+    base.sitio()
     _vacia()
     ajeno = base.siembra("publicado")
     foto_ajena = base.fila(ajeno.id).foto_perfil
@@ -203,7 +252,7 @@ def prueba_solo_sus_archivos():
     db.close()
     base.nube.pedidos.clear()
     assert _limpia()["borrados"] == 1
-    assert base.nube.pedidos == [("destroy", f"memoriales/h{h.id}/galeria/uno")], base.nube.pedidos
+    assert base.nube.pedidos == [("destroy", f"memoriales/h{h.id}/galeria/uno")] + [("prefijo", f"memoriales/h{h.id}/")] * 2, base.nube.pedidos
     assert base.fila(ajeno.id).foto_perfil == foto_ajena
 
 

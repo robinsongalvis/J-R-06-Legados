@@ -642,7 +642,7 @@
       const valor = h.pago && h.pago.valor_texto, dias = LEGADOS.diasParaPagar;
       pago.hidden = !valor;
       if (valor) {
-        pago.append('Son ' + valor + ', un solo pago, por Nequi. Puedes publicarlo hoy y pagar después.' + (dias > 0 ? ' Hay ' + dias + ' días.' : '') + ' ');
+        pago.append('Son ' + valor + ', un solo pago, por Nequi. Puedes publicarlo hoy y pagar después.' + (dias > 0 ? ' Hay ' + dias + ' días. Si para entonces no se ha pagado, lo verá solo la familia hasta que se pague. No se borra nada.' : '') + ' ');
         if ((LEGADOS.planes || []).length) pago.append(enlace('Cuánto cuesta', ev => c.precio(ev.currentTarget, true)));
       }
       if (cargando.parentNode) { cargando.remove(); cuerpo.hidden = false; }
@@ -660,7 +660,7 @@
     marca.addEventListener('change', () => { Comun.calla(marca, e); casilla.classList.remove('falta'); });
 
     const fallaBoton = (texto, botones) => c.falla(null, eBoton, texto, botones);
-    const sinSenal = () => fallaBoton('No hay señal en este momento. No se publicó, pero no se ha perdido nada.', [segundo('Intentar otra vez', () => { Comun.calla(null, eBoton); if (version === null) busca(); else publica(); })]);
+    const sinSenal = texto => fallaBoton(texto || 'No hay señal en este momento. No se publicó, pero no se ha perdido nada.', [segundo('Intentar otra vez', () => { Comun.calla(null, eBoton); if (version === null) busca(); else publica(); })]);
     async function busca() {
       try { await Registro.trae(c.reg, { limite: 30000 }); } catch (x) {
         if (!c.viva || c.problema(x)) return;
@@ -710,7 +710,8 @@
       }
     }
     async function alFallar(x) {
-      if (x.codigo === 0) return sinSenal();
+      // Ya se había mandado: pudo quedar publicado aunque la respuesta no llegara.
+      if (x.codigo === 0) return sinSenal('Se cortó la conexión y no sabemos si alcanzó a publicarse. Toca Intentar otra vez para saberlo.');
       if (x.codigo === 400) {
         if (/marcar la frase/.test(x.texto)) { marca.checked = false; casilla.classList.add('falta'); return c.falla(marca, e, x.texto); }
         if (/responsable/.test(x.texto)) return c.va('responsable', { error: x.texto });

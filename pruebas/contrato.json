@@ -1499,7 +1499,7 @@
       "errores": [
         {
           "codigo": 400,
-          "detail": "Ese identificador no sirve. Usa letras, números y guiones."
+          "detail": "Ese identificador no sirve. Usa letras y números, con una sola raya entre palabras y sin raya al comienzo ni al final. La h seguida solo de números está reservada."
         },
         {
           "codigo": 400,

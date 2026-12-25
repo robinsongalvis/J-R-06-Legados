@@ -11,10 +11,12 @@ import datetime
 import hashlib
 import io
 import logging
+import re
 import time
 import zlib
 from urllib.parse import unquote, urlsplit
 
+import cloudinary.api
 import cloudinary.uploader
 from fastapi import HTTPException
 from PIL import (BmpImagePlugin, GifImagePlugin, Image, ImageOps, JpegImagePlugin, PngImagePlugin,
@@ -422,6 +424,21 @@ def borrar_archivo(url: str) -> bool:
         return (respuesta or {}).get("result") in ("ok", "not found")
     except Exception as e:
         log.warning("No se pudo borrar un archivo de la nube (%s)", type(e).__name__)
+        return False
+
+
+def borrar_carpeta(carpeta: str) -> bool:
+    """Todo lo de un homenaje de familia, esté o no anotado en la base. Falso si algo pudo quedar.
+
+    Solo recibe «memoriales/h7/», con la barra: sin ella h7 se llevaría h70, y vacía, toda la nube."""
+    if not re.fullmatch(r"memoriales/h[0-9]+/", carpeta):
+        return False
+    try:
+        # La nube borra de a mil por pedido y avisa si faltan: eso queda para la vuelta siguiente.
+        return not [tipo for tipo in ("image", "video")
+                    if (cloudinary.api.delete_resources_by_prefix(carpeta, resource_type=tipo) or {}).get("partial")]
+    except Exception as e:
+        log.warning("No se pudo borrar una carpeta de la nube (%s)", type(e).__name__)
         return False
 
 

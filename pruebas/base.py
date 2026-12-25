@@ -359,9 +359,28 @@ def motor(url):
                          connect_args={"ssl_context": sin_revisar})
 
 
+# En las pruebas de Linux (.github/workflows/pruebas.yml) hay un Postgres completo: su dirección, sin
+# la base. Ahí también corren las pruebas de dos cosas a la vez, que en el del taller no se pueden.
+POSTGRES_COMPLETO = os.getenv("POSTGRES_PRUEBAS", "")
+
+
+def _base_nueva(orden):
+    from sqlalchemy import text
+    with motor(POSTGRES_COMPLETO + "/postgres").connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+        conn.execute(text(orden))
+
+
 @contextlib.contextmanager
 def postgres():
-    """Un Postgres vacío en este mismo equipo, si está el puente del taller. Contesta su DATABASE_URL."""
+    """Un Postgres vacío en este mismo equipo: el completo, o el puente del taller. Contesta su DATABASE_URL."""
+    if POSTGRES_COMPLETO:
+        nombre = "prueba_" + os.urandom(6).hex()
+        _base_nueva(f"CREATE DATABASE {nombre}")
+        try:
+            yield f"{POSTGRES_COMPLETO}/{nombre}?sslmode=require"
+        finally:
+            _base_nueva(f"DROP DATABASE {nombre} WITH (FORCE)")
+        return
     puente, carpeta = os.getenv("PUENTE_PG", ""), REPO
     while not puente and carpeta != os.path.dirname(carpeta):
         carpeta = os.path.dirname(carpeta)

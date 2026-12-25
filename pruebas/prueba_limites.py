@@ -187,6 +187,27 @@ def _sin_precio():
     assert ficha["a_la_vista"] is True and ficha["pagar_hasta"] is None and ficha["plazo_texto"] == ""
 
 
+def prueba_los_mensajes_que_caben_en_un_dia():
+    """Un homenaje recibe hasta cierto número de mensajes al día, vengan de donde vengan. Los de ayer y los de otro no cuentan."""
+    main = base.sitio()
+    h, otro = siembra("publicado", con_todo=False), siembra("publicado", con_todo=False)
+    with database.SessionLocal() as db:
+        db.add(database.MensajeRecuerdo(autor="Ana", texto="De ayer", perfil_id=h.id,
+                                        fecha_creacion=datetime.datetime.utcnow() - datetime.timedelta(days=2)))
+        db.commit()
+
+    def deja(cual):
+        limpia_frenos()             # el de por minuto es otro
+        return extrano().post(f"/dejar_mensaje/{cual.identificador}", json={"autor": "Luis", "texto": "Aquí estamos"})
+    with base.cambia(main, TOPE_MENSAJES_DIA=3):
+        for _ in range(3):
+            dice(deja(h), 200)
+        dice(deja(h), 429, "Hoy ya llegaron muchos mensajes a este homenaje. Inténtalo mañana.")
+        dice(deja(otro), 200)
+    with database.SessionLocal() as db:
+        assert db.query(database.MensajeRecuerdo).filter_by(perfil_id=h.id).count() == 4
+
+
 # ==========================================
 # EL PLAZO
 # ==========================================

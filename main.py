@@ -1820,7 +1820,8 @@ def crear_perfil(perfil: PerfilDatos, request: Request, db: Session = Depends(ge
     # «h» y un número es la carpeta de fotos de un homenaje de familia: dos no pueden compartirla.
     if (not re.fullmatch(r"[a-z0-9]+([-_][a-z0-9]+)*", perfil.identificador)
             or re.fullmatch(r"h[0-9]+", perfil.identificador)):
-        raise HTTPException(status_code=400, detail="Ese identificador no sirve. Usa letras, números y guiones.")
+        raise HTTPException(status_code=400, detail="Ese identificador no sirve. Usa letras y números, con una sola raya entre palabras y "
+                                                    "sin raya al comienzo ni al final. La h seguida solo de números está reservada.")
     existente = db.query(database.PerfilDifunto).filter(database.PerfilDifunto.identificador == perfil.identificador).first()
     if existente: raise HTTPException(status_code=400, detail="Ese identificador ya existe.")
     nuevo_difunto = database.PerfilDifunto(identificador=perfil.identificador, nombre=perfil.nombre, fechas=perfil.fechas, biografia=perfil.biografia, foto_perfil=FOTO_PERFIL_DEFECTO, foto_portada=PORTADA_DEFECTO, en_memoria_de=perfil.en_memoria_de, esposa=perfil.esposa, hijos=perfil.hijos, cancion_favorita=perfil.cancion_favorita, juego_favorito=perfil.juego_favorito,
@@ -1874,6 +1875,10 @@ def editar_perfil(identificador: str, datos_nuevos: PerfilDatos, request: Reques
 # Ninguna de estas rutas busca por la dirección: la guardia ya encontró el homenaje y dejó su
 # número en la petición. Los cambios de estado son de creacion, cada uno en una sola orden.
 # ==========================================
+# Si algo sale mal, lo primero es CREAR_ABIERTO=no: nadie crea más y todo lo hecho sigue igual. Volver a la
+# versión 15dc8ea deja a la vista de todos los borradores, los que la familia guardó, los retirados y los que
+# no se han pagado, porque esa versión no mira el estado. Si toca volver, su ver_perfil tiene que contestar
+# pagina_no_encontrada cuando la columna estado tenga algo distinto de «publicado» (los sin pagar se verían).
 CREAR_ABIERTO = (os.getenv("CREAR_ABIERTO") or "si").strip().lower() == "si"
 TOPE_CREAR_DIA = max(0, _entero_env("TOPE_CREAR_DIA", 100))
 TOPE_CREAR_HORA = max(1, _entero_env("TOPE_CREAR_HORA", 20))
@@ -2615,6 +2620,7 @@ def recortar_en_palabra(texto: str, limite: int) -> str:
 
 TOPE_MENSAJES_CONEXION = max(1, _entero_env("TOPE_MENSAJES_CONEXION", 30))
 TOPE_MENSAJES_HOMENAJE = max(1, _entero_env("TOPE_MENSAJES_HOMENAJE", 60))
+TOPE_MENSAJES_DIA = max(1, _entero_env("TOPE_MENSAJES_DIA", 500))
 
 
 def _freno_de_visitas(request: Request, que: str, perfil_id: int):
@@ -2632,6 +2638,10 @@ def dejar_mensaje(identificador: str, mensaje: MensajeNuevo, request: Request, t
     perfil = db.query(database.PerfilDifunto).filter(database.PerfilDifunto.identificador == identificador).first()
     if not perfil: raise HTTPException(status_code=404)
     _freno_de_visitas(request, "dejar_mensaje", perfil.id)
+    # Por minuto no basta: en un día alguien alcanzaría a poner miles, y la familia los borra de uno en uno.
+    ayer, Mensaje = datetime.datetime.utcnow() - datetime.timedelta(days=1), database.MensajeRecuerdo
+    if db.query(Mensaje).filter(Mensaje.perfil_id == perfil.id, Mensaje.fecha_creacion > ayer).count() >= TOPE_MENSAJES_DIA:
+        raise HTTPException(status_code=429, detail="Hoy ya llegaron muchos mensajes a este homenaje. Inténtalo mañana.")
     nuevo_msj = database.MensajeRecuerdo(autor=mensaje.autor[:80], texto=recortar_en_palabra(mensaje.texto, LARGO_RECUERDO), perfil_id=perfil.id)
     db.add(nuevo_msj)
     # El aviso sale despues de responder: si el correo tarda o falla, el visitante
@@ -2674,8 +2684,11 @@ def agregar_momento(identificador: str, momento: MomentoNuevo, request: Request,
     validar_pin_o_admin(request, perfil)
     _revisar_momento(momento, perfil)
     # Si la respuesta se perdió, el mismo momento llega otra vez: queda uno solo. Los de antes siguen como estaban.
-    if perfil.creado_por == "familia" and db.query(database.MomentoInolvidable).filter_by(perfil_id=perfil.id, anio=momento.anio, titulo=momento.titulo, descripcion=momento.descripcion).first():
-        return {"mensaje": "Momento agregado"}
+    # Se toma la fila antes de mirar: si los dos llegan juntos, el segundo espera y ya encuentra al primero.
+    if perfil.creado_por == "familia":
+        subidas.tomar_homenaje(db, {"id": perfil.id, "familia": True})
+        if db.query(database.MomentoInolvidable).filter_by(perfil_id=perfil.id, anio=momento.anio, titulo=momento.titulo, descripcion=momento.descripcion).first():
+            return {"mensaje": "Momento agregado"}
     nuevo_momento = database.MomentoInolvidable(anio=momento.anio, titulo=momento.titulo, descripcion=momento.descripcion, perfil_id=perfil.id)
     db.add(nuevo_momento)
     db.commit()
@@ -3212,7 +3225,7 @@ def probar_aviso(identificador: str, request: Request, db: Session = Depends(get
             destino_correo,
             f"Prueba de avisos · {perfil.nombre}",
             notificaciones._cuerpo_correo(perfil.nombre, "un recuerdo", "Legados Angels", texto, enlace),
-            f"{texto}\n\nVer el memorial: {enlace}",
+            f"{texto}\n\nVer el homenaje: {enlace}",
         )
         resultados.append(("correo", destino_correo, ok))
 

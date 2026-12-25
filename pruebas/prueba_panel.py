@@ -257,9 +257,10 @@ def prueba_crear_uno_desde_el_panel():
     limpia_frenos()
     panel = p.en_el_panel()
     datos = p.cuerpo("POST", "/crear_perfil/")["json"]
-    for malo in ("Abuelo", "abuelo jose", "abuelo/jose", "-jose", "jose-", "h12", "", "josé", "../x"):
+    for malo in ("Abuelo", "abuelo jose", "abuelo/jose", "-jose", "jose-", "abuelo__jose", "h12", "", "josé", "../x"):
         dice(panel.post("/crear_perfil/", json=dict(datos, identificador=malo)), 400,
-             "Ese identificador no sirve. Usa letras, números y guiones.")
+             "Ese identificador no sirve. Usa letras y números, con una sola raya entre palabras y "
+             "sin raya al comienzo ni al final. La h seguida solo de números está reservada.")
     dice(panel.post("/crear_perfil/", json=dict(datos, identificador="abuela-ana")), 200)
     dice(panel.post("/crear_perfil/", json=dict(datos, identificador="abuela-ana")), 400, "Ese identificador ya existe.")
     dice(panel.post("/crear_perfil/", json=dict(datos, identificador="abuela-eva", pin_familia="12")), 400,

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Impresión QR - J&R 06 Legados</title>
+    <title>Código del homenaje</title>
     
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
@@ -103,15 +103,20 @@
         .btn-imprimir { margin-top: 30px; background: #0A0F18; color: white; border: none; padding: 15px 30px; border-radius: 30px; font-size: 16px; cursor: pointer; transition: 0.3s; display: flex; gap: 10px; align-items: center; }
         .btn-imprimir:hover { transform: translateY(-3px); background: #B89758; }
 
+        .en-pantalla { margin: 24px 20px; font-family: 'Playfair Display', serif; font-size: 20px; text-align: center; color: #1a1a1a; }
+        .atras { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; margin-top: 8px; font-size: 16px; color: #1a1a1a; }
+
         @media print {
             @page { size: A4; margin: 0; }
             body { background-color: white; padding: 2cm; align-items: flex-start; justify-content: flex-start; }
             .placa-container { box-shadow: none; }
-            .btn-imprimir { display: none !important; }
+            .btn-imprimir, .en-pantalla, .atras { display: none !important; }
         }
     </style>
 </head>
 <body>
+
+    <p class="en-pantalla">Código del homenaje de {{ nombre }}</p>
 
     <div class="placa-container">
         <div class="placa-inner">
@@ -122,7 +127,7 @@
             <div class="corner bottom-right"></div>
             
             <div class="qr-wrapper">
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=1000x1000&data={{ url_perfil }}&color=1a1a1a&bgcolor=F8F6F0&ecc=H&margin=2" alt="QR Memorial">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=1000x1000&data={{ url_perfil }}&color=1a1a1a&bgcolor=F8F6F0&ecc=H&margin=2" alt="Código del homenaje de {{ nombre }}">
             </div>
 
             <div class="divider">
@@ -135,8 +140,10 @@
     </div>
 
     <button class="btn-imprimir" onclick="window.print()">
-        <i class="fas fa-print"></i> Imprimir Diseño (10x12 cm)
+        <i class="fas fa-print"></i> Imprimir
     </button>
+    {# Casi siempre se abre en una pestaña nueva: ahí no hay a dónde volver y se va al homenaje. #}
+    <a class="atras" href="{{ url_perfil }}" onclick="if (document.referrer && history.length > 1) { history.back(); return false; }">Atrás</a>
 
 </body>
 </html>

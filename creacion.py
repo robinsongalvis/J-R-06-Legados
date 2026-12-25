@@ -36,6 +36,8 @@ FALLOS_PARA_AVISAR = 5
 
 TOPE_FOTOS_DIA = max(0, _entero_env("TOPE_FOTOS_DIA", 300))
 TOPE_FOTOS_MES = max(0, _entero_env("TOPE_FOTOS_MES", 1500))
+# Lo que cabe en un día en un homenaje sin pagar: uno premium lleno, y que no se lleve las de todos.
+TOPE_FOTOS_HOMENAJE = max(0, _entero_env("TOPE_FOTOS_HOMENAJE", 200))
 SIN_TOPE = 2147483647
 
 CAMBIO_HACE_UN_MOMENTO = "Este homenaje cambió hace un momento. Vuelve a abrirlo."
@@ -664,8 +666,11 @@ def apartar_foto(perfil_id: int, pagado: bool, cuantos: int = 1) -> str:
         if conn.execute(_C4, {"id": perfil_id}).rowcount:
             _apartar(conn, "crear", SIN_TOPE, 1, False)
             return "primera"
+        hoy_no = "Hoy no alcanzamos a guardar más fotos. Lo demás está guardado. Puedes seguir ahora y poner la foto mañana."
+        if not pagado and not _apartar(conn, f"foto-h{perfil_id}", TOPE_FOTOS_HOMENAJE, cuantos, False):
+            raise NoAhora(hoy_no)
         for tope, mensual, lleno in (
-            (TOPE_FOTOS_DIA, False, "Hoy no alcanzamos a guardar más fotos. Lo demás está guardado. Puedes seguir ahora y poner la foto mañana."),
+            (TOPE_FOTOS_DIA, False, hoy_no),
             (TOPE_FOTOS_MES, True, "Por ahora no alcanzamos a guardar más fotos. Lo demás está guardado. Escríbenos por WhatsApp y te ayudamos."),
         ):
             if not _apartar(conn, "foto", SIN_TOPE if pagado else tope, cuantos, mensual):
@@ -690,6 +695,7 @@ def devolver_foto(perfil_id: int, cupo: str, cuantos: int = 1) -> None:
     elif cupo == "foto":
         devolver_cupo("foto", cuantos)
         devolver_cupo("foto", cuantos, mensual=True)
+        devolver_cupo(f"foto-h{perfil_id}", cuantos)
 
 
 # ==========================================
@@ -760,13 +766,18 @@ class _Cambio(Exception):
 
 def _terminar(perfil_id, ahora, borrar_archivo) -> bool:
     """Archivos primero y filas después. Falso si la nube falló y queda para otra vuelta."""
+    from subidas import borrar_carpeta
     with database.engine.begin() as conn:
         if not conn.execute(_L4, {"id": perfil_id, "ahora": ahora}).rowcount:
             return True     # otro proceso ya lo terminó
-        urls = _archivos_de(conn, perfil_id)
-    for url in urls:
+        por_borrar = [(borrar_archivo, url) for url in _archivos_de(conn, perfil_id)]
+        # Y la carpeta entera: una foto que se probó y se cambió ya no está escrita en la base. Uno de
+        # antes pudo llamarse «h7» y guardar ahí las suyas: en ese caso solo se borra lo conocido.
+        if not conn.execute(select(_Perfil.id).where(_Perfil.identificador == f"h{perfil_id}", _Perfil.id != perfil_id)).first():
+            por_borrar.append((borrar_carpeta, f"memoriales/h{perfil_id}/"))
+    for borrar, cual in por_borrar:
         try:
-            borrado = borrar_archivo(url)
+            borrado = borrar(cual)
         except Exception as e:
             log.warning("La nube falló al borrar un archivo del homenaje %s (%s)", perfil_id, type(e).__name__)
             borrado = False

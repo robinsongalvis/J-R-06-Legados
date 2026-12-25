@@ -37,14 +37,16 @@
                 return !suyos.some(function (h) { return h.identificador === r.identificador; }) && (r.estado === 'borrador' || !r.identificador);
             }));
             raiz.dataset.hero = Portada.situacion(lista);
-            raiz.classList.add('js-enabled');
+            raiz.classList.add('falta-saludo');          // se quita apenas termina de llegar
             // Con la letra muy grande los botones van uno debajo del otro. comun.js pone la misma clase, pero llega después.
             raiz.classList.toggle('letra-grande', raiz.clientWidth / parseFloat(getComputedStyle(raiz).fontSize) < 17.5);
         })(document.documentElement);
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <!-- La letra no detiene la página: si Google no contesta por la señal, se lee con la del aparato en vez de quedar en blanco. -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet"></noscript>
 
     <style>
         /* Mientras llega Playfair se ve la letra del aparato, que es más ancha y dejaba el título en un renglón
@@ -100,10 +102,10 @@
         .junto { white-space: nowrap; }
         .solo-lector { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
 
-        /* Las secciones solo arrancan ocultas si el JS está activo (progressive enhancement).
-           Sin JS, el contenido se ve igual y no queda en blanco. */
-        .js-enabled .reveal { opacity: 0; transform: translateY(16px); transition: opacity var(--t-aparecer) var(--sale), transform var(--t-aparecer) var(--sale); transition-delay: calc(var(--i, 0) * 60ms); }
-        .js-enabled .reveal.active { opacity: 1; transform: none; }
+        /* Las secciones arrancan a la vista. Las que faltan por ver se esconden de una vez cuando la persona empieza a rodar,
+           y entran al llegar a ellas. Si el guion no alcanza a correr, la página se ve completa. */
+        .por-asomar .reveal { opacity: 0; transform: translateY(16px); }
+        .por-asomar .reveal.active { opacity: 1; transform: none; transition: opacity var(--t-aparecer) var(--sale), transform var(--t-aparecer) var(--sale); transition-delay: calc(var(--i, 0) * 60ms); }
         /* El relleno inferior evita que el recorte del degradado corte la "g" y la "p". */
         .gradient-text { background: var(--gradient-gold-text); -webkit-background-clip: text; background-clip: text; color: transparent; display: inline-block; padding-bottom: 0.12em; margin-bottom: -0.12em; }
 
@@ -200,6 +202,8 @@
         .ver { display: none; position: relative; z-index: 3; width: 100%; }
         html:not([data-hero]) .ver-siempre, [data-hero="siempre"] .ver-siempre, [data-hero="empezado"] .ver-empezado, [data-hero="lista"] .ver-lista { display: block; }
         [data-hero="bienvenida"] .ver-bienvenida { display: grid; }
+        /* Con poca señal la página llega por pedazos. El saludo espera a llegar completo: si no, salta mientras crece. */
+        .falta-saludo .ver { display: none !important; }
 
         /* El titular entra una sola vez y se queda quieto: es para leerlo. */
         .hero.llega .ver > * { animation: entrar 700ms var(--sale) both; }
@@ -493,7 +497,8 @@
             .muestra::before, .muestra *, .muestra *::before, .muestra *::after { transition: none; }
             .hero.cambia .ver { animation-duration: 200ms; }
             .mouse-wheel { opacity: 1; }
-            .js-enabled .reveal { transform: none; transition-delay: 0s; }
+            .por-asomar .reveal { transform: none; }
+            .por-asomar .reveal.active { transition-delay: 0s; }
             .nav-panel { transform: none; }
             .btn:active, .enlace:active { transform: none; }
             .muestra .otra-vez { display: none; }
@@ -601,6 +606,17 @@
         </a>
     </section>
 
+    <script>
+        document.documentElement.classList.remove('falta-saludo');
+        /* El saludo ya se puede tocar y el resto de la página viene en camino. Los enlaces abren solos; el botón que toquen
+           antes de tiempo se anota, y Portada.arranca() lo cumple. */
+        Portada.anota = function (e) {
+            var b = e.target.closest && e.target.closest('button');
+            if (b) Portada.toco = (b.hasAttribute('onclick') ? window.Crear : Portada.arranca) ? null : b;
+        };
+        document.addEventListener('click', Portada.anota);
+    </script>
+
     <section class="characteristics" id="caracteristicas">
         <h2 class="section-title reveal gradient-text">Un Legado Evolucionado</h2>
         <div class="characteristics-grid">
@@ -628,7 +644,7 @@
                 <h2>El código para la placa</h2>
                 <p class="primera">Un código que se pone en la lápida</p>
                 <p>Quien lo apunte con la cámara de su celular llega al homenaje.</p>
-                <p>Se baja y se imprime desde el homenaje, cuando ya esté publicado.</p>
+                <p>Se imprime desde el homenaje, cuando ya esté publicado.</p>
             </div>
 
             <div class="placa-foto reveal">
@@ -648,7 +664,7 @@
             <p>Escribe lo que siente tu corazón. Un espacio seguro para liberar tus emociones y comenzar a honrar su memoria.</p>
             <label for="mensajeBuzon" class="solo-lector">Tu mensaje</label>
             <textarea id="mensajeBuzon" class="memory-input" placeholder="Escribe tu mensaje…"></textarea>
-            <a href="https://wa.me/{{ whatsapp }}?text=Hola%20Legados%20Angels%2C%20quiero%20crear%20un%20memorial." target="_blank" rel="noopener" id="btnEnviarBuzon" class="btn btn-gold">Enviar por WhatsApp</a>
+            <a href="https://wa.me/{{ whatsapp }}?text=Hola%20Legados%20Angels%2C%20quiero%20crear%20un%20homenaje." target="_blank" rel="noopener" id="btnEnviarBuzon" class="btn btn-gold">Enviar por WhatsApp</a>
             <p class="nota">Este mensaje le llega a Legados Angels. No queda publicado.</p>
         </div>
     </section>
@@ -657,7 +673,7 @@
         <h2>Crea su homenaje</h2>
         <p>Lo haces tú, a tu ritmo. <span class="junto">Se guarda solo.</span></p>
         <a href="/crear" class="btn btn-gold" onclick="Crear.empieza(this);return false">Crear un homenaje</a>
-        <div class="duda"><a href="https://wa.me/{{ whatsapp }}?text=Hola%20Legados%20Angels,%20quiero%20crear%20un%20memorial" target="_blank" rel="noopener" class="enlace">¿Tienes una duda? Escríbenos por WhatsApp</a></div>
+        <div class="duda"><a href="https://wa.me/{{ whatsapp }}?text=Hola%2C%20tengo%20una%20pregunta%20sobre%20un%20homenaje." target="_blank" rel="noopener" class="enlace">¿Tienes una duda? Escríbenos por WhatsApp</a></div>
     </section>
     </main>
 
@@ -673,23 +689,21 @@
         const enCrear = () => raiz.classList.contains('con-crear');
         const seVe = el => !!(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
 
-        // Reveal en scroll
-        const revealElements = document.querySelectorAll(".reveal");
-        function revelarTodo() { revealElements.forEach(el => el.classList.add("active")); }
-        if ('IntersectionObserver' in window) {
-            const revealOnScroll = new IntersectionObserver((entries) => {
-                entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add("active"); revealOnScroll.unobserve(entry.target); } });
+        // Lo que falta por ver entra al rodar. Se prepara con el primer movimiento y no antes: así una captura de la página entera sale completa.
+        function preparaAsomo() {
+            if (!(window.pageYOffset > 0) || enCrear()) return;
+            window.removeEventListener('scroll', preparaAsomo);
+            const partes = document.querySelectorAll('.reveal'), asoma = el => el.classList.add('active');
+            const enPantalla = el => el.getBoundingClientRect().top < window.innerHeight;
+            const mira = new IntersectionObserver(entradas => {
+                entradas.forEach(e => { if (e.isIntersecting) { asoma(e.target); mira.unobserve(e.target); } });
             }, { threshold: 0.15 });
-            revealElements.forEach(element => revealOnScroll.observe(element));
-            // Red de seguridad: si algo quedó oculto tras 2.5s (layout raro), se muestra igual
-            setTimeout(() => {
-                revealElements.forEach(el => {
-                    if (!el.classList.contains('active') && el.getBoundingClientRect().top < window.innerHeight) el.classList.add('active');
-                });
-            }, 2500);
-        } else {
-            revelarTodo(); // navegador sin soporte: mostramos todo
+            partes.forEach(el => enPantalla(el) ? asoma(el) : mira.observe(el));
+            raiz.classList.add('por-asomar');
+            // Red de seguridad: si algo a la vista sigue oculto tras 2.5s (layout raro), se muestra igual
+            setTimeout(() => partes.forEach(el => { if (enPantalla(el)) asoma(el); }), 2500);
         }
+        if ('IntersectionObserver' in window) window.addEventListener('scroll', preparaAsomo, { passive: true });
 
         // Menú del celular
         const barra = document.getElementById('mainNav');
@@ -988,7 +1002,9 @@
         }).observe(raiz, { attributes: true, attributeFilter: ['class'] });
 
         Portada.arranca = function () {
+            document.removeEventListener('click', Portada.anota);
             pinta();
+            if (Portada.toco) Portada.toco.click();
             window.addEventListener('load', () => pinta());
             // De un homenaje se puede volver con atrás a la página guardada: lo que cambió allá ya está en el aparato.
             window.addEventListener('pageshow', e => { if (e.persisted) pinta(); });
@@ -1013,9 +1029,9 @@
         const inputBuzon = document.getElementById('mensajeBuzon');
         function ponMensaje() {
             const mensajeUsuario = inputBuzon.value.trim();
-            let mensajeFinal = "Hola Legados Angels, quiero crear un memorial.";
+            let mensajeFinal = "Hola Legados Angels, quiero crear un homenaje.";
             if (mensajeUsuario !== "") {
-                mensajeFinal = `Hola Legados Angels, quiero comenzar un memorial. Este es un mensaje que escribí para mi ser querido:\n\n"${mensajeUsuario}"\n\n¿Cuáles son los siguientes pasos?`;
+                mensajeFinal = `Hola Legados Angels, quiero comenzar un homenaje. Este es un mensaje que escribí para mi ser querido:\n\n"${mensajeUsuario}"\n\n¿Cuáles son los siguientes pasos?`;
             }
             btnBuzon.href = btnBuzon.href.split('?')[0] + '?text=' + encodeURIComponent(mensajeFinal);
         }

@@ -1134,15 +1134,18 @@
 
         /* Va debajo del árbol, de las fotos en grande y de cualquier ventana: así todos la tapan solos. */
         body .crear.barra-familia, body .crear.volver-familia { position: fixed; left: var(--esp-4); right: var(--esp-4); bottom: calc(var(--esp-3) + env(safe-area-inset-bottom)); z-index: 60; display: flex; flex-wrap: wrap; gap: var(--esp-2); max-width: calc(600px - 2 * var(--esp-4)); margin: 0 auto; }
+        /* Lo que pasa por debajo se apaga antes de llegar: una fecha o un botón a medio tapar parece un daño. */
+        body .crear.barra-familia::before { content: ""; position: fixed; inset: auto 0 0; z-index: -1; height: calc(7rem + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--primary-bg) 50%); pointer-events: none; }
         body .crear.barra-familia[hidden], body .crear.volver-familia[hidden] { display: none; }
         body .crear.barra-familia .btn, body .crear.volver-familia .btn { flex: 1 1 8rem; min-height: 3.25rem; border: 1px solid var(--borde-control); box-shadow: var(--sombra-2) var(--sombra-color); }
         body .crear.barra-familia .btn-secondary, body .crear.volver-familia .btn-secondary { background: linear-gradient(var(--card-bg), var(--card-bg)), var(--primary-bg); }
         body .crear.barra-familia .btn-gold { border-color: transparent; }
         /* Lo último de la página se tiene que poder leer sin que la barra lo tape. */
-        body.con-barra .container { padding-bottom: calc(5.25rem + env(safe-area-inset-bottom)); }
+        body.con-barra .container { padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
 
         body .crear.franja-familia { max-width: 42ch; margin: 0 auto var(--esp-4); padding: var(--esp-3) var(--esp-4); border: 1px solid rgba(var(--acento-rgb), var(--tinte-borde)); border-radius: var(--radio); background: rgba(var(--acento-rgb), var(--tinte-velo)); color: var(--text-main); font-size: .9375rem; line-height: 1.5; text-align: center; }
         body .crear.franja-familia:empty { display: none; }
+        body .name ~ .crear.franja-familia { margin: var(--esp-5) auto 0; }      /* debajo del nombre */
         .franja-familia p { margin: 0; }
         body .crear.franja-familia .btn { margin-top: var(--esp-2); }
 
@@ -1223,7 +1226,8 @@
         .vestida h2 { padding-right: var(--esp-7); font-size: 1.625rem; line-height: 1.15; overflow-wrap: anywhere; }
         .letra-grande .vestida h2 { font-size: 1.3125rem; }
         /* El aviso lleva la letra en píxeles: aquí crece con la que tenga puesta la familia. */
-        .con-familia .aviso { font-size: .9375rem; }
+        /* Angosto y repartido en dos renglones: a los lados quedan libres los botones de cerrar. */
+        .con-familia .aviso { max-width: min(100vw - 136px, 420px); font-size: .9375rem; text-wrap: balance; }
         .vestida .modal-cerrar { top: 10px; right: 10px; width: 48px; height: 48px; }
         .vestida .modal-body > p { margin: 0 0 var(--esp-4); font-size: 1.0625rem; line-height: 1.45; color: var(--text-main); }
         .vestida .form-group { margin-bottom: var(--esp-4); }
@@ -1308,6 +1312,7 @@
         body .crear .opciones .opcion { width: 100%; text-align: left; }
         body .crear .aviso-mas { display: grid; gap: 12px; }
         .pie-familia + .pie-aviso { margin-top: calc(-1 * var(--esp-4)); }
+        .pie-aviso a.enlace-clave { display: flex; align-items: center; width: fit-content; }
     </style>
 {% if con_permiso %}    <link rel="stylesheet" href="/static/crear/comun.css{% if version_estatica is defined %}?v={{ version_estatica('crear/comun.css') }}{% endif %}">
 {% endif %}</head>
@@ -1823,6 +1828,7 @@
 {% endif %}
 {% if de_familia and hom.estado != 'borrador' %}
         <div class="pie-familia pie-aviso"><button type="button" class="enlace-clave" onclick="avisarDeUnProblema(this)">Avisar de un problema con este homenaje</button></div>
+        <div class="pie-familia pie-aviso"><a class="enlace-clave" href="/privacidad" target="_blank" rel="noopener">Cómo cuidamos tus datos</a></div>
 {% endif %}
     </div>
 
@@ -1832,7 +1838,7 @@
     {% endif %}
 
     <div id="momentoModal" class="system-modal"><div class="modal-body"><button type="button" class="modal-cerrar" aria-label="Cerrar" onclick="cerrarModal('momentoModal')"><i class="fas fa-xmark"></i></button><h2 id="modalMomentoTitulo">Agregar Momento</h2><input type="hidden" id="t_id" value=""><div class="form-group"><label for="t_anio">Fecha del momento</label><input type="text" id="t_anio" class="input-pro" placeholder="Ej: 15 de agosto de 1972"><p class="form-hint">Si sabes el día y el mes, escríbelos: así el {% if de_familia %}homenaje{% else %}memorial{% endif %} podrá recordar el aniversario cada año.</p></div><div class="form-group"><label for="t_titulo">Título</label><input type="text" id="t_titulo" class="input-pro"></div><div class="form-group"><label for="t_desc">Descripción</label><textarea id="t_desc" rows="3" class="input-pro"></textarea></div><button class="btn-save" onclick="guardarMomento()">Guardar</button></div></div>
-    <div id="mensajeModal" class="system-modal"><div class="modal-body"><button type="button" class="modal-cerrar" aria-label="Cerrar" onclick="cerrarModal('mensajeModal')"><i class="fas fa-xmark"></i></button><h2>Dejar un Recuerdo</h2><div class="form-group"><label for="m_autor">{% if de_familia %}Tu nombre{% else %}Nombre{% endif %}</label><input type="text" id="m_autor" class="input-pro" maxlength="80"></div><div class="form-group"><div class="etiqueta-fila"><label for="m_texto">{% if de_familia %}Tu mensaje{% else %}Mensaje{% endif %}</label><button type="button" class="btn-ia-magic" onclick="abrirAyudaIA()"><i class="fas fa-magic" aria-hidden="true"></i> Ayúdame a inspirarme</button></div><textarea id="m_texto" rows="5" class="input-pro" maxlength="{{ largo_recuerdo }}" aria-describedby="m_restan" oninput="avisarEspacioRestante(this)"></textarea></div><p id="m_restan" class="form-hint" style="margin-bottom: var(--esp-3);" hidden></p><button class="btn-save" id="btnEnviarMsj" onclick="enviarMensaje()">{% if de_familia %}Dejar el mensaje{% else %}Publicar{% endif %}</button><div id="iaHelpBox" style="display:none; background: rgba(var(--acento-rgb), var(--tinte-velo)); border: 1px solid rgba(var(--acento-rgb), var(--tinte-borde)); border-radius: var(--radio-chico); padding: var(--esp-3); margin-top: var(--esp-3);"><label style="font-size: var(--txt-2); font-weight: bold; color: var(--accent-text); display:block; margin-bottom: var(--esp-1);"><i class="fas fa-robot"></i> Asistente de Condolencias</label><input type="text" id="m_anecdota" aria-label="Quién era para ti o qué recuerdas" placeholder="Ej: Era mi tío y me enseñó a pescar..." class="input-pro" style="font-size: var(--txt-4); padding: var(--esp-2); width:100%;"><button class="btn-save" style="margin-top: var(--esp-2); font-size: var(--txt-2); padding: var(--esp-2); background: transparent; border: 1px solid var(--borde-control); color: var(--text-main); min-height: 44px;" onclick="generarHomenajeIA()" id="btnGenerarIA">Redactar con IA</button></div></div></div>
+    <div id="mensajeModal" class="system-modal"><div class="modal-body"><button type="button" class="modal-cerrar" aria-label="Cerrar" onclick="cerrarModal('mensajeModal')"><i class="fas fa-xmark"></i></button><h2>Dejar un Recuerdo</h2><div class="form-group"><label for="m_autor">{% if de_familia %}Tu nombre{% else %}Nombre{% endif %}</label><input type="text" id="m_autor" class="input-pro" maxlength="80"></div><div class="form-group"><div class="etiqueta-fila"><label for="m_texto">{% if de_familia %}Tu mensaje{% else %}Mensaje{% endif %}</label><button type="button" class="btn-ia-magic" onclick="abrirAyudaIA()"><i class="fas fa-magic" aria-hidden="true"></i> Ayúdame a inspirarme</button></div><textarea id="m_texto" rows="5" class="input-pro" maxlength="{{ largo_recuerdo }}" aria-describedby="m_restan" oninput="avisarEspacioRestante(this)"></textarea></div><p id="m_restan" class="form-hint" style="margin-bottom: var(--esp-3);" hidden></p><button class="btn-save" id="btnEnviarMsj" onclick="enviarMensaje()">{% if de_familia %}Dejar el mensaje{% else %}Publicar{% endif %}</button><div id="iaHelpBox" style="display:none; background: rgba(var(--acento-rgb), var(--tinte-velo)); border: 1px solid rgba(var(--acento-rgb), var(--tinte-borde)); border-radius: var(--radio-chico); padding: var(--esp-3); margin-top: var(--esp-3);"><label style="font-size: var(--txt-2); font-weight: bold; color: var(--accent-text); display:block; margin-bottom: var(--esp-1);"><i class="fas fa-robot"></i> Asistente de Condolencias</label><input type="text" id="m_anecdota"{% if de_familia %} aria-describedby="m_a_donde_va"{% endif %} aria-label="Quién era para ti o qué recuerdas" placeholder="Ej: Era mi tío y me enseñó a pescar..." class="input-pro" style="font-size: var(--txt-4); padding: var(--esp-2); width:100%;">{% if de_familia %}<p class="form-hint" id="m_a_donde_va">Si usas la ayuda para escribir, lo que cuentes le llega a Google.</p>{% endif %}<button class="btn-save" style="margin-top: var(--esp-2); font-size: var(--txt-2); padding: var(--esp-2); background: transparent; border: 1px solid var(--borde-control); color: var(--text-main); min-height: 44px;" onclick="generarHomenajeIA()" id="btnGenerarIA">Redactar con IA</button></div></div></div>
     <div id="editModal" class="system-modal"><div class="modal-body"><button type="button" class="modal-cerrar" aria-label="Cerrar" onclick="cerrarModal('editModal')"><i class="fas fa-xmark"></i></button><h2>Editar Homenaje</h2><div class="form-group" data-campo="nombre"><label for="e_nombre">Nombre</label><input type="text" id="e_nombre" value="{{ nombre }}" class="input-pro"></div><div class="form-group" data-campo="fechas"><label for="e_fechas">Fechas</label><input type="text" id="e_fechas" value="{{ fechas }}" class="input-pro"></div><div class="form-group" data-campo="frase"><label for="e_memoria">En Memoria de</label><input type="text" id="e_memoria" value="{{ en_memoria_de }}" class="input-pro"></div><div class="form-group" data-campo="cancion"><label for="e_cancion">Canción</label><input type="text" id="e_cancion" value="{{ cancion_favorita }}" class="input-pro"></div><div class="form-group" data-campo="historia"><div class="etiqueta-fila"><label for="e_bio">Historia</label><button type="button" class="btn-ia-magic" onclick="reescribirBiografiaIA(event)"><i class="fas fa-magic" aria-hidden="true"></i> Mejorar el texto</button></div><textarea id="e_bio" rows="4" class="input-pro">{{ biografia }}</textarea><p class="form-hint">Al mejorar el texto, la historia y los nombres de su familia cercana pasan por la IA de Google.</p></div><button class="btn-save" onclick="guardarEdicion()">Guardar</button></div></div>
     <div id="modalPreviewUpload" class="system-modal">
         <div class="modal-body" style="text-align: center;">
@@ -2061,7 +2067,7 @@
             <details class="f-mas" id="f_mas">
                 <summary>Unas palabras y {% if de_familia %}su homenaje{% else %}memorial propio{% endif %} <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
                 <div class="form-group"><label for="f_nota">Unas palabras sobre esta persona (opcional)</label><textarea id="f_nota" class="input-pro" rows="3" maxlength="280" style="font-size:var(--txt-4);"></textarea></div>
-                <div class="form-group"><label for="f_memorial">{% if de_familia %}Dirección de su homenaje, si tiene{% else %}ID memorial propio (opcional){% endif %}</label><input type="text" id="f_memorial" class="input-pro" placeholder="{% if de_familia %}Pega aquí la dirección{% else %}identificador en la plataforma{% endif %}" autocapitalize="none" autocomplete="off" style="font-size:var(--txt-4);"></div>
+                <div class="form-group"><label for="f_memorial">{% if de_familia %}Enlace de su homenaje, si tiene{% else %}ID memorial propio (opcional){% endif %}</label><input type="text" id="f_memorial" class="input-pro" placeholder="{% if de_familia %}Pega aquí el enlace{% else %}identificador en la plataforma{% endif %}" autocapitalize="none" autocomplete="off" style="font-size:var(--txt-4);"></div>
             </details>
 
             {# El aviso va acá y no arriba del formulario a propósito: nada se hace
@@ -4900,7 +4906,8 @@
         // ──── La franja ────
         const franja = n('div.crear.franja-familia', { role: 'status' });
         const conLetras = dia => { const [a, m, d] = dia.split('-'); return new Date(+a, m - 1, +d).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }); };
-        // Contesta [texto, botón], o null si no hay nada que decir.
+        F.conLetras = conLetras;      // la fila del plan dice la misma fecha
+        // Contesta [texto, botón, si va debajo del nombre], o null si no hay nada que decir.
         function comoEsta() {
             const pago = H.pago, precio = pago && pago.estado === 'pendiente' && pago.valor_texto;
             if (H.estado === 'retirado') return ['Este homenaje no se está mostrando. Lo estamos revisando. No se ha borrado nada.', H.ayuda && H.ayuda.general && whatsapp(H.ayuda.general)];
@@ -4908,13 +4915,14 @@
             if (H.estado === 'borrador') return ['Todavía no está publicado.', LLAVE && n('a.btn.btn-secondary', { href: alAsistente(H.paso || 'nacio') }, 'Seguir')];
             if (H.estado === 'guardado') return ['Ahora mismo no se muestra a las visitas.', LLAVE && vuelve('Volver a mostrarlo', 'mostrar')];
             // Con quien entró con la clave no se habla de dinero.
-            if (precio) return ['Falta el pago de este homenaje. Son ' + precio + ' y se paga por Nequi: escríbenos y te decimos cómo. ' + (H.a_la_vista
-                ? 'Todos lo pueden ver hasta el ' + conLetras(pago.hasta) + '. Después lo verá solo la familia, hasta que se pague. No se borra nada.'
-                : 'Por ahora lo ve solo la familia. No se ha borrado nada.'), pago.whatsapp && whatsapp(pago.whatsapp)];
+            // Mientras todos lo ven no hay nada urgente: primero va la persona. Lo que pasa después lo dice la fila del plan.
+            if (precio && H.a_la_vista) return ['Falta el pago de este homenaje: ' + precio + ' por Nequi.' + (pago.hasta ? ' Todos lo pueden ver hasta el ' + conLetras(pago.hasta) + '.' : ''), pago.whatsapp && whatsapp(pago.whatsapp), true];
+            if (precio) return ['Falta el pago de este homenaje. Son ' + precio + ' y se paga por Nequi: escríbenos y te decimos cómo. Por ahora lo ve solo la familia. No se ha borrado nada.', pago.whatsapp && whatsapp(pago.whatsapp)];
             return F.deFamilia && !H.a_la_vista && !F.conLlave ? ['Ahora mismo no se muestra a las visitas. No se ha borrado nada.'] : null;
         }
+        // Aparece donde estaba el botón que se acaba de tocar: un segundo toque de más no puede devolver lo que se pidió.
         function vuelve(texto, orden) {
-            const b = boton(texto, 'btn-secondary', () => manda(b, 'Guardando…', async () => {
+            const nacio = performance.now(), b = boton(texto, 'btn-secondary', () => performance.now() - nacio > 1000 && manda(b, 'Guardando…', async () => {
                 try {
                     const r = (await F.pide(POR_AQUI + '/' + orden, { metodo: 'POST' })).datos;
                     // Si le falta el pago, las visitas siguen sin verlo: lo dice la franja y no se promete otra cosa.
@@ -4930,9 +4938,11 @@
         }
         let dice = null;
         function pintaFranja() {
-            const [texto, accion] = comoEsta() || ['', null], sena = texto + (accion ? accion.textContent + (accion.href || '') : '');
+            const [texto, accion, debajo] = comoEsta() || ['', null], sena = texto + (accion ? accion.textContent + (accion.href || '') : '');
             if (sena === dice) return;      // repetir lo mismo haría que el lector lo volviera a leer
             dice = sena;
+            const nombre = document.querySelector('.main-info .name');
+            if (debajo) nombre.parentNode.append(franja); else nombre.before(franja);
             franja.replaceChildren(...(texto ? [n('p', texto), accion || ''] : []).filter(Boolean));
         }
 
@@ -5127,8 +5137,7 @@
             F.lista(que === 'permiso' ? que : '').then(() => { if (que === 'permiso' && filas.permiso) filas.permiso.boton.click(); });
         }
         document.addEventListener('DOMContentLoaded', () => {
-            const arriba = document.querySelector('.cover-controls'), nombre = document.querySelector('.main-info .name');
-            nombre.parentNode.insertBefore(franja, nombre);
+            const arriba = document.querySelector('.cover-controls');
             arriba.classList.add('con-inicio');
             arriba.insertBefore(n('a.glass-btn.inicio-familia', { href: '/' }, 'Inicio'), arriba.firstChild);
             document.addEventListener('familia:cambio', () => { pintaBarra(); pintaFranja(); if (abierta()) pintaLista(); });
@@ -6366,7 +6375,7 @@
                 });
                 v.pinta([
                     H.contacto_nombre && n('p', 'Queda como responsable ' + H.contacto_nombre + (H.contacto_telefono ? ', ' + H.contacto_telefono : '') + '.'),
-                    quien, eQuien, tel, eTel, casilla, eSi, guarda, boton('Cancelar', 'btn-texto', () => Ventana.cierra()), estado
+                    quien, eQuien, tel, eTel, casilla, eSi, n('p', n('a.enlace', { href: '/privacidad', target: '_blank', rel: 'noopener' }, 'Cómo cuidamos tus datos')), guarda, boton('Cancelar', 'btn-texto', () => Ventana.cierra()), estado
                 ]);
             }
             trae();
@@ -6402,7 +6411,7 @@
                 guardando = false;
             }
             F.abre('Cuánto cuesta', [
-                n('p', 'Es un solo pago, por Nequi. Puedes crearlo y publicarlo primero, y pagar después.' + (dias > 0 ? ' Desde que lo publicas hay ' + dias + ' días.' : '')),
+                n('p', 'Es un solo pago, por Nequi. Puedes crearlo y publicarlo primero, y pagar después.' + (dias > 0 ? ' Desde que lo publicas hay ' + dias + ' días. Si para entonces no se ha pagado, lo verá solo la familia hasta que se pague. No se borra nada.' : '')),
                 n('div.planes', planes().map(p => n('section.plan', [
                     n('h3', p.nombre), n('p.valor', p.precio_texto),
                     n('ul', ['Hasta ' + p.fotos + ' fotos', p.portadas === 1 ? '1 foto arriba' : p.portadas ? p.portadas + ' fotos arriba' : ''].concat(p.incluye || []).filter(Boolean).map(x => n('li', x))),
@@ -6412,7 +6421,9 @@
                 boton('Volver', 'btn-gold', () => Ventana.cierra())
             ], Object.assign({ clase: varios ? 'ancha' : '' }, op));
         }
-        F.parte('plan', { titulo: 'El plan', estado: elPlan, se_ve: h => F.deFamilia && LLAVE && planes().length > 0 && (sinPagar(h) || !!(h.pago && h.pago.subir)), abre: plan });
+        // La franja solo dice hasta cuándo lo ven todos; lo que pasa después se cuenta aquí.
+        const comoVa = h => elPlan(h) + (sinPagar(h) && h.a_la_vista && h.pago.hasta ? '. Todos lo pueden ver hasta el ' + F.conLetras(h.pago.hasta) + '. Después lo verá solo la familia, hasta que se pague. No se borra nada.' : '');
+        F.parte('plan', { titulo: 'El plan', estado: comoVa, se_ve: h => F.deFamilia && LLAVE && planes().length > 0 && (sinPagar(h) || !!(h.pago && h.pago.subir)), abre: plan });
 
         // ──── Dejarlo solo para la familia ────
         function ocultar(op) {

@@ -19,7 +19,7 @@ import database
 
 P = database.PerfilDifunto
 EN_POSTGRES = os.environ["DATABASE_URL"].startswith("postgres")
-RONDAS = 6 if EN_POSTGRES else 60        # el Postgres de prueba atiende de a uno, y tarda
+RONDAS = 6 if EN_POSTGRES and not base.POSTGRES_COMPLETO else 60        # el Postgres del taller atiende de a uno, y tarda
 LUISA = dict(nombre="Luisa Rojas", telefono="310 555 6677", version="1")
 
 
@@ -367,7 +367,7 @@ def prueba_18_dos_publican_la_misma_direccion_a_la_vez():
             base.siembra(con_todo=False, nombre="Eva Sol", identificador=libre)
         vueltas.append(libre)
         return libre
-    if EN_POSTGRES:
+    if EN_POSTGRES and not base.POSTGRES_COMPLETO:
         raise base.Omitida("el Postgres de prueba atiende una transacción a la vez: aquí se esperarían las dos")
     with base.cambia(creacion, identificador_nuevo=se_atraviesa):
         sale = creacion.cambiar_estado("publicar", a.id, **LUISA)
@@ -527,6 +527,22 @@ def prueba_54_las_fotos_de_todo_el_sitio():
         except creacion.NoAhora as e:
             assert e.esperar is None, "estos dos van sin Retry-After"
     assert [asunto for asunto, _ in avisos] == ["Hoy ya va la mitad de las fotos del sitio", "Este mes ya va la mitad de las fotos del sitio"], avisos
+
+
+def prueba_54_uno_solo_no_se_lleva_las_de_todos():
+    """54. Un homenaje sin pagar tiene su propio tope al día, y las demás familias siguen. Uno pago no lo tiene."""
+    dia = "Hoy no alcanzamos a guardar más fotos. Lo demás está guardado. Puedes seguir ahora y poner la foto mañana."
+    a, b = base.siembra(con_todo=False), base.siembra(con_todo=False)
+    antes = creacion.cuanto_va("foto")
+    with base.cambia(creacion, TOPE_FOTOS_HOMENAJE=3, TOPE_FOTOS_DIA=1000, TOPE_FOTOS_MES=1000), base.anota_avisos():
+        assert [creacion.apartar_foto(a.id, False) for _ in range(4)] == ["primera"] + ["foto"] * 3
+        assert _error(creacion.NoAhora, creacion.apartar_foto, a.id, False) == dia
+        assert creacion.cuanto_va("foto") == antes + 3, "lo que no cupo en el homenaje no se cuenta en el sitio"
+        assert [creacion.apartar_foto(b.id, False) for _ in range(2)] == ["primera", "foto"]
+        assert creacion.apartar_foto(a.id, True) == "foto", "a quien pagó no se le cierra"
+        creacion.devolver_foto(a.id, "foto")
+        assert creacion.apartar_foto(a.id, False) == "foto", "lo que no se guardó no gasta"
+    assert creacion.TOPE_FOTOS_DIA > creacion.TOPE_FOTOS_HOMENAJE >= 170, "un premium lleno tiene que caber en un día"
 
 
 def prueba_editar_no_revive_uno_que_se_borra():

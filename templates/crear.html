@@ -171,6 +171,7 @@
   }
   function noAbrio() {
     clearTimeout(reloj); clearTimeout(relojLenta);
+    if (Crear.listo) return;      // ya abrió: no hay nada que reintentar
     var p = pendiente; pendiente = null;
     if (!p) return directo ? pantalla(NO_ABRIO, true) : undefined;
     if (!p.origen) return pantalla(NO_ABRIO, true);
@@ -184,7 +185,8 @@
   function pideUno(url, listo) {
     var css = /\.css/.test(url), n = document.createElement(css ? 'link' : 'script');
     if (css) { n.rel = 'stylesheet'; n.href = direccion(url); } else { n.src = direccion(url); n.async = false; }
-    n.onload = function () { hechos[url] = true; if (pendiente || directo) sigueLlegando(); listo(true); };
+    // El último guion ya abrió la pantalla cuando corre esto: ahí no se vuelve a armar el reloj.
+    n.onload = function () { hechos[url] = true; if (!Crear.listo && (pendiente || directo)) sigueLlegando(); listo(true); };
     n.onerror = function () { n.remove(); fallidos[url] = (fallidos[url] || 0) + 1; listo(false); };
     document.head.appendChild(n);
   }
@@ -220,11 +222,23 @@
       clearTimeout(reloj); clearTimeout(relojLenta);
       var p = pendiente; pendiente = null;
       if (p) { quitaAviso(p.origen); vuelveBoton(p); Crear[p.cual].apply(Crear, p.args); }
+      Crear._avisa({ que: 'listo' });      // la portada pone lo que solo se sabe con los guiones, como la foto que falta por enviar
       return !!p;
     }
   };
 
-  if (directo) { pantalla('Abriendo…'); espera(); }
-  carga();
+  /* En la portada nadie los espera: se piden cuando ya cargó y el navegador está quieto, o apenas alguien toca algo que los necesita.
+     Con ahorro de datos o señal 2g se dejan para el toque, salvo que haya algo empezado aquí: puede faltar por guardar, y eso solo lo mandan ellos. */
+  function cuandoEsteQuieto() {
+    var red = navigator.connection || {};
+    if ((red.saveData || /2g/.test(red.effectiveType || '')) && !empezados().length) return;
+    if (global.requestIdleCallback) requestIdleCallback(carga, { timeout: 4000 });
+    else setTimeout(carga, 1500);      // Safari
+  }
+  if (directo) { pantalla('Abriendo…'); espera(); carga(); }
+  else {
+    global.addEventListener('load', cuandoEsteQuieto);
+    setTimeout(cuandoEsteQuieto, 15000);      // si la letra o una foto no contestan, «load» no llega; y si los guiones fallaron, es otro intento
+  }
 })(window);
 </script>

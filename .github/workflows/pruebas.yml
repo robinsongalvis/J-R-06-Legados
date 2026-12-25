@@ -1,0 +1,76 @@
+name: Pruebas
+
+# Corre todas las pruebas en un equipo parecido al que publica el sitio: Linux,
+# Python 3.11 y un Postgres completo. Dos cosas solo se pueden mirar aquí: que dos
+# personas guardando a la vez no se pisen en Postgres, y cuánta memoria gastan las
+# fotos grandes (el servicio gratuito tiene 512 MB y se reinicia si se pasa).
+#
+# No usa ninguna clave ni dato real: la base es de usar y tirar, y la nube y los
+# avisos son de mentira. No publica nada.
+
+on:
+  push:
+    branches: ["prueba-**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  todas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      POSTGRES_PRUEBAS: postgresql://postgres:x@127.0.0.1:5432
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      # El sitio solo se conecta cifrado: por eso se revisa que «ssl» esté prendido.
+      - name: Prender Postgres
+        run: |
+          sudo systemctl start postgresql.service
+          sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'x'" -c "SHOW ssl" -c "SELECT version()"
+
+      # prueba_de_antes.py compara las respuestas con las del sitio como estaba antes
+      # de que las familias pudieran crear sus homenajes.
+      - name: Traer el main.py de antes
+        run: |
+          git show 15dc8ea:main.py > "$RUNNER_TEMP/main_antes.py"
+          echo "MAIN_DE_ANTES=$RUNNER_TEMP/main_antes.py" >> "$GITHUB_ENV"
+
+      - name: Todas las pruebas
+        run: python pruebas/corre.py
+
+      - name: Las fotos con Postgres
+        if: always()
+        run: python pruebas/subidas_postgres.py
+
+      - name: El sistema de diseño
+        if: always()
+        run: python scripts/design_guard.py
+
+  memoria:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Cuánta memoria gasta cada foto
+        run: python pruebas/subidas_memoria.py
