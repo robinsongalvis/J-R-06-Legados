@@ -1,0 +1,324 @@
+/* La guía, el asistente y «Ya se puede visitar». Va después de comun.css, de donde salen los colores, los botones,
+   los campos y las ventanas. Todo dentro de .crear, para no cambiar nada de la portada. Cómo se usa: LEEME.md. */
+
+/* ---------- El sitio donde todo pasa ---------- */
+html.con-crear, html.con-crear body { background: #14141b; scroll-behavior: auto; }
+html.con-crear body { margin: 0; padding: 0; min-height: 0; overflow-x: visible; -webkit-text-size-adjust: 100%; }
+#crear { position: relative; min-height: 100vh; min-height: 100svh; background: var(--bg-elevado); color-scheme: dark; }
+#crear.en-guia, #crear.en-publicado { background: var(--bg-deep); }
+.crear .fase { position: relative; min-height: 100vh; min-height: 100svh; }
+.crear .una-cosa { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: center; justify-items: center; padding: 32px 24px; text-align: center; }
+.crear .una-cosa > * { width: 100%; max-width: 440px; }
+
+/* ---------- La tarjeta: acompaña de principio a fin ---------- */
+.crear .hoja { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--texto); }
+.crear .hoja .luz { position: absolute; left: 50%; top: 50%; width: 100%; max-width: 640px; height: 100%; min-height: 320px; transform: translate(-50%, -50%) scale(.95); border-radius: 50%; opacity: 0; pointer-events: none; background: radial-gradient(closest-side, rgba(255, 214, 120, .32), rgba(255, 200, 60, .1) 62%, transparent); transition: opacity 1200ms var(--sale), transform 1200ms var(--sale); }
+.crear .hoja.con-luz .luz { opacity: 1; transform: translate(-50%, -50%); }
+.crear .hoja .circulo { box-shadow: 0 0 0 1.5px rgba(255, 215, 0, .3); }
+.crear .hoja .circulo.con-foto { box-shadow: 0 0 0 2px rgba(255, 215, 0, .65); }
+/* Una tarjeta que crece se sale un instante de la pantalla: sin esto Chrome aleja toda la página mientras dura. */
+.crear { overflow-x: clip; }
+/* La que ya viene recortada (del servidor o de la espera) no pasa por foto.js: llena el círculo. */
+.crear .foto-puesta.entera { width: 100%; height: 100%; object-fit: cover; }
+.crear .hoja .foto-puesta { animation: crear-aparece 400ms var(--sale); }
+@keyframes crear-aparece { from { opacity: 0; } }
+/* El renglón vacío y el lleno ocupan el mismo sitio: la tarjeta no salta mientras se llena. */
+.crear .renglon { position: relative; display: grid; place-items: center; width: 100%; }
+.crear .renglon > * { grid-area: 1/1; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.crear .renglon::before { content: ''; grid-area: 1/1; width: var(--ancho, 60%); height: 9px; border-radius: 9px; background: rgba(255, 255, 255, .12); transition: opacity 200ms var(--sale); }
+.crear .r-nombre { --ancho: 58%; min-height: 1.35em; margin-top: 12px; font: 700 var(--nombre, 1.5rem)/1.3 var(--font-title); letter-spacing: -.015em; }
+.crear .r-fechas { --ancho: 34%; min-height: 1.6em; font-size: var(--fechas, 1rem); line-height: 1.5; color: var(--texto-2); }
+.crear .r-palabras { --ancho: 62%; min-height: 1.6em; margin-top: 4px; font-size: var(--palabras, 1rem); line-height: 1.45; }
+.crear .renglon b, .crear .renglon i { font-weight: inherit; font-style: normal; text-wrap: balance; opacity: 0; transition: opacity 260ms var(--sale); }
+.crear .con-nombre .r-nombre::before, .crear .con-fechas .r-fechas::before, .crear .con-palabras .r-palabras::before { opacity: 0; }
+.crear .con-nombre .r-nombre > *, .crear .con-fechas .r-fechas > *, .crear .con-palabras .r-palabras > * { opacity: 1; }
+.crear .r-nombre .falta-nombre { font-weight: 400; font-family: var(--font-body); font-size: 1.125rem; letter-spacing: 0; color: var(--texto-3); }
+.crear .r-historia { margin-top: 8px; }
+.crear .r-historia::before { display: none; }
+.crear .lineas { display: grid; gap: 7px; justify-items: center; width: 100%; padding: 3px 0; }
+.crear .lineas u { display: block; width: 76%; height: 5px; border-radius: 5px; background: rgba(255, 255, 255, .12); overflow: hidden; text-decoration: none; }
+.crear .lineas u:nth-child(2) { width: 84%; }
+.crear .lineas u:nth-child(3) { width: 50%; }
+.crear .lineas u::after { content: ''; display: block; height: 100%; border-radius: 5px; background: rgba(245, 245, 247, .62); transform: scaleX(0); transform-origin: left; transition: transform 420ms var(--sale); }
+.crear .lineas u:nth-child(2)::after { transition-delay: 140ms; }
+.crear .lineas u:nth-child(3)::after { transition-delay: 280ms; }
+.crear .con-historia .lineas u::after { transform: none; }
+.crear .etiqueta { position: absolute; z-index: 3; top: 10px; right: 14px; font-size: .9375rem; line-height: 1.4; color: var(--texto-2); }
+
+/* ---------- La guía ---------- */
+.crear .guia { display: grid; grid-template: "barra" auto "texto" auto "marco" minmax(18.75rem, 1fr) "otra" auto "pie" auto / minmax(0, 1fr); padding-top: env(safe-area-inset-top); overflow: hidden; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.crear .barra { grid-area: barra; display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 8px 12px 0 20px; }
+.crear .barra .btn { margin-left: 10px; }
+.crear .donde { display: grid; gap: 7px; font-size: 1rem; line-height: 1.3; color: var(--texto); }
+.crear .puntos { display: grid; grid-auto-flow: column; justify-content: start; gap: 7px; }
+.crear .puntos i { position: relative; width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, .24); }
+.crear .puntos i::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 50%; background: var(--gold-bright); opacity: 0; transform: scale(.6); transition: transform var(--t-abrir) var(--sale), opacity var(--t-abrir) var(--sale); }
+.crear .puntos i.hecho::after { opacity: 1; transform: none; }
+.crear .puntos i.este { box-shadow: 0 0 0 3px rgba(255, 215, 0, .28); }
+/* Los cinco textos comparten celda: el más largo fija la altura y nada brinca al pasar. */
+.crear .textos { grid-area: texto; display: grid; padding: 10px 0 14px; overflow: hidden; }
+.crear .textos article { grid-area: 1/1; padding: 0 22px; text-align: center; }
+.crear .textos h2 { font-size: clamp(1.5rem, 6.8vw, 2.75rem); }
+.crear .textos p { margin-top: 5px; color: var(--texto-2); }
+/* El marco es el asistente en pequeño. Repite lo que dice el texto: su letra crece con la de la persona, hasta donde cabe. */
+.crear .zona-marco { grid-area: marco; display: flex; justify-content: center; min-height: 0; padding: 0 24px; }
+.crear .marco { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 342px; height: 100%; min-height: 0; max-height: 30em; font-size: min(1rem, 20px); border-radius: 28px; background: var(--bg-elevado); box-shadow: inset 0 0 0 1px var(--linea), 0 24px 60px -24px rgba(0, 0, 0, .9); overflow: hidden; isolation: isolate; }
+.crear .marco .etiqueta { top: 9px; font-size: .9375em; }
+.crear .marco .hoja { --foto: clamp(56px, 9vh, 84px); --nombre: 1.375em; --fechas: .9375em; --palabras: 1em; flex: 1; min-height: 0; padding: 10px 16px 6px; }
+.crear .marco .r-nombre { margin-top: 7px; }
+.crear .marco .r-palabras { margin-top: 1px; }
+.crear .marco .r-historia { margin-top: 5px; }
+.crear .marco .lineas { gap: 6px; padding: 2px 0; }
+.crear .retrato { position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 50%; overflow: hidden; opacity: 0; transition: opacity 400ms var(--sale); }
+.crear .retrato svg { width: 100%; height: 100%; }
+.crear .con-foto .retrato { opacity: 1; }
+.crear .controles { position: relative; flex: none; height: 12.25em; border-radius: 22px 22px 0 0; background: var(--capa); box-shadow: inset 0 1px 0 var(--linea); overflow: hidden; }
+.crear .control, .crear .sub { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+.crear .sub { display: grid; align-content: center; gap: 9px; padding: 12px 18px 14px; transition: transform 300ms var(--mueve), opacity 220ms var(--sale); }
+.crear .sub.antes { transform: translateX(-100%); opacity: 0; }
+.crear .sub.despues { transform: translateX(100%); opacity: 0; }
+.crear .m-pregunta { font: 700 1.125em/1.25 var(--font-title); color: var(--texto); }
+.crear .m-campo { display: flex; align-items: center; min-height: 2.75em; padding: 0 14px; border-radius: 13px; background: var(--hueco); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); color: var(--texto); font-size: 1em; }
+.crear .m-campo.alto { align-items: flex-start; min-height: 4.9em; padding-top: 10px; line-height: 1.45; }
+.crear .m-campo.escribiendo { box-shadow: inset 0 0 0 2px var(--gold-bright); }
+.crear .m-campo span { min-height: 1.4em; }
+.crear .m-campo.escribiendo span::after { content: ''; display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; vertical-align: -.16em; background: var(--gold-bright); }
+.crear .m-dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.crear .m-dos small { display: block; margin-bottom: 3px; font-size: .9375em; color: var(--texto-2); }
+.crear .m-btn { display: flex; align-items: center; justify-content: center; min-height: 3em; padding: 0 18px; border-radius: 1.5em; background: var(--gold-bright); color: var(--sobre-acento); font-weight: 600; line-height: 1.2; text-align: center; transition: transform var(--t-toque) var(--sale); }
+.crear .m-opcion { display: flex; align-items: center; justify-content: center; min-height: 2.6em; border-radius: 1.3em; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); color: var(--texto); transition: transform var(--t-toque) var(--sale); }
+.crear .m-opcion.puesta { box-shadow: inset 0 0 0 2px var(--gold-bright); }
+.crear .marco .tocado { transform: scale(.95); }
+/* En reposo el único dorado es el botón de verdad: nadie debe intentar tocar el del dibujo. */
+.crear .m-btn.gris, .crear .en-reposo .m-btn { background: rgba(255, 255, 255, .1); color: var(--texto); }
+.crear .visto { display: flex; align-items: center; justify-content: center; color: var(--texto); opacity: 0; transform: translateY(6px); transition: opacity 220ms var(--sale), transform 220ms var(--sale); }
+.crear .visto.si { opacity: 1; transform: none; }
+.crear .visto svg { flex: none; width: 22px; height: 22px; margin-right: 9px; color: var(--gold-bright); }
+.crear .galeria { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 10px; height: min(18.25em, 80%); padding: 10px 14px 14px; border-radius: 22px 22px 0 0; background: #262631; transform: translateY(102%); transition: transform 280ms var(--panel); }
+.crear .galeria.arriba { transform: none; }
+.crear .galeria::before { content: ''; width: 40px; height: 4px; margin: 0 auto; border-radius: 4px; background: rgba(255, 255, 255, .3); }
+.crear .galeria strong { font-weight: 600; font-size: 1em; color: var(--texto); text-align: center; }
+.crear .fotos { display: grid; grid-template: minmax(0, 1fr) minmax(0, 1fr) / repeat(3, minmax(0, 1fr)); gap: 7px; min-height: 0; }
+.crear .fotos svg { width: 100%; height: 100%; border-radius: 10px; transition: transform var(--t-toque) var(--sale); }
+.crear .fotos .elegida { box-shadow: 0 0 0 3px var(--gold-bright); }
+.crear .vuela { position: absolute; z-index: 5; left: 0; top: 0; border-radius: 50%; overflow: hidden; transform-origin: 0 0; pointer-events: none; }
+.crear .vuela svg { width: 100%; height: 100%; }
+.crear .vuela.letra { overflow: visible; border-radius: 0; color: var(--gold-bright); white-space: nowrap; }
+/* La mano señala, toca y se va. Nunca se queda encima de lo que hay que leer. */
+.crear .mano { position: absolute; z-index: 6; left: 0; top: 0; width: 38px; height: 46px; opacity: 0; pointer-events: none; transition: transform 620ms var(--mueve), opacity 200ms var(--sale); }
+.crear .mano svg { transition: transform var(--t-toque) var(--sale); transform-origin: 40% 0; }
+.crear .mano.baja svg { transform: scale(.88); }
+.crear .mano::before { content: ''; position: absolute; left: -9px; top: -14px; width: 46px; height: 46px; border-radius: 50%; background: rgba(255, 255, 255, .55); opacity: 0; transform: scale(.6); transition: opacity 300ms var(--sale), transform 300ms var(--sale); }
+.crear .mano.baja::before { opacity: .7; transform: none; transition-duration: 90ms; }
+.crear .otra { grid-area: otra; display: flex; justify-content: center; align-items: center; min-height: 3rem; }
+.crear .otra .btn { opacity: 0; visibility: hidden; transition: opacity 200ms var(--sale), visibility 0s 200ms, transform var(--t-toque) var(--sale); }
+.crear .otra .btn.si { opacity: 1; visibility: visible; transition: opacity 200ms var(--sale), transform var(--t-toque) var(--sale); }
+.crear .pie { grid-area: pie; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 12px; padding: 2px 20px 0; margin-bottom: calc(14px + env(safe-area-inset-bottom)); }
+.crear .pie .btn { width: 100%; padding: 6px 12px; }
+.crear .pie.fija.pegada::before { right: 0; left: 0; }
+
+/* ---------- El asistente ---------- */
+.crear .asistente { display: flex; flex-direction: column; background: var(--bg-elevado); --fondo: var(--capa); }
+.crear .cabeza { position: -webkit-sticky; position: sticky; top: 0; z-index: 5; padding-top: env(safe-area-inset-top); background: var(--bg-elevado); }
+.crear .barra-asis { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; min-height: 60px; padding: 6px 8px 0; }
+.crear .barra-asis .donde { justify-items: center; text-align: center; }
+.crear .barra-asis .btn { justify-self: start; padding: 4px 12px; font-weight: 600; text-decoration: none; }
+.crear .barra-asis .btn:last-child { justify-self: end; }
+.crear .tramos { display: grid; grid-auto-flow: column; justify-content: center; gap: 5px; }
+.crear .tramos i { width: 22px; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .22); overflow: hidden; }
+.crear .tramos i::after { content: ''; display: block; height: 100%; border-radius: 4px; background: var(--gold-bright); transform: scaleX(0); transform-origin: left; transition: transform 340ms var(--sale); }
+.crear .tramos i.hecho::after { transform: none; }
+
+.crear .mia { --foto: clamp(84px, 13.4vh, 128px); --nombre: 1.6875rem; --fechas: 1.0625rem; --palabras: 1.0625rem; flex: 1 0 auto; padding: 10px 20px 14px; }
+/* Lo que está en blanco no se enseña como un hueco por llenar, menos en la pregunta que lo llena. */
+.crear .mia:not(.pide-nombre):not(.con-nombre) .r-nombre, .crear .mia:not(.pide-frase):not(.con-palabras) .r-palabras, .crear .mia:not(.con-historia) .r-historia, .crear .mia.sin-historia .r-historia, .crear .mia:not(.pide-fechas):not(.con-fechas) .r-fechas { display: none; }
+.crear .hoja .r-nombre .falta-nombre { opacity: 0; }
+.crear .mia.pide-nombre:not(.con-nombre) .r-nombre::before { opacity: 0; }
+.crear .mia.pide-nombre:not(.con-nombre) .falta-nombre { opacity: 1; }
+.crear .trozo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 30em; font-size: 1rem; line-height: 1.4; color: var(--texto-2); overflow: hidden; }
+.crear .mia.grande { --foto: clamp(150px, 26vh, 220px); }
+/* En pantallas bajas, con el teclado abierto o con letra grande la tarjeta se acuesta: se encoge ella, no el texto. */
+.crear .mia.fila { --foto: 64px; --nombre: 1.3125rem; --fechas: 1rem; --palabras: 1rem; flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-content: center; align-items: center; width: 100%; max-width: 560px; margin-left: auto; margin-right: auto; padding: 4px 20px 12px; text-align: left; }
+.crear .mia.fila .circulo { grid-row: 1 / span 4; }
+.crear .mia.fila .renglon { grid-column: 2; justify-items: start; margin: 0; }
+.crear .mia.fila .renglon b, .crear .mia.fila .renglon i { text-wrap: pretty; }
+.crear .mia.fila .r-nombre { line-height: 1.2; }
+.crear .mia.fila .r-fechas { min-height: 1.45em; line-height: 1.4; }
+.crear .mia.fila .r-palabras { min-height: 1.35em; line-height: 1.35; }
+.crear .mia.fila .trozo { -webkit-line-clamp: 1; max-width: 100%; }
+.crear .mia.fila .luz { display: none; }
+.crear .mia.fila.grande { --foto: 118px; }
+.crear .mia.escondida { display: none; }
+
+.crear .cajon { position: relative; flex: none; padding: 20px var(--lado) calc(8px + env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; background: var(--capa); box-shadow: inset 0 1px 0 var(--linea); }
+.crear .mia.escondida + .cajon, .crear .mia.fila + .cajon { flex: 1 0 auto; }
+.crear .cajon > * { width: 100%; max-width: 520px; margin-left: auto; margin-right: auto; }
+.crear .preguntas { position: relative; }
+.crear .pregunta { display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; }
+.crear .pregunta.sale { position: absolute; top: 0; right: 0; left: 0; pointer-events: none; }
+.crear .pregunta h2 + p { margin-top: -5px; }
+.crear .pregunta .btn { width: 100%; }
+.crear .pregunta .junto-al-texto { width: auto; justify-self: start; margin: -4px 0 -4px -14px; text-align: left; justify-content: flex-start; }
+.crear .pregunta .btn-texto { color: var(--texto); }
+.crear .enlace { display: inline; padding: 0; color: var(--texto); font: inherit; text-decoration: underline; text-decoration-color: rgba(255, 215, 0, .55); text-underline-offset: .25em; }
+/* Va dentro de un párrafo: el renglón se queda de su alto y lo que crece es el sitio donde se puede tocar. */
+.crear button.enlace, .crear a.enlace { position: relative; }
+.crear button.enlace::after, .crear a.enlace::after { content: ''; position: absolute; top: -13px; right: -6px; bottom: -13px; left: -6px; }
+.crear .campo textarea.crece { overflow: hidden; }
+.crear .fechas-campos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); gap: 12px; }
+.crear .fechas-campos .campo:last-child { grid-column: 1 / -1; }
+.crear .trampa { position: absolute; left: -9999px; top: 0; width: 1px; height: 1px; overflow: hidden; }
+.crear .cajon > .estado { margin-top: 12px; }
+.crear .estado .enlace { margin-left: .3em; }
+.crear .pie-asis { display: flex; justify-content: center; }
+.crear .pie-asis .btn { color: var(--texto-2); }
+.crear .resumen { padding: 14px 0 0; border-top: 1px solid var(--linea); }
+.crear .planes { display: grid; gap: 18px; }
+.crear .plan { display: grid; gap: 8px; align-content: start; padding-top: 14px; border-top: 1px solid var(--linea); }
+.crear .plan h3 { font-size: 1.125rem; }
+.crear .plan li { line-height: 1.45; color: var(--texto-2); }
+.crear .plan .btn { width: 100%; margin-top: 4px; }
+.crear .plan .valor { color: var(--texto); font-weight: 600; }
+/* Al correrse hasta verse, no queda debajo del botón «Volver», que va pegado abajo. */
+.crear .plan .estado { color: var(--texto); scroll-margin: 90px 0 calc(6.5rem + env(safe-area-inset-bottom)); }
+.crear .trampa input { width: 1px; height: 1px; }
+
+/* La tarjeta se va de la pantalla solo cuando el servidor contestó que sí. */
+.crear .cabeza, .crear .cajon { transition: opacity 260ms var(--sale), transform 260ms var(--sale); }
+.crear .asistente.quieto .cabeza { opacity: 0; pointer-events: none; }
+.crear .asistente.quieto .cajon { opacity: 0; transform: translateY(24px); pointer-events: none; }
+
+/* ---------- Ya se puede visitar ---------- */
+.crear .publicado { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: center; justify-items: center; padding: 20px 24px calc(16px + env(safe-area-inset-bottom)); overflow: hidden; text-align: center; background: var(--bg-deep); }
+.crear .publicado .hoja { --foto: clamp(92px, 19vh, 176px); --nombre: clamp(1.75rem, 8.2vw, 2.625rem); --fechas: 1.0625rem; --palabras: 1.125rem; width: 100%; max-width: 460px; margin-bottom: 8px; }
+.crear .publicado .hoja .r-nombre { margin-top: 16px; }
+.crear .publicado .r-historia, .crear .publicado .hoja:not(.con-fechas) .r-fechas, .crear .publicado .hoja:not(.con-palabras) .r-palabras { display: none; }
+.crear .publicado h1 { max-width: 17em; font-size: clamp(1.4375rem, 6vw, 2rem); }
+.crear .publicado .acciones { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; width: 100%; max-width: 440px; }
+.crear .publicado .acciones .btn { width: 100%; }
+.crear .tarda { opacity: 0; transform: translateY(8px); transition: opacity 700ms var(--sale), transform 700ms var(--sale); }
+.crear .tarda.si { opacity: 1; transform: none; }
+
+/* ---------- Tableta de pie: el dibujo arriba y el texto debajo ---------- */
+@media (min-width: 600px) and (max-width: 899px) and (min-height: 860px) {
+  .crear .guia { grid-template: "barra" auto "aire" 1fr "marco" auto "otra" auto "texto" auto "pie" auto "suelo" 1.2fr / minmax(0, 1fr); }
+  .crear .barra { padding: 14px 24px 0 32px; }
+  .crear .marco { width: 420px; max-width: 420px; height: 34em; max-height: none; }
+  .crear .marco .hoja { --foto: 104px; --nombre: 1.6875em; --fechas: 1em; --palabras: 1.0625em; }
+  .crear .controles { height: 13.5em; }
+  .crear .galeria { height: 340px; }
+  .crear .textos { padding: 12px 0 24px; }
+  .crear .textos article { padding: 0 64px; }
+  .crear .textos p { max-width: 26em; margin: 10px auto 0; font-size: 1.25rem; }
+  .crear .guia .pie { width: 100%; max-width: 460px; margin-left: auto; margin-right: auto; }
+  .crear .barra-asis { padding: 14px 20px 0; }
+  .crear .mia { --foto: 168px; --nombre: 2.25rem; --fechas: 1.125rem; --palabras: 1.1875rem; }
+  .crear .mia.grande { --foto: 260px; }
+  .crear .mia .renglon { max-width: 480px; }
+  .crear .cajon { padding: 36px 20px calc(28px + env(safe-area-inset-bottom)); }
+}
+
+/* ---------- Computador y tableta acostada: la tarjeta a la izquierda y la pregunta a la derecha ---------- */
+@media (min-width: 900px) and (min-height: 560px) {
+  #crear { --borde-pantalla: max(48px, calc((100vw - 1120px) / 2)); }
+  .crear .guia { grid-template: "barra barra" auto ". marco" 1fr "texto marco" auto "pie marco" auto ". marco" 1fr ". otra" auto / minmax(0, 1.05fr) minmax(0, .95fr); column-gap: 56px; padding: 0 var(--borde-pantalla) 20px; }
+  .crear .barra { min-height: 72px; padding: 18px 0 0; }
+  .crear .textos { padding: 0; }
+  .crear .textos article { padding: 0; text-align: left; }
+  .crear .textos p { max-width: 24em; margin-top: 14px; font-size: 1.25rem; }
+  .crear .zona-marco { align-items: center; padding: 0; }
+  .crear .marco { width: 400px; max-width: 400px; height: 100%; max-height: 560px; }
+  .crear .marco .hoja { --foto: 104px; --nombre: 1.6875em; --fechas: 1em; --palabras: 1.0625em; }
+  .crear .controles { height: 13.5em; }
+  .crear .galeria { height: min(340px, 80%); }
+  .crear .guia .pie { grid-template-columns: 150px 220px; justify-content: start; position: static; padding: 28px 0 0; margin: 0; }
+  .crear .guia .pie::before { display: none; }
+
+  .crear .asistente { display: grid; grid-template: "barra barra" auto "hoja cajon" 1fr / minmax(0, 1fr) minmax(0, 530px); column-gap: 56px; padding: 0 var(--borde-pantalla) 32px; }
+  .crear .cabeza { grid-area: barra; }
+  .crear .barra-asis { min-height: 76px; padding: 18px 0 0; }
+  .crear .barra-asis .btn:first-child { margin-left: -12px; }
+  .crear .barra-asis .btn:last-child { margin-right: -12px; }
+  .crear .mia, .crear .mia.fila, .crear .mia.escondida { --foto: 168px; --nombre: 2.25rem; --fechas: 1.125rem; --palabras: 1.1875rem; grid-area: hoja; display: flex; position: -webkit-sticky; position: sticky; top: 110px; align-self: center; padding: 0; text-align: center; }
+  .crear .mia.grande { --foto: min(38vh, 280px); }
+  .crear .cajon, .crear .mia.escondida + .cajon, .crear .mia.fila + .cajon { grid-area: cajon; align-self: center; padding: 32px 32px 14px; border-radius: 28px; box-shadow: inset 0 0 0 1px var(--linea); }
+  .crear .fechas-campos { grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr) minmax(0, 1.2fr); }
+  .crear .fechas-campos .campo:last-child { grid-column: auto; }
+  .crear .planes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .crear .plan { padding-top: 0; border-top: 0; }
+  .crear .panel.ancha { max-width: 640px; }
+  .crear .publicado .hoja { --foto: min(24vh, 190px); }
+  .crear .publicado .acciones { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); max-width: 560px; }
+  .crear .publicado .acciones .entera { grid-column: 1 / -1; }
+}
+
+/* ---------- Celulares bajos, o con las barras del navegador puestas: se encoge el dibujo, no el texto ---------- */
+@media (max-width: 899px) and (max-height: 740px) {
+  .crear .textos { padding: 8px 0 6px; }
+  .crear .controles { height: 11.25em; }
+  .crear .sub { gap: 6px; padding: 9px 16px 10px; }
+  .crear .m-btn { min-height: 2.75em; }
+  .crear .marco .hoja { --foto: 68px; --nombre: 1.25em; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-content: center; align-items: center; padding: 26px 18px 8px; text-align: left; }
+  .crear .marco .circulo { grid-row: 1 / span 4; }
+  .crear .marco .hoja .renglon { grid-column: 2; justify-items: start; margin-top: 0; }
+  .crear .marco .lineas { justify-items: start; gap: 5px; }
+  .crear .marco .hoja .luz { min-height: 0; }
+  .crear .m-campo { min-height: 2.5em; }
+  .crear .m-campo.alto { min-height: 3.9em; padding-top: 7px; line-height: 1.4; }
+  .crear .cajon { padding-top: 14px; }
+  .crear .pregunta { gap: 9px; }
+  .crear .pregunta h2 { font-size: 1.4375rem; }
+}
+@media (max-height: 600px) and (max-width: 899px) {
+  html:not(.letra-grande) .crear .guia { grid-template-rows: auto auto minmax(14.5rem, 1fr) auto auto; }
+  .crear .textos { padding: 4px 0 2px; }
+  .crear .textos p { margin-top: 2px; line-height: 1.38; }
+  .crear .marco .hoja { --foto: 58px; --nombre: 1.125em; padding: 6px 16px 4px; }
+  .crear .marco .lineas { gap: 3px; }
+  .crear .controles { height: 8.25em; }
+  .crear .sub { gap: 4px; padding: 5px 16px 7px; }
+  .crear .m-campo { min-height: 2.3em; }
+  .crear .m-campo.alto { min-height: 3.3em; padding-top: 4px; }
+}
+@media (max-width: 374px) {
+  .crear { --lado: 18px; }
+  .crear .textos article { padding: 0 18px; }
+  .crear .barra { padding-left: 16px; }
+  .crear .barra .btn-chico { padding: 4px 13px; }
+  .crear .pie { padding-left: 18px; padding-right: 18px; }
+  .crear .barra-asis .btn { padding: 4px 9px; }
+}
+
+/* ---------- Letra agrandada por la persona: se deja bajar, no se aprieta ---------- */
+.letra-grande .crear .guia { display: flex; flex-direction: column; overflow: visible; overflow-x: hidden; }
+.letra-grande .crear .barra { order: 1; flex-wrap: wrap; }
+.letra-grande .crear .textos { order: 2; }
+.letra-grande .crear .zona-marco { order: 3; flex: none; padding: 0 16px; }
+.letra-grande .crear .otra { order: 4; }
+.letra-grande .crear .pie { order: 5; grid-template-columns: minmax(0, 1fr); }
+.letra-grande .crear .marco { width: 100%; max-width: 24em; height: 26em; max-height: none; }
+.letra-grande .crear .barra-asis { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-bottom: 12px; }
+.letra-grande .crear .barra-asis .donde { grid-row: 2; grid-column: 1 / -1; }
+.letra-grande .crear .mia.fila:not(.pide-frase) .r-palabras { display: none; }
+.letra-grande .crear .mia.fila { --foto: 56px; --nombre: 1.125rem; }
+.letra-grande .crear .mia .junto { white-space: normal; }
+.letra-grande .crear .fechas-campos { grid-template-columns: minmax(0, 1fr); }
+
+@media (prefers-reduced-motion: reduce) {
+  /* Quedan los fundidos cortos; se va todo lo que cambia de sitio o de tamaño. */
+  .crear .hoja .luz, .crear .retrato, .crear .tarda, .crear .sub, .crear .visto, .crear .cabeza, .crear .cajon { transition: opacity 200ms linear; }
+  .crear .hoja .luz { transform: translate(-50%, -50%); }
+  .crear .tarda, .crear .visto { transform: none; }
+  .crear .lineas u::after, .crear .tramos i::after, .crear .puntos i::after, .crear .galeria { transition: none; }
+  .crear .hoja .foto-puesta { animation-duration: 200ms; }
+  .crear .mano { display: none; }
+}
+
+/* Aquí el pegado es el mismo botón, no una caja que lo envuelve: se vuelve a pintar su fondo encima del velo que tapa lo de atrás. */
+.crear .btn.fija.pegada::after { content: ''; position: absolute; z-index: -1; top: 0; right: 0; bottom: 0; left: 0; border-radius: inherit; background: inherit; pointer-events: none; }
+
+/* De la guía al asistente: el marco del ejemplo crece hasta ser la pantalla. */
+.crear .telon { position: absolute; left: 0; right: 0; top: 0; height: 100vh; height: 100svh; border-radius: 28px; background: var(--bg-elevado); transform-origin: 0 0; pointer-events: none; }
+/* En una ventana el botón pegado deja debajo la orilla del panel: el velo llega hasta abajo para que no asome texto. */
+.crear .panel .btn.fija.pegada::before { bottom: -48px; }
+.crear .error .btn-texto { background: none; }

@@ -1,0 +1,3144 @@
+{
+  "version": 1,
+  "notas": [
+    "Lo que contesta el servidor, ruta por ruta (ESPEC_SERVIDOR.md 10.1 y prueba 3, con los cambios de ADENDA.md). Si algo no coincide, mandan ADENDA.md y después ESPEC_SERVIDOR.md.",
+    "Todo error es {\"detail\": texto}. Aquí cada error trae codigo y detail. cuando y retry_after son explicaciones de este archivo: no van en el cuerpo de la respuesta.",
+    "retry_after solo aparece donde la respuesta lleva el encabezado Retry-After. Con él, la página espera y reintenta sola; sin él, muestra el texto y no insiste.",
+    "errores son los propios de la ruta. errores_comunes nombra grupos de la lista errores_comunes de arriba, que también puede dar.",
+    "Lo que va entre llaves lo pone el servidor: {n}, {N}, {M}, {nombre} y {MAX_FAMILIARES}, que hoy es 200. Cuando sobra una sola letra dice «Sobra 1 letra.»",
+    "Las rutas de hoy siguen contestando 422 si el cuerpo está mal formado. Las nuevas contestan el 400 de lectura.",
+    "respuesta en null quiere decir que no es JSON: respuesta_tipo dice qué es.",
+    "entrada con entrada_tipo multipart/form-data: las claves son los nombres de los campos y los valores, archivos.",
+    "Las rutas de hoy que no están en esta lista no cambian su entrada ni su respuesta, pero la guardia y los errores comunes también valen para ellas. /docs, /redoc y /openapi.json contestan 404.",
+    "Un null del ejemplo puede traer un valor en otro momento: ver la tabla de cada objeto en ESPEC_SERVIDOR.md."
+  ],
+  "errores_comunes": {
+    "cualquiera": [
+      {
+        "codigo": 403,
+        "detail": "Abre el homenaje en su propia página para cambiarlo.",
+        "cuando": "la petición viene de otro sitio; no en GET"
+      },
+      {
+        "codigo": 403,
+        "detail": "No tienes permiso para cambiar este homenaje."
+      },
+      {
+        "codigo": 403,
+        "detail": "Esto no viene incluido en este homenaje. Si lo necesitas, escríbenos por WhatsApp.",
+        "cuando": "su plan no lo trae"
+      },
+      {
+        "codigo": 404,
+        "detail": "No encontramos este homenaje.",
+        "cuando": "no existe, o quien pide no lo puede ver: el mismo cuerpo en los dos casos"
+      },
+      {
+        "codigo": 413,
+        "detail": "Eso pesa demasiado."
+      },
+      {
+        "codigo": 429,
+        "detail": "Vamos muy rápido. Espera un momento.",
+        "retry_after": "1 a 60"
+      },
+      {
+        "codigo": 500,
+        "detail": "No alcanzó a guardarse. Inténtalo otra vez."
+      }
+    ],
+    "lectura": [
+      {
+        "codigo": 400,
+        "detail": "No pudimos leer lo que enviaste. Inténtalo otra vez.",
+        "cuando": "cuerpo mal formado, campo de otro tipo o campo desconocido"
+      }
+    ],
+    "quitado": [
+      {
+        "codigo": 409,
+        "detail": "Este homenaje se quitó. Para cambiarlo, toca primero Deshacer.",
+        "cuando": "el homenaje está quitado y quien pide es de la familia"
+      }
+    ],
+    "retirado": [
+      {
+        "codigo": 403,
+        "detail": "Este homenaje no se está mostrando. Lo estamos revisando. No se ha borrado nada.",
+        "cuando": "el homenaje está retirado y quien pide es de la familia"
+      }
+    ],
+    "permiso_para_cambiar": [
+      {
+        "codigo": 403,
+        "detail": "No tienes permiso para cambiar este homenaje.",
+        "cuando": "homenaje de familia, sin llave, pase, clave ni sesión del panel"
+      },
+      {
+        "codigo": 403,
+        "detail": "PIN familiar requerido o incorrecto",
+        "cuando": "memorial de antes"
+      },
+      {
+        "codigo": 429,
+        "detail": "Demasiados intentos fallidos. Vuelve a intentarlo en {n} minutos.",
+        "cuando": "seis claves equivocadas en 15 minutos con X-Family-Pin"
+      }
+    ],
+    "exigir_llave": [
+      {
+        "codigo": 403,
+        "detail": "Eso se hace desde el panel.",
+        "cuando": "administración"
+      },
+      {
+        "codigo": 403,
+        "detail": "Eso se hace desde el celular donde se creó o con el enlace privado. ¿Ya no los tienes? Escríbenos por WhatsApp.",
+        "cuando": "quien entró con la clave o con un pase"
+      },
+      {
+        "codigo": 403,
+        "detail": "No tienes permiso para cambiar este homenaje.",
+        "cuando": "nadie"
+      }
+    ],
+    "panel": [
+      {
+        "codigo": 401,
+        "detail": "No autorizado",
+        "cuando": "sin sesión, exista o no el homenaje"
+      },
+      {
+        "codigo": 401,
+        "detail": "Sesión expirada o inválida",
+        "cuando": "exista o no el homenaje"
+      }
+    ]
+  },
+  "rutas": [
+    {
+      "metodo": "POST",
+      "direccion": "/api/homenajes",
+      "nueva": true,
+      "seccion": "4.3",
+      "quien": "cualquiera",
+      "entrada": {
+        "llave": "9f2c4be17a60d3585e1b7c0a94d2f6e3",
+        "nombres": "Rosalba",
+        "apellidos": "Díaz",
+        "web": ""
+      },
+      "codigo": 201,
+      "respuesta": {
+        "identificador": "rosalba-diaz-6z38wv",
+        "estado": "borrador",
+        "nombre": "Rosalba Díaz"
+      },
+      "errores": [
+        {
+          "codigo": 400,
+          "detail": "No pudimos leer lo que enviaste. Inténtalo otra vez.",
+          "cuando": "también si web trae algo o la llave tiene otra forma"
+        },
+        {
+          "codigo": 503,
+          "detail": "En este momento no estamos recibiendo homenajes nuevos."
+        },
+        {
+          "codigo": 400,
+          "detail": "Escribe al menos un nombre para poder empezar."
+        },
+        {
+          "codigo": 400,
+          "detail": "Sobran {n} letras.",
+          "cuando": "nombres y apellidos pasan de 120"
+        },
+        {
+          "codigo": 429,
+          "detail": "Desde esta conexión se han empezado muchos homenajes. Lo que escribiste queda en este aparato. Inténtalo en una hora."
+        },
+        {
+          "codigo": 503,
+          "detail": "Hoy no podemos empezar más homenajes. Lo que escribiste queda en este aparato: mañana sigues donde ibas."
+        },
+        {
+          "codigo": 503,
+          "detail": "No alcanzó a guardarse. Inténtalo otra vez.",
+          "cuando": "tres direcciones seguidas ya estaban ocupadas (1.6)",
+          "retry_after": "2"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera"
+      ],
+      "nota": "Pone la galleta familia_{id}. Si esa llave ya tenía uno, contesta 200 con el mismo cuerpo. Los errores van en este orden."
+    },
+    {
+      "metodo": "GET",
+      "direccion": "/api/homenajes/{identificador}",
+      "nueva": true,
+      "seccion": "4.3",
+      "quien": "llave, clave o administración",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": {
+        "identificador": "rosalba-diaz-6z38wv",
+        "url": "/perfil/rosalba-diaz-6z38wv",
+        "enlace_visitas": "",
+        "direccion_qr": "",
+        "estado": "borrador",
+        "creado_por": "familia",
+        "permiso": "llave",
+        "nombre": "Rosalba Díaz Pérez",
+        "nombres": "Rosalba",
+        "apellidos": "Díaz Pérez",
+        "fechas": "12 de marzo de 1948 - 3 de junio de 2023",
+        "biografia": "",
+        "en_memoria_de": "",
+        "cancion_favorita": "",
+        "paso": "foto",
+        "foto_perfil": "",
+        "portadas": [],
+        "galeria": [
+          {
+            "id": 41,
+            "url": "https://res.cloudinary.com/ejemplo/image/upload/v1/memoriales/h87/galeria/3f2a.jpg"
+          }
+        ],
+        "audio_voz": "",
+        "tiene_clave": false,
+        "se_borra_el": null,
+        "quitado_el": null,
+        "plan": "basico",
+        "funciones": {
+          "audio": false,
+          "mapa": false,
+          "temas": false,
+          "video_portada": false,
+          "arbol_pdf": false
+        },
+        "fotos_que_caben": 29,
+        "portadas_que_caben": 1,
+        "audio_cabe": false,
+        "a_la_vista": false,
+        "pago": {
+          "estado": "pendiente",
+          "valor_texto": "$50.000",
+          "hasta": null,
+          "subir": null,
+          "whatsapp": "https://wa.me/573203574674?text=Hola%2C%20Legados%20Angels.%20Quiero%20pagar%20el%20homenaje%20de%20Rosalba%20D%C3%ADaz%20P%C3%A9rez.%20Plan%20B%C3%A1sico%2C%20%2450.000.%20C%C3%B3digo%20k7m3xw."
+        },
+        "contacto_nombre": "",
+        "contacto_telefono": "",
+        "autorizacion": {
+          "version": "1",
+          "texto": "Soy responsable de este homenaje. Quien recordamos aquí falleció, y soy de su familia o una persona cercana. Las personas vivas que aparecen me dieron permiso. Si hay menores de edad, me lo dieron sus padres. Acepto que Legados Angels guarde y muestre lo que pusimos.",
+          "aceptada_el": null,
+          "aceptada_por": ""
+        }
+      },
+      "errores": [
+        {
+          "codigo": 403,
+          "detail": "No tienes permiso para cambiar este homenaje.",
+          "cuando": "un visitante, en uno publicado"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera"
+      ],
+      "nota": "Es objetos.Homenaje. Renueva la galleta de la familia."
+    },
+    {
+      "metodo": "PATCH",
+      "direccion": "/api/homenajes/{identificador}",
+      "nueva": true,
+      "seccion": "4.3",
+      "quien": "llave, clave o administración",
+      "entrada": {
+        "fechas": "12 de marzo de 1948 - 3 de junio de 2023",
+        "paso": "foto"
+      },
+      "codigo": 200,
+      "respuesta": {
+        "guardado": true
+      },
+      "errores": [
+        {
+          "codigo": 400,
+          "detail": "No pudimos leer lo que enviaste. Inténtalo otra vez.",
+          "cuando": "paso que no existe, campo desconocido, o plan cuando algún precio está en 0"
+        },
+        {
+          "codigo": 400,
+          "detail": "Sobran {n} letras."
+        },
+        {
+          "codigo": 400,
+          "detail": "Escribe al menos un nombre."
+        },
+        {
+          "codigo": 403,
+          "detail": "Eso se hace desde el panel.",
+          "cuando": "contacto o plan, con administración"
+        },
+        {
+          "codigo": 403,
+          "detail": "Eso se hace desde el celular donde se creó o con el enlace privado. ¿Ya no los tienes? Escríbenos por WhatsApp.",
+          "cuando": "contacto o plan, con la clave"
+        },
+        {
+          "codigo": 409,
+          "detail": "Para cambiar a la persona responsable hay que marcar otra vez la casilla.",
+          "cuando": "contacto en uno ya publicado"
+        },
+        {
+          "codigo": 409,
+          "detail": "El plan de este homenaje ya quedó acordado. Para cambiarlo, escríbenos."
+        },
+        {
+          "codigo": 409,
+          "detail": "Este homenaje ya tiene cosas que no caben en ese plan. Escríbenos y te ayudamos."
+        },
+        {
+          "codigo": 429,
+          "detail": "Vamos muy rápido. Espera un momento.",
+          "cuando": "más de 40 cambios por minuto en el mismo homenaje",
+          "retry_after": "1 a 60"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "lectura",
+        "quitado",
+        "retirado",
+        "permiso_para_cambiar"
+      ],
+      "nota": "Se manda solo lo que cambió."
+    },
+    {
+      "metodo": "PUT",
+      "direccion": "/api/homenajes/{identificador}/clave",
+      "nueva": true,
+      "seccion": "4.3",
+      "quien": "llave",
+      "entrada": {
+        "clave": "clavel1948"
+      },
+      "codigo": 200,
+      "respuesta": {
+        "tiene_clave": true
+      },
+      "errores": [
+        {
+          "codigo": 400,
+          "detail": "A la clave le faltan letras o números. Necesita 6 o más."
+        },
+        {
+          "codigo": 400,
+          "detail": "La clave quedó muy larga. Caben hasta 20 letras o números."
+        },
+        {
+          "codigo": 400,
+          "detail": "Esa clave es de las primeras que alguien probaría. Escoge otra, por favor."
+        },
+        {
+          "codigo": 400,
+          "detail": "Eso se puede leer en el homenaje y alguien lo adivinaría. Escoge otra, por favor."
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "lectura",
+        "exigir_llave",
+        "quitado",
+        "retirado"
+      ]
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/api/homenajes/{identificador}/publicar",
+      "nueva": true,
+      "seccion": "4.3",
+      "quien": "llave",
+      "entrada": {
+        "autorizo": true,
+        "version": "1",
+        "contacto_nombre": "Marta Díaz",
+        "contacto_telefono": "300 123 4567"
+      },
+      "codigo": 200,
+      "respuesta": {
+        "identificador": "rosalba-diaz-perez-6z38wv",
+        "url": "/perfil/rosalba-diaz-perez-6z38wv",
+        "estado": "publicado",
+        "enlace_visitas": "https://ejemplo.com/perfil/rosalba-diaz-perez-6z38wv",
+        "direccion_qr": "https://ejemplo.com/q/k7m3xw",
+        "pago": {
+          "estado": "pendiente",
+          "valor_texto": "$50.000",
+          "hasta": "2027-01-08",
+          "subir": null,
+          "whatsapp": "https://wa.me/573203574674?text=Hola%2C%20Legados%20Angels.%20Quiero%20pagar%20el%20homenaje%20de%20Rosalba%20D%C3%ADaz%20P%C3%A9rez.%20Plan%20B%C3%A1sico%2C%20%2450.000.%20C%C3%B3digo%20k7m3xw."
+        }
+      },
+      "errores": [
+        {
+          "codigo": 400,
+          "detail": "Falta el nombre de la persona responsable."
+        },
+        {
+          "codigo": 400,
+          "detail": "Sobran {n} letras.",
+          "cuando": "nombre de más de 120"
+        },
+        {
+          "codigo": 400,
+          "detail": "Falta el teléfono de la persona responsable."
+        },
+        {
+          "codigo": 400,
+          "detail": "Revisa el teléfono de la persona responsable."
+        },
+        {
+          "codigo": 400,
+          "detail": "Falta marcar la frase de arriba."
+        },
+        {
+          "codigo": 400,
+          "detail": "No pudimos leer lo que enviaste. Inténtalo otra vez.",
+          "cuando": "la version no está en la lista"
+        },
+        {
+          "codigo": 400,
+          "detail": "Falta la clave de la familia."
+        },
+        {
+          "codigo": 409,
+          "detail": "Este homenaje cambió hace un momento. Vuelve a abrirlo."
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "lectura",
+        "exigir_llave",
+        "quitado",
+        "retirado"
+      ],
+      "nota": "Los errores van en este orden. Si ya se publicó, contesta 200 sin revisar nada."
+    },
+    {
+      "metodo": "PUT",
+      "direccion": "/api/homenajes/{identificador}/responsable",
+      "nueva": true,
+      "seccion": "4.3",
+      "quien": "llave, ya publicado",
+      "entrada": {
+        "autorizo": true,
+        "version": "1",
+        "contacto_nombre": "Marta Díaz",
+        "contacto_telefono": "300 123 4567"
+      },
+      "codigo": 200,
+      "respuesta": {
+        "contacto_nombre": "Marta Díaz",
+        "contacto_telefono": "300 123 4567",
+        "aceptada_el": "2026-12-24"
+      },
+      "errores": [
+        {
+          "codigo": 400,
+          "detail": "Falta el nombre de la persona responsable."
+        },
+        {
+          "codigo": 400,
+          "detail": "Sobran {n} letras.",
+          "cuando": "nombre de más de 120"
+        },
+        {
+          "codigo": 400,
+          "detail": "Falta el teléfono de la persona responsable."
+        },
+        {
+          "codigo": 400,
+          "detail": "Revisa el teléfono de la persona responsable."
+        },
+        {
+          "codigo": 400,
+          "detail": "Falta marcar la frase de arriba."
+        },
+        {
+          "codigo": 400,
+          "detail": "No pudimos leer lo que enviaste. Inténtalo otra vez.",
+          "cuando": "la version no está en la lista"
+        },
+        {
+          "codigo": 409,
+          "detail": "Este homenaje cambió hace un momento. Vuelve a abrirlo.",
+          "cuando": "un borrador o un memorial de antes"
+        },
+        {
+          "codigo": 429,
+          "detail": "Vamos muy rápido. Espera un momento.",
+          "cuando": "más de 40 cambios por minuto en el mismo homenaje",
+          "retry_after": "1 a 60"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "lectura",
+        "exigir_llave",
+        "quitado",
+        "retirado"
+      ]
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/api/homenajes/{identificador}/guardar",
+      "nueva": true,
+      "seccion": "4.3",
+      "quien": "llave",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": {
+        "estado": "guardado",
+        "se_borra_el": null,
+        "quitado_el": null,
+        "a_la_vista": false
+      },
+      "errores": [
+        {
+          "codigo": 409,
+          "detail": "Para ocultar este homenaje, escríbenos.",
+          "cuando": "memorial de antes"
+        },
+        {
+          "codigo": 409,
+          "detail": "Este homenaje cambió hace un momento. Vuelve a abrirlo."
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "exigir_llave",
+        "quitado",
+        "retirado"
+      ]
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/api/homenajes/{identificador}/mostrar",
+      "nueva": true,
+      "seccion": "4.3",
+      "quien": "llave",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": {
+        "estado": "publicado",
+        "se_borra_el": null,
+        "quitado_el": null,
+        "a_la_vista": true
+      },
+      "errores": [
+        {
+          "codigo": 409,
+          "detail": "Para ocultar este homenaje, escríbenos.",
+          "cuando": "memorial de antes"
+        },
+        {
+          "codigo": 409,
+          "detail": "Este homenaje cambió hace un momento. Vuelve a abrirlo."
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "exigir_llave",
+        "retirado"
+      ],
+      "nota": "Si viene publicado con a_la_vista en falso, falta el pago (2.5)."
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/api/homenajes/{identificador}/quitar",
+      "nueva": true,
+      "seccion": "4.3",
+      "quien": "llave",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": {
+        "estado": "guardado",
+        "se_borra_el": "2027-01-23",
+        "quitado_el": "2026-12-24",
+        "a_la_vista": false
+      },
+      "errores": [
+        {
+          "codigo": 409,
+          "detail": "Para ocultar este homenaje, escríbenos.",
+          "cuando": "memorial de antes"
+        },
+        {
+          "codigo": 409,
+          "detail": "Este homenaje cambió hace un momento. Vuelve a abrirlo."
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "exigir_llave",
+        "retirado"
+      ]
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/api/homenajes/{identificador}/deshacer",
+      "nueva": true,
+      "seccion": "4.3",
+      "quien": "llave",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": {
+        "estado": "publicado",
+        "se_borra_el": null,
+        "quitado_el": null,
+        "a_la_vista": true
+      },
+      "errores": [
+        {
+          "codigo": 409,
+          "detail": "Para ocultar este homenaje, escríbenos.",
+          "cuando": "memorial de antes"
+        },
+        {
+          "codigo": 409,
+          "detail": "Este homenaje cambió hace un momento. Vuelve a abrirlo."
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "exigir_llave",
+        "retirado"
+      ],
+      "nota": "Si viene publicado con a_la_vista en falso, falta el pago (2.5)."
+    },
+    {
+      "metodo": "DELETE",
+      "direccion": "/api/homenajes/{identificador}",
+      "nueva": true,
+      "seccion": "4.3",
+      "quien": "llave, solo un borrador",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": {
+        "borrado": true
+      },
+      "errores": [
+        {
+          "codigo": 409,
+          "detail": "Ya se publicó una vez. Puedes quitarlo, y se borra a los 30 días."
+        },
+        {
+          "codigo": 409,
+          "detail": "Para ocultar este homenaje, escríbenos.",
+          "cuando": "memorial de antes"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "exigir_llave",
+        "quitado",
+        "retirado"
+      ],
+      "nota": "Al repetirlo la llave ya no sirve y contesta 404: la página lo toma como ya borrado (2.3)."
+    },
+    {
+      "metodo": "GET",
+      "direccion": "/api/homenajes/{identificador}/enlace",
+      "nueva": true,
+      "seccion": "4.3",
+      "quien": "llave",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": {
+        "enlace": "https://ejemplo.com/familia#9f2c4be17a60d3585e1b7c0a94d2f6e3"
+      },
+      "errores": [],
+      "errores_comunes": [
+        "cualquiera",
+        "exigir_llave"
+      ]
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/api/homenajes/{identificador}/enlace",
+      "nueva": true,
+      "seccion": "4.3",
+      "quien": "llave",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": {
+        "enlace": "https://ejemplo.com/familia#9f2c4be17a60d3585e1b7c0a94d2f6e3"
+      },
+      "errores": [],
+      "errores_comunes": [
+        "cualquiera",
+        "exigir_llave",
+        "retirado"
+      ],
+      "nota": "Hace una llave nueva, apaga la anterior y pone la galleta nueva."
+    },
+    {
+      "metodo": "DELETE",
+      "direccion": "/api/homenajes/{identificador}/velas/{vela_id}",
+      "nueva": true,
+      "seccion": "ADENDA 1",
+      "quien": "llave, clave o administración",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": {
+        "mensaje": "Listo. Esa vela ya no aparece."
+      },
+      "errores": [],
+      "errores_comunes": [
+        "cualquiera",
+        "permiso_para_cambiar",
+        "quitado",
+        "retirado"
+      ],
+      "cambia": "Quita una vela de este homenaje.",
+      "nota": "El contador de velas baja en uno, como en el panel. 404 si la vela no es de este homenaje o no existe. Vale también en los memoriales de antes. Mueve ultima_edicion."
+    },
+    {
+      "metodo": "DELETE",
+      "direccion": "/api/homenajes/{identificador}/comentarios/{comentario_id}",
+      "nueva": true,
+      "seccion": "ADENDA 1",
+      "quien": "llave, clave o administración",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": {
+        "mensaje": "Listo. Ese comentario ya no aparece."
+      },
+      "errores": [],
+      "errores_comunes": [
+        "cualquiera",
+        "permiso_para_cambiar",
+        "quitado",
+        "retirado"
+      ],
+      "cambia": "Quita un comentario de una foto de este homenaje.",
+      "nota": "404 si el comentario no es de este homenaje o no existe. Vale también en los memoriales de antes. Mueve ultima_edicion."
+    },
+    {
+      "metodo": "DELETE",
+      "direccion": "/api/homenajes/{identificador}/voz",
+      "nueva": true,
+      "seccion": "ADENDA 1",
+      "quien": "llave, clave o administración",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": {
+        "mensaje": "Listo. Su voz ya no aparece."
+      },
+      "errores": [],
+      "errores_comunes": [
+        "cualquiera",
+        "permiso_para_cambiar",
+        "quitado",
+        "retirado"
+      ],
+      "cambia": "Quita la nota de voz. Su archivo se borra de la nube con la misma regla que una foto reemplazada.",
+      "nota": "Si ya no hay audio, 200 igual. No mira el plan. Vale también en los memoriales de antes. Mueve ultima_edicion."
+    },
+    {
+      "metodo": "DELETE",
+      "direccion": "/api/homenajes/{identificador}/lugar",
+      "nueva": true,
+      "seccion": "ADENDA 1",
+      "quien": "llave, clave o administración",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": {
+        "mensaje": "Listo. El lugar ya no aparece."
+      },
+      "errores": [],
+      "errores_comunes": [
+        "cualquiera",
+        "permiso_para_cambiar",
+        "quitado",
+        "retirado"
+      ],
+      "cambia": "Vacía cementerio, punto e indicaciones; la privacidad vuelve a publico.",
+      "nota": "Si ya no hay lugar, 200 igual. No mira el plan. Vale también en los memoriales de antes. Mueve ultima_edicion."
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/api/familia/mirar",
+      "nueva": true,
+      "seccion": "4.4",
+      "quien": "cualquiera",
+      "entrada": {
+        "llave": "9f2c4be17a60d3585e1b7c0a94d2f6e3"
+      },
+      "codigo": 200,
+      "respuesta": {
+        "nombre": "Rosalba Díaz Pérez",
+        "estado": "publicado",
+        "url": "/perfil/rosalba-diaz-perez-6z38wv"
+      },
+      "errores": [
+        {
+          "codigo": 404,
+          "detail": "Este enlace ya no sirve. Puede que la familia haya hecho uno nuevo."
+        },
+        {
+          "codigo": 429,
+          "detail": "Fueron muchos intentos. Espera 15 minutos y prueba otra vez.",
+          "cuando": "20 fallos en 15 minutos desde la misma conexión"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "lectura"
+      ],
+      "nota": "No pone galleta. url viene vacía si no está publicado."
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/api/familia/entrar",
+      "nueva": true,
+      "seccion": "4.4",
+      "quien": "cualquiera",
+      "entrada": {
+        "llave": "9f2c4be17a60d3585e1b7c0a94d2f6e3"
+      },
+      "codigo": 200,
+      "respuesta": {
+        "identificador": "rosalba-diaz-6z38wv",
+        "nombre": "Rosalba Díaz Pérez",
+        "estado": "borrador",
+        "url": "/crear?h=rosalba-diaz-6z38wv#paso-foto"
+      },
+      "errores": [
+        {
+          "codigo": 404,
+          "detail": "Este enlace ya no sirve. Puede que la familia haya hecho uno nuevo."
+        },
+        {
+          "codigo": 429,
+          "detail": "Fueron muchos intentos. Espera 15 minutos y prueba otra vez.",
+          "cuando": "20 fallos en 15 minutos desde la misma conexión"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "lectura"
+      ],
+      "nota": "Pone la galleta familia_{id}."
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/api/familia/salir",
+      "nueva": true,
+      "seccion": "4.4",
+      "quien": "cualquiera",
+      "entrada": {
+        "identificador": "rosalba-diaz-perez-6z38wv"
+      },
+      "codigo": 200,
+      "respuesta": {
+        "cerrado": true
+      },
+      "errores": [],
+      "errores_comunes": [
+        "cualquiera",
+        "lectura"
+      ],
+      "nota": "200 siempre, exista o no."
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/api/verificar_pin/{identificador}",
+      "nueva": false,
+      "seccion": "4.4",
+      "quien": "cualquiera",
+      "entrada": {
+        "pin": "clavel1948"
+      },
+      "codigo": 200,
+      "respuesta": {
+        "success": true,
+        "puede_reconocer": false
+      },
+      "errores": [
+        {
+          "codigo": 401,
+          "detail": "PIN incorrecto"
+        },
+        {
+          "codigo": 429,
+          "detail": "Demasiados intentos fallidos. Vuelve a intentarlo en {n} minutos."
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera"
+      ],
+      "cambia": "Pone el pase corto y contesta puede_reconocer. En un borrador, 404."
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/api/familia/recordar/{identificador}",
+      "nueva": true,
+      "seccion": "4.4",
+      "quien": "quien tiene un pase vigente",
+      "entrada": {
+        "mio": true
+      },
+      "codigo": 200,
+      "respuesta": {
+        "mio": true
+      },
+      "errores": [
+        {
+          "codigo": 403,
+          "detail": "No tienes permiso para cambiar este homenaje.",
+          "cuando": "sin pase"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "lectura"
+      ]
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/api/familia/reconocer/{identificador}",
+      "nueva": true,
+      "seccion": "4.4",
+      "quien": "quien escribe el PIN en ese momento, en un memorial de antes",
+      "entrada": {
+        "pin": "clavel1948"
+      },
+      "codigo": 200,
+      "respuesta": {
+        "reconocido": true
+      },
+      "errores": [
+        {
+          "codigo": 401,
+          "detail": "Esa clave no es."
+        },
+        {
+          "codigo": 429,
+          "detail": "Demasiados intentos fallidos. Vuelve a intentarlo en {n} minutos."
+        },
+        {
+          "codigo": 409,
+          "detail": "Escríbenos y te damos el enlace.",
+          "cuando": "PIN de menos de 6, fácil o repetido"
+        },
+        {
+          "codigo": 409,
+          "detail": "Ya hay un celular reconocido. Pídele el enlace, o escríbenos.",
+          "cuando": "también en un homenaje de familia"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "lectura",
+        "quitado",
+        "retirado"
+      ],
+      "nota": "Pone la galleta familia_{id}."
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/api/guia_vista",
+      "nueva": true,
+      "seccion": "4.5",
+      "quien": "cualquiera",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": {
+        "visto": true
+      },
+      "errores": [],
+      "errores_comunes": [
+        "cualquiera",
+        "lectura"
+      ],
+      "nota": "Pone la galleta guia_vista."
+    },
+    {
+      "metodo": "GET",
+      "direccion": "/crear",
+      "nueva": true,
+      "seccion": "4.5",
+      "quien": "cualquiera",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": null,
+      "errores": [],
+      "errores_comunes": [
+        "cualquiera"
+      ],
+      "nota": "index.html con abrir en crear y objetos.LEGADOS. Acepta ?h= y no lo mira.",
+      "respuesta_tipo": "text/html"
+    },
+    {
+      "metodo": "GET",
+      "direccion": "/familia",
+      "nueva": true,
+      "seccion": "4.5",
+      "quien": "cualquiera",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": null,
+      "errores": [],
+      "errores_comunes": [
+        "cualquiera"
+      ],
+      "nota": "familia.html con objetos.FAMILIA.",
+      "respuesta_tipo": "text/html"
+    },
+    {
+      "metodo": "GET",
+      "direccion": "/privacidad",
+      "nueva": true,
+      "seccion": "4.5",
+      "quien": "cualquiera",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": null,
+      "errores": [],
+      "errores_comunes": [
+        "cualquiera"
+      ],
+      "nota": "privacidad.html con objetos.responsable.",
+      "respuesta_tipo": "text/html"
+    },
+    {
+      "metodo": "GET",
+      "direccion": "/q/{codigo}",
+      "nueva": true,
+      "seccion": "4.5",
+      "quien": "cualquiera",
+      "entrada": null,
+      "codigo": 302,
+      "respuesta": null,
+      "errores": [
+        {
+          "codigo": 404,
+          "detail": "No encontramos este homenaje.",
+          "cuando": "sale como página, con Entrar con la clave o el enlace privado (3.8)"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera"
+      ],
+      "encabezados": {
+        "Location": "/perfil/rosalba-diaz-perez-6z38wv",
+        "Cache-Control": "no-store"
+      },
+      "nota": "También /Q/{codigo}. El código da igual en mayúsculas o en minúsculas."
+    },
+    {
+      "metodo": "GET",
+      "direccion": "/api/qr/{identificador}/imagen",
+      "nueva": true,
+      "seccion": "4.5",
+      "quien": "quien pueda ver el homenaje",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": null,
+      "errores": [],
+      "errores_comunes": [
+        "cualquiera"
+      ],
+      "respuesta_tipo": "image/png",
+      "nota": "Archivo codigo-qr-rosalba-diaz.png. En borrador, 404 a todos."
+    },
+    {
+      "metodo": "GET",
+      "direccion": "/api/qr/{identificador}/placa",
+      "nueva": true,
+      "seccion": "4.5",
+      "quien": "llave, clave o administración",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": null,
+      "errores": [],
+      "errores_comunes": [
+        "cualquiera",
+        "permiso_para_cambiar"
+      ],
+      "respuesta_tipo": "lo decide crear/qr/",
+      "nota": "El archivo para el taller. En borrador, 404 a todos."
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/api/reportar/{identificador}",
+      "nueva": true,
+      "seccion": "4.5",
+      "quien": "cualquiera que pueda ver ese homenaje de familia",
+      "entrada": {
+        "motivo": "otro",
+        "texto": "La foto no es de esa persona",
+        "telefono": ""
+      },
+      "codigo": 200,
+      "respuesta": {
+        "recibido": true
+      },
+      "errores": [
+        {
+          "codigo": 400,
+          "detail": "Escoge una de las opciones."
+        },
+        {
+          "codigo": 400,
+          "detail": "Cuéntanos qué pasa, por favor.",
+          "cuando": "motivo otro, sin texto"
+        },
+        {
+          "codigo": 400,
+          "detail": "Cuéntanos en qué foto o en qué parte apareces, por favor.",
+          "cuando": "motivo aparezco, sin texto"
+        },
+        {
+          "codigo": 400,
+          "detail": "Sobran {n} letras."
+        },
+        {
+          "codigo": 404,
+          "detail": "No encontramos este homenaje.",
+          "cuando": "también en un memorial de antes"
+        },
+        {
+          "codigo": 429,
+          "detail": "Ya recibimos tus avisos de hoy. Los vamos a revisar."
+        },
+        {
+          "codigo": 503,
+          "detail": "No alcanzó a salir. Inténtalo mañana, o escríbenos por WhatsApp."
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "lectura",
+        "quitado",
+        "retirado"
+      ]
+    },
+    {
+      "metodo": "PUT",
+      "direccion": "/api/admin/estado/{identificador}",
+      "nueva": true,
+      "seccion": "4.6",
+      "quien": "administración",
+      "entrada": {
+        "retirado": true
+      },
+      "codigo": 200,
+      "respuesta": {
+        "estado": "retirado",
+        "se_borra_el": null
+      },
+      "errores": [
+        {
+          "codigo": 409,
+          "detail": "Este homenaje cambió hace un momento. Vuelve a abrirlo."
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "panel",
+        "lectura"
+      ]
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/api/admin/enlace/{identificador}",
+      "nueva": true,
+      "seccion": "4.6",
+      "quien": "administración",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": {
+        "enlace": "https://ejemplo.com/familia#9f2c4be17a60d3585e1b7c0a94d2f6e3"
+      },
+      "errores": [
+        {
+          "codigo": 404,
+          "detail": "No encontramos este homenaje.",
+          "cuando": "también si está en borrando"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "panel",
+        "lectura"
+      ],
+      "nota": "También memoriales de antes. Para un borrador se manda su final en lugar del identificador."
+    },
+    {
+      "metodo": "PUT",
+      "direccion": "/api/admin/contacto/{identificador}",
+      "nueva": true,
+      "seccion": "4.6",
+      "quien": "administración",
+      "entrada": {
+        "confirmado": true
+      },
+      "codigo": 200,
+      "respuesta": {
+        "confirmado": true
+      },
+      "errores": [],
+      "errores_comunes": [
+        "cualquiera",
+        "panel",
+        "lectura"
+      ]
+    },
+    {
+      "metodo": "GET",
+      "direccion": "/api/admin/reportes",
+      "nueva": true,
+      "seccion": "4.6",
+      "quien": "administración",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": {
+        "pendientes": 1,
+        "reportes": [
+          {
+            "id": 3,
+            "identificador": "rosalba-diaz-perez-6z38wv",
+            "nombre": "Rosalba Díaz Pérez",
+            "estado": "publicado",
+            "motivo": "otro",
+            "texto": "La foto no es de esa persona",
+            "telefono": "",
+            "creado_en": "24/12/2026 10:15",
+            "atendido": false
+          }
+        ]
+      },
+      "errores": [],
+      "errores_comunes": [
+        "cualquiera",
+        "panel"
+      ]
+    },
+    {
+      "metodo": "PUT",
+      "direccion": "/api/admin/reporte/{reporte_id}",
+      "nueva": true,
+      "seccion": "4.6",
+      "quien": "administración",
+      "entrada": {
+        "atendido": true
+      },
+      "codigo": 200,
+      "respuesta": {
+        "atendido": true
+      },
+      "errores": [
+        {
+          "codigo": 404,
+          "detail": "No encontramos ese aviso."
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "panel",
+        "lectura"
+      ]
+    },
+    {
+      "metodo": "GET",
+      "direccion": "/api/admin/estadisticas",
+      "nueva": false,
+      "seccion": "4.6",
+      "quien": "administración",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": {
+        "total_perfiles": 1,
+        "total_visitas": 12,
+        "total_pendientes": 1,
+        "perfiles": [
+          {
+            "identificador": "rosalba-diaz-perez-6z38wv",
+            "nombre": "Rosalba Díaz Pérez",
+            "visitas": 12,
+            "pin_debil": false,
+            "ultima_visita": "24/12/2026",
+            "fecha_creacion": "24/12/2026",
+            "contacto_nombre": "Marta Díaz",
+            "contacto_telefono": "300 123 4567",
+            "contacto_email": "",
+            "estado_pago": "pendiente",
+            "notas_internas": "",
+            "estado": "publicado",
+            "creado_por": "familia",
+            "publicado_en": "24/12/2026",
+            "reportes": 1,
+            "contacto_confirmado": false,
+            "reconocido": true,
+            "plan": "basico",
+            "precio": 50000,
+            "pagar_hasta": "2027-01-08",
+            "a_la_vista": true,
+            "codigo": "k7m3xw",
+            "autorizacion_por": "Marta Díaz, 300 123 4567",
+            "autorizacion_en": "24/12/2026",
+            "autorizacion_version": "1",
+            "plazo_texto": "Le quedan 15 días para pagar",
+            "whatsapp_responsable": "https://wa.me/573001234567?text=Hola%2C%20Marta%20D%C3%ADaz.%20Le%20escribo%20de%20Legados%20Angels%20por%20el%20homenaje%20de%20Rosalba%20D%C3%ADaz%20P%C3%A9rez.%20Falta%20el%20pago%2C%20son%20%2450.000%2C%20y%20se%20hace%20por%20Nequi.%20%C2%BFLe%20paso%20los%20datos%20por%20aqu%C3%AD%3F"
+          }
+        ],
+        "borradores": [
+          {
+            "final": "6z38wv",
+            "fecha_creacion": "24/12/2026",
+            "dias_restantes": 365,
+            "fotos": 2
+          }
+        ]
+      },
+      "errores": [],
+      "errores_comunes": [
+        "cualquiera",
+        "panel"
+      ],
+      "cambia": "Los borradores y los que están en borrando salen de los totales y de perfiles. Cada fila suma de estado a autorizacion_version (4.6), y plazo_texto y whatsapp_responsable (ADENDA 3). Lista nueva: borradores.",
+      "nota": "pin_debil es null si el memorial no tiene huella de clave. ultima_visita dice Nueva si no hay visitas. plazo_texto también dice «Le queda 1 día para pagar», «Hoy es el último día para pagar» o «Plazo vencido hace 2 días: solo lo ve la familia»; va vacío si no debe nada. whatsapp_responsable va vacío si no debe nada o si el teléfono no es un celular de Colombia: ahí el panel muestra el teléfono."
+    },
+    {
+      "metodo": "PUT",
+      "direccion": "/api/admin/gestion/{identificador}",
+      "nueva": false,
+      "seccion": "4.6",
+      "quien": "administración",
+      "entrada": {
+        "contacto_nombre": "Marta Díaz",
+        "contacto_telefono": "300 123 4567",
+        "contacto_email": "",
+        "estado_pago": "pagado",
+        "notas_internas": "",
+        "plan": "premium"
+      },
+      "codigo": 200,
+      "respuesta": {
+        "mensaje": "Datos de gestión actualizados",
+        "estado_pago": "pagado"
+      },
+      "errores": [
+        {
+          "codigo": 400,
+          "detail": "Los homenajes de antes no llevan plan: conservan todo."
+        },
+        {
+          "codigo": 400,
+          "detail": "Ese plan no existe."
+        },
+        {
+          "codigo": 400,
+          "detail": "Ese estado de pago no existe.",
+          "cuando": "de familia"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "panel"
+      ],
+      "cambia": "Acepta plan, y estado_pago pasa a ser opcional: si no vienen, no se tocan."
+    },
+    {
+      "metodo": "GET",
+      "direccion": "/api/admin/moderacion",
+      "nueva": false,
+      "seccion": "4.6",
+      "quien": "administración",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": {
+        "fotos": [
+          {
+            "id": 41,
+            "url": "https://res.cloudinary.com/ejemplo/image/upload/v1/memoriales/h87/galeria/3f2a.jpg",
+            "perfil": "Rosalba Díaz Pérez"
+          }
+        ],
+        "mensajes": [
+          {
+            "id": 5,
+            "autor": "Marta",
+            "texto": "Siempre te recordamos.",
+            "perfil": "Rosalba Díaz Pérez"
+          }
+        ],
+        "velas": [
+          {
+            "id": 9,
+            "nombre": "Marta",
+            "mensaje": "Una luz para ti.",
+            "perfil": "Rosalba Díaz Pérez",
+            "fecha": "24/12/2026"
+          }
+        ],
+        "comentarios": [
+          {
+            "id": 2,
+            "texto": "Qué bonito recuerdo.",
+            "foto_url": "https://res.cloudinary.com/ejemplo/image/upload/v1/memoriales/h87/galeria/3f2a.jpg",
+            "perfil": "Rosalba Díaz Pérez"
+          }
+        ]
+      },
+      "errores": [],
+      "errores_comunes": [
+        "cualquiera",
+        "panel"
+      ],
+      "cambia": "No trae nada de borradores ni de los que están en borrando."
+    },
+    {
+      "metodo": "PUT",
+      "direccion": "/api/admin/reset_pin/{identificador}",
+      "nueva": false,
+      "seccion": "4.6",
+      "quien": "administración",
+      "entrada": {
+        "nuevo_pin": "clavel1948"
+      },
+      "codigo": 200,
+      "respuesta": {
+        "mensaje": "PIN actualizado correctamente",
+        "pin_debil": false
+      },
+      "errores": [
+        {
+          "codigo": 400,
+          "detail": "A la clave le faltan letras o números. Necesita 6 o más.",
+          "cuando": "de familia"
+        },
+        {
+          "codigo": 400,
+          "detail": "La clave quedó muy larga. Caben hasta 20 letras o números.",
+          "cuando": "de familia"
+        },
+        {
+          "codigo": 400,
+          "detail": "Esa clave es de las primeras que alguien probaría. Escoge otra, por favor.",
+          "cuando": "de familia"
+        },
+        {
+          "codigo": 400,
+          "detail": "Eso se puede leer en el homenaje y alguien lo adivinaría. Escoge otra, por favor.",
+          "cuando": "de familia"
+        },
+        {
+          "codigo": 400,
+          "detail": "El PIN debe tener entre 4 y 20 caracteres.",
+          "cuando": "memorial de antes"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "panel"
+      ],
+      "cambia": "En homenajes de familia usa las reglas de la clave de 4.3."
+    },
+    {
+      "metodo": "DELETE",
+      "direccion": "/api/admin/eliminar_perfil/{identificador}",
+      "nueva": false,
+      "seccion": "4.6",
+      "quien": "administración",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": {
+        "mensaje": "Perfil eliminado."
+      },
+      "errores": [],
+      "errores_comunes": [
+        "cualquiera",
+        "panel"
+      ],
+      "cambia": "En homenajes de familia pasa a borrando y la limpieza hace el resto. Para un borrador se manda su final."
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/crear_perfil/",
+      "nueva": false,
+      "seccion": "4.6",
+      "quien": "administración",
+      "entrada": {
+        "identificador": "abuelo-jose",
+        "nombre": "José Díaz",
+        "fechas": "1940 - 2020",
+        "biografia": "",
+        "en_memoria_de": "",
+        "esposa": "",
+        "hijos": "",
+        "cancion_favorita": "",
+        "juego_favorito": "",
+        "pin_familia": "clavel1948",
+        "contacto_nombre": "Marta Díaz",
+        "contacto_telefono": "300 123 4567",
+        "contacto_email": "",
+        "estado_pago": "pendiente",
+        "notas_internas": ""
+      },
+      "codigo": 200,
+      "respuesta": {
+        "mensaje": "Perfil creado."
+      },
+      "errores": [
+        {
+          "codigo": 400,
+          "detail": "Ese identificador no sirve. Usa letras, números y guiones."
+        },
+        {
+          "codigo": 400,
+          "detail": "Ese identificador ya existe."
+        },
+        {
+          "codigo": 400,
+          "detail": "El PIN debe tener entre 4 y 20 caracteres."
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "panel"
+      ],
+      "cambia": "Revisa la forma del identificador, solo al crear."
+    },
+    {
+      "metodo": "GET",
+      "direccion": "/api/admin/respaldo",
+      "nueva": false,
+      "seccion": "8.5",
+      "quien": "administración",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": {
+        "generado": "2026-12-24T15:15:00Z",
+        "version": 2,
+        "total_perfiles": 1,
+        "perfiles": [
+          {
+            "id": 87,
+            "identificador": "rosalba-diaz-perez-6z38wv",
+            "nombre": "Rosalba Díaz Pérez",
+            "fechas": "12 de marzo de 1948 - 3 de junio de 2023",
+            "biografia": "",
+            "en_memoria_de": "",
+            "esposa": "",
+            "hijos": "",
+            "cancion_favorita": "",
+            "juego_favorito": "",
+            "pin_debil": false,
+            "pin_hash": "la huella de la clave, nunca la clave",
+            "foto_perfil": "https://res.cloudinary.com/ejemplo/image/upload/v1/memoriales/h87/perfiles/3f2a.jpg",
+            "foto_portada": "",
+            "audio_voz": "",
+            "tema_visual": "noche",
+            "visitas": 12,
+            "velas": 1,
+            "ultima_visita": "2026-12-24T15:10:00",
+            "fecha_creacion": "2026-12-24T14:00:00",
+            "estado": "publicado",
+            "llave_hash": "la huella de la llave, nunca la llave",
+            "creado_por": "familia",
+            "ultima_edicion": "2026-12-24T15:00:00",
+            "publicado_en": "2026-12-24T15:00:00",
+            "autorizacion_en": "2026-12-24T15:00:00",
+            "identificador_anterior": "rosalba-diaz-6z38wv",
+            "se_borra_en": null,
+            "estado_previo": "",
+            "limpieza_en": null,
+            "limpieza_fallos": 0,
+            "contacto_confirmado": 0,
+            "cupo_gastado": 1,
+            "nombre_corto": "Rosalba",
+            "paso": "publicar",
+            "quitado_en": null,
+            "plan": "basico",
+            "codigo_qr": "k7m3xw",
+            "autorizacion_por": "Marta Díaz, 300 123 4567",
+            "autorizacion_version": "1",
+            "gestion": {
+              "contacto_nombre": "Marta Díaz",
+              "contacto_telefono": "300 123 4567",
+              "contacto_email": "",
+              "estado_pago": "pendiente",
+              "notas_internas": ""
+            },
+            "mapa": {
+              "lat": "",
+              "lng": "",
+              "direccion": "",
+              "descripcion": "",
+              "privacidad": "publico"
+            },
+            "fotos": [
+              {
+                "id": 41,
+                "url": "https://res.cloudinary.com/ejemplo/image/upload/v1/memoriales/h87/galeria/3f2a.jpg",
+                "likes": 0,
+                "comentarios": [
+                  {
+                    "texto": "Qué bonito recuerdo.",
+                    "fecha": "2026-12-24T15:05:00"
+                  }
+                ]
+              }
+            ],
+            "mensajes": [
+              {
+                "autor": "Marta",
+                "texto": "Siempre te recordamos.",
+                "likes": 0,
+                "fecha": "2026-12-24T15:06:00"
+              }
+            ],
+            "momentos": [
+              {
+                "anio": "1975",
+                "titulo": "Su primera casa",
+                "descripcion": ""
+              }
+            ],
+            "familiares": [
+              {
+                "id": 7,
+                "nombre": "Marta Díaz",
+                "relacion": "Hija",
+                "orden": 0,
+                "foto_url": "",
+                "memorial_id": "",
+                "padre_id": null,
+                "pareja_id": null,
+                "rama_id": null,
+                "otra_pareja": null,
+                "vive": null,
+                "nacimiento": "",
+                "fallecimiento": "",
+                "nota": ""
+              }
+            ],
+            "velas_dedicadas": [
+              {
+                "nombre": "Marta",
+                "mensaje": "Una luz para ti.",
+                "duracion_horas": 24,
+                "fecha": "2026-12-24T15:07:00"
+              }
+            ],
+            "velas_anonimas": [
+              "2026-12-24T15:08:00"
+            ]
+          }
+        ],
+        "reportes": [
+          {
+            "id": 3,
+            "perfil_id": 87,
+            "motivo": "otro",
+            "texto": "La foto no es de esa persona",
+            "telefono": "",
+            "creado_en": "2026-12-24T15:15:00",
+            "atendido": 0
+          }
+        ]
+      },
+      "errores": [],
+      "errores_comunes": [
+        "cualquiera",
+        "panel"
+      ],
+      "cambia": "version 2: suma id, las 20 columnas nuevas, el id de cada foto y los reportes. Trae todas las filas, en cualquier estado.",
+      "nota": "Archivo que se descarga. Lleva teléfonos de familias: no se guarda en un sitio público."
+    },
+    {
+      "metodo": "GET",
+      "direccion": "/",
+      "nueva": false,
+      "seccion": "4.7",
+      "quien": "cualquiera",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": null,
+      "errores": [],
+      "errores_comunes": [
+        "cualquiera"
+      ],
+      "cambia": "Entrega objetos.LEGADOS y renueva galletas.",
+      "nota": "index.html",
+      "respuesta_tipo": "text/html"
+    },
+    {
+      "metodo": "GET",
+      "direccion": "/perfil/{identificador}",
+      "nueva": false,
+      "seccion": "4.7",
+      "quien": "quien pueda ver el homenaje",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": null,
+      "errores": [
+        {
+          "codigo": 404,
+          "detail": "No encontramos este homenaje.",
+          "cuando": "sale como página, con Entrar con la clave o el enlace privado (3.8)"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera"
+      ],
+      "cambia": "Entrega objetos.HOMENAJE. Sin foto o sin portada, en los de familia, va vacío. Un lugar que no es público lo ve quien tenga permiso.",
+      "nota": "perfil.html. La dirección de antes de publicar contesta 302 a la nueva, solo a la llave o a administración (3.7).",
+      "respuesta_tipo": "text/html"
+    },
+    {
+      "metodo": "GET",
+      "direccion": "/generar_qr/{identificador}",
+      "nueva": false,
+      "seccion": "4.7",
+      "quien": "quien pueda ver el homenaje",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": null,
+      "errores": [],
+      "errores_comunes": [
+        "cualquiera"
+      ],
+      "cambia": "Lleva a direccion_qr y el código se dibuja en casa. En borrador, 404 a todos.",
+      "nota": "imprimir_qr.html",
+      "respuesta_tipo": "text/html"
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/cambiar_foto_perfil/{identificador}",
+      "nueva": false,
+      "seccion": "7.4",
+      "quien": "llave, clave o administración",
+      "entrada": {
+        "archivo": "foto.jpg"
+      },
+      "codigo": 200,
+      "respuesta": {
+        "mensaje": "Medio de perfil actualizado",
+        "url": "https://res.cloudinary.com/ejemplo/image/upload/v1/memoriales/h87/perfiles/3f2a.jpg"
+      },
+      "errores": [
+        {
+          "codigo": 400,
+          "detail": "Aquí van fotos. Escoge una foto, por favor.",
+          "cuando": "un video, de familia"
+        },
+        {
+          "codigo": 429,
+          "detail": "Se han subido muchas fotos desde esta conexión. Lo demás está guardado. Inténtalo en una hora."
+        },
+        {
+          "codigo": 503,
+          "detail": "Hay muchas fotos llegando. Inténtalo en un momento.",
+          "retry_after": "5"
+        },
+        {
+          "codigo": 415,
+          "detail": "Ese archivo no es una foto que podamos abrir."
+        },
+        {
+          "codigo": 503,
+          "detail": "Hoy no alcanzamos a guardar más fotos. Lo demás está guardado. Puedes seguir ahora y poner la foto mañana.",
+          "cuando": "de familia sin pagar: se llenó el día"
+        },
+        {
+          "codigo": 503,
+          "detail": "Por ahora no alcanzamos a guardar más fotos. Lo demás está guardado. Escríbenos por WhatsApp y te ayudamos.",
+          "cuando": "de familia sin pagar: se llenó el mes"
+        },
+        {
+          "codigo": 415,
+          "detail": "Esa foto es demasiado grande para guardarla. Escoge otra, por favor."
+        },
+        {
+          "codigo": 500,
+          "detail": "No pudimos guardar la foto. Inténtalo otra vez."
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "permiso_para_cambiar",
+        "quitado",
+        "retirado"
+      ],
+      "cambia": "Sección 7.",
+      "entrada_tipo": "multipart/form-data"
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/cambiar_foto_portada/{identificador}",
+      "nueva": false,
+      "seccion": "7.4",
+      "quien": "llave, clave o administración",
+      "entrada": {
+        "archivos": [
+          "foto.jpg"
+        ]
+      },
+      "codigo": 200,
+      "respuesta": {
+        "mensaje": "Portadas actualizadas",
+        "urls": [
+          "https://res.cloudinary.com/ejemplo/image/upload/v1/memoriales/h87/portadas/3f2a.jpg"
+        ]
+      },
+      "errores": [
+        {
+          "codigo": 400,
+          "detail": "Caben {M}. Quita {N} para seguir."
+        },
+        {
+          "codigo": 400,
+          "detail": "Cabe 1 foto. Quita {N} para seguir."
+        },
+        {
+          "codigo": 400,
+          "detail": "Aquí van fotos. Escoge una foto, por favor.",
+          "cuando": "un video, de familia y sin video en su plan"
+        },
+        {
+          "codigo": 429,
+          "detail": "Se han subido muchas fotos desde esta conexión. Lo demás está guardado. Inténtalo en una hora."
+        },
+        {
+          "codigo": 503,
+          "detail": "Hay muchas fotos llegando. Inténtalo en un momento.",
+          "retry_after": "5"
+        },
+        {
+          "codigo": 415,
+          "detail": "Ese archivo no es una foto que podamos abrir."
+        },
+        {
+          "codigo": 503,
+          "detail": "Hoy no alcanzamos a guardar más fotos. Lo demás está guardado. Puedes seguir ahora y poner la foto mañana.",
+          "cuando": "de familia sin pagar: se llenó el día"
+        },
+        {
+          "codigo": 503,
+          "detail": "Por ahora no alcanzamos a guardar más fotos. Lo demás está guardado. Escríbenos por WhatsApp y te ayudamos.",
+          "cuando": "de familia sin pagar: se llenó el mes"
+        },
+        {
+          "codigo": 415,
+          "detail": "Esa foto es demasiado grande para guardarla. Escoge otra, por favor."
+        },
+        {
+          "codigo": 500,
+          "detail": "No pudimos guardar la foto. Inténtalo otra vez."
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "permiso_para_cambiar",
+        "quitado",
+        "retirado"
+      ],
+      "cambia": "Sección 7. Todas o ninguna.",
+      "entrada_tipo": "multipart/form-data"
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/subir_fotos/{identificador}",
+      "nueva": false,
+      "seccion": "7.4",
+      "quien": "llave, clave o administración",
+      "entrada": {
+        "archivos": [
+          "foto.jpg"
+        ]
+      },
+      "codigo": 200,
+      "respuesta": {
+        "fotos": [
+          {
+            "id": 41,
+            "url": "https://res.cloudinary.com/ejemplo/image/upload/v1/memoriales/h87/galeria/3f2a.jpg"
+          }
+        ],
+        "fallaron": 0
+      },
+      "errores": [
+        {
+          "codigo": 400,
+          "detail": "Este homenaje ya tiene las {N} fotos que caben. Puedes borrar una para poner otra.",
+          "cuando": "de familia"
+        },
+        {
+          "codigo": 429,
+          "detail": "Se han subido muchas fotos desde esta conexión. Lo demás está guardado. Inténtalo en una hora."
+        },
+        {
+          "codigo": 503,
+          "detail": "Hay muchas fotos llegando. Inténtalo en un momento.",
+          "retry_after": "5"
+        },
+        {
+          "codigo": 415,
+          "detail": "Ese archivo no es una foto que podamos abrir."
+        },
+        {
+          "codigo": 503,
+          "detail": "Hoy no alcanzamos a guardar más fotos. Lo demás está guardado. Puedes seguir ahora y poner la foto mañana.",
+          "cuando": "de familia sin pagar: se llenó el día"
+        },
+        {
+          "codigo": 503,
+          "detail": "Por ahora no alcanzamos a guardar más fotos. Lo demás está guardado. Escríbenos por WhatsApp y te ayudamos.",
+          "cuando": "de familia sin pagar: se llenó el mes"
+        },
+        {
+          "codigo": 415,
+          "detail": "Esa foto es demasiado grande para guardarla. Escoge otra, por favor."
+        },
+        {
+          "codigo": 500,
+          "detail": "No pudimos guardar la foto. Inténtalo otra vez."
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "permiso_para_cambiar",
+        "quitado",
+        "retirado"
+      ],
+      "cambia": "Sección 7. Suma fallaron.",
+      "entrada_tipo": "multipart/form-data"
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/subir_audio_voz/{identificador}",
+      "nueva": false,
+      "seccion": "7.5",
+      "quien": "llave, clave o administración",
+      "entrada": {
+        "archivo": "voz.m4a"
+      },
+      "codigo": 200,
+      "respuesta": {
+        "mensaje": "Audio subido correctamente",
+        "url": "https://res.cloudinary.com/ejemplo/video/upload/v1/memoriales/h87/audio/3f2a.m4a"
+      },
+      "errores": [
+        {
+          "codigo": 403,
+          "detail": "Esto no viene incluido en este homenaje. Si lo necesitas, escríbenos por WhatsApp.",
+          "cuando": "su plan no lo trae"
+        },
+        {
+          "codigo": 429,
+          "detail": "Se han subido muchas fotos desde esta conexión. Lo demás está guardado. Inténtalo en una hora."
+        },
+        {
+          "codigo": 503,
+          "detail": "Hay muchas fotos llegando. Inténtalo en un momento.",
+          "retry_after": "5"
+        },
+        {
+          "codigo": 413,
+          "detail": "Ese audio es muy largo. Escoge uno más corto.",
+          "cuando": "de familia, más de 10 MB"
+        },
+        {
+          "codigo": 415,
+          "detail": "Ese archivo no es un audio que podamos abrir.",
+          "cuando": "de familia"
+        },
+        {
+          "codigo": 500,
+          "detail": "No pudimos guardar el audio. Inténtalo otra vez."
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "permiso_para_cambiar",
+        "quitado",
+        "retirado"
+      ],
+      "cambia": "Sección 7.",
+      "entrada_tipo": "multipart/form-data"
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/api/familiar/foto/{identificador}",
+      "nueva": false,
+      "seccion": "7.4",
+      "quien": "llave, clave o administración",
+      "entrada": {
+        "archivo": "foto.jpg"
+      },
+      "codigo": 200,
+      "respuesta": {
+        "url": "https://res.cloudinary.com/ejemplo/image/upload/v1/memoriales/h87/familiares/3f2a.jpg"
+      },
+      "errores": [
+        {
+          "codigo": 429,
+          "detail": "Se han subido muchas fotos desde esta conexión. Lo demás está guardado. Inténtalo en una hora."
+        },
+        {
+          "codigo": 503,
+          "detail": "Hay muchas fotos llegando. Inténtalo en un momento.",
+          "retry_after": "5"
+        },
+        {
+          "codigo": 415,
+          "detail": "Ese archivo no es una foto que podamos abrir."
+        },
+        {
+          "codigo": 503,
+          "detail": "Hoy no alcanzamos a guardar más fotos. Lo demás está guardado. Puedes seguir ahora y poner la foto mañana.",
+          "cuando": "de familia sin pagar: se llenó el día"
+        },
+        {
+          "codigo": 503,
+          "detail": "Por ahora no alcanzamos a guardar más fotos. Lo demás está guardado. Escríbenos por WhatsApp y te ayudamos.",
+          "cuando": "de familia sin pagar: se llenó el mes"
+        },
+        {
+          "codigo": 415,
+          "detail": "Esa foto es demasiado grande para guardarla. Escoge otra, por favor."
+        },
+        {
+          "codigo": 500,
+          "detail": "No pudimos guardar la foto. Inténtalo otra vez."
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "permiso_para_cambiar",
+        "quitado",
+        "retirado"
+      ],
+      "cambia": "Sección 7.",
+      "nota": "Todavía no pertenece a nadie: la dirección se manda después en foto_url.",
+      "entrada_tipo": "multipart/form-data"
+    },
+    {
+      "metodo": "DELETE",
+      "direccion": "/eliminar_foto/{foto_id}",
+      "nueva": false,
+      "seccion": "4.7",
+      "quien": "llave, clave o administración",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": {
+        "mensaje": "Foto eliminada"
+      },
+      "errores": [
+        {
+          "codigo": 403,
+          "detail": "Elemento sin memorial asociado: solo el administrador puede modificarlo.",
+          "cuando": "la fila no es de ningún homenaje"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "permiso_para_cambiar",
+        "quitado",
+        "retirado"
+      ],
+      "cambia": "Primero se borra la fila y se guarda; después la nube."
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/agregar_momento/{identificador}",
+      "nueva": false,
+      "seccion": "4.7",
+      "quien": "llave, clave o administración",
+      "entrada": {
+        "anio": "1975",
+        "titulo": "Su primera casa",
+        "descripcion": ""
+      },
+      "codigo": 200,
+      "respuesta": {
+        "mensaje": "Momento agregado"
+      },
+      "errores": [
+        {
+          "codigo": 400,
+          "detail": "Escribe un título para este recuerdo."
+        },
+        {
+          "codigo": 400,
+          "detail": "Sobran {n} letras.",
+          "cuando": "de familia"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "permiso_para_cambiar",
+        "quitado",
+        "retirado"
+      ],
+      "cambia": "titulo es obligatorio; anio y descripcion, opcionales."
+    },
+    {
+      "metodo": "PUT",
+      "direccion": "/editar_momento/{momento_id}",
+      "nueva": false,
+      "seccion": "4.7",
+      "quien": "llave, clave o administración",
+      "entrada": {
+        "anio": "1975",
+        "titulo": "Su primera casa",
+        "descripcion": ""
+      },
+      "codigo": 200,
+      "respuesta": {
+        "mensaje": "Momento actualizado"
+      },
+      "errores": [
+        {
+          "codigo": 400,
+          "detail": "Escribe un título para este recuerdo."
+        },
+        {
+          "codigo": 400,
+          "detail": "Sobran {n} letras.",
+          "cuando": "de familia"
+        },
+        {
+          "codigo": 403,
+          "detail": "Elemento sin memorial asociado: solo el administrador puede modificarlo.",
+          "cuando": "la fila no es de ningún homenaje"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "permiso_para_cambiar",
+        "quitado",
+        "retirado"
+      ],
+      "cambia": "titulo es obligatorio; anio y descripcion, opcionales."
+    },
+    {
+      "metodo": "PUT",
+      "direccion": "/editar_perfil/{identificador}",
+      "nueva": false,
+      "seccion": "4.7",
+      "quien": "llave, clave o administración",
+      "entrada": {
+        "identificador": "rosalba-diaz-perez-6z38wv",
+        "nombre": "Rosalba Díaz Pérez",
+        "fechas": "12 de marzo de 1948 - 3 de junio de 2023",
+        "biografia": "Le gustaba cantar.",
+        "en_memoria_de": "",
+        "cancion_favorita": ""
+      },
+      "codigo": 200,
+      "respuesta": {
+        "mensaje": "Perfil actualizado"
+      },
+      "errores": [
+        {
+          "codigo": 400,
+          "detail": "Sobran {n} letras."
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "permiso_para_cambiar",
+        "quitado",
+        "retirado"
+      ],
+      "cambia": "Topes de largo, solo en los campos que la ruta escribe."
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/dejar_mensaje/{identificador}",
+      "nueva": false,
+      "seccion": "4.7",
+      "quien": "quien pueda ver el homenaje",
+      "entrada": {
+        "autor": "Marta",
+        "texto": "Siempre te recordamos."
+      },
+      "codigo": 200,
+      "respuesta": {
+        "mensaje": "Recuerdo guardado"
+      },
+      "errores": [
+        {
+          "codigo": 429,
+          "detail": "Demasiadas solicitudes. Intenta más tarde.",
+          "cuando": "30 por minuto y por conexión, o 60 por minuto y por homenaje"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "quitado",
+        "retirado"
+      ],
+      "cambia": "Topes nuevos. autor se corta en 80."
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/api/encender_vela/{identificador}",
+      "nueva": false,
+      "seccion": "4.7",
+      "quien": "quien pueda ver el homenaje",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": {
+        "velas": 12
+      },
+      "errores": [
+        {
+          "codigo": 429,
+          "detail": "Demasiadas solicitudes. Intenta más tarde.",
+          "cuando": "30 por minuto y por conexión, o 60 por minuto y por homenaje"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "quitado",
+        "retirado"
+      ],
+      "cambia": "Topes nuevos."
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/api/velas_muro/{identificador}",
+      "nueva": false,
+      "seccion": "4.7",
+      "quien": "quien pueda ver el homenaje",
+      "entrada": {
+        "nombre": "Marta",
+        "mensaje": "Una luz para ti.",
+        "duracion_horas": 24
+      },
+      "codigo": 200,
+      "respuesta": {
+        "mensaje": "Vela encendida",
+        "velas_total": 13
+      },
+      "errores": [
+        {
+          "codigo": 429,
+          "detail": "Demasiadas solicitudes. Intenta más tarde.",
+          "cuando": "30 por minuto y por conexión, o 60 por minuto y por homenaje"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "quitado",
+        "retirado"
+      ],
+      "cambia": "Topes nuevos."
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/api/familiar/{identificador}",
+      "nueva": false,
+      "seccion": "4.7",
+      "quien": "llave, clave o administración",
+      "entrada": {
+        "nombre": "Marta Díaz",
+        "relacion": "Hija",
+        "orden": 0,
+        "foto_url": "",
+        "memorial_id": "",
+        "padre_id": null,
+        "pareja_id": null,
+        "rama_id": null,
+        "otra_pareja": null,
+        "vive": null,
+        "nacimiento": "",
+        "fallecimiento": "",
+        "nota": "",
+        "es_otra": false
+      },
+      "codigo": 200,
+      "respuesta": {
+        "id": 7,
+        "mensaje": "Familiar agregado"
+      },
+      "errores": [
+        {
+          "codigo": 409,
+          "detail": "{nombre} ya está en el árbol con ese parentesco."
+        },
+        {
+          "codigo": 400,
+          "detail": "Este árbol ya tiene {MAX_FAMILIARES} personas, que es el máximo."
+        },
+        {
+          "codigo": 400,
+          "detail": "El nombre es muy largo: caben 80 letras."
+        },
+        {
+          "codigo": 400,
+          "detail": "Escribe el nombre y elige la relación."
+        },
+        {
+          "codigo": 400,
+          "detail": "El enlace de la foto es demasiado largo. Súbela con el botón de la cámara."
+        },
+        {
+          "codigo": 400,
+          "detail": "No pudimos leer lo que enviaste. Inténtalo otra vez.",
+          "cuando": "de familia: foto_url que no es de su propia carpeta"
+        },
+        {
+          "codigo": 400,
+          "detail": "El identificador del memorial es demasiado largo."
+        },
+        {
+          "codigo": 400,
+          "detail": "No encontramos ese homenaje.",
+          "cuando": "memorial_id de uno que no está publicado"
+        },
+        {
+          "codigo": 400,
+          "detail": "Esa persona no está en este árbol."
+        },
+        {
+          "codigo": 400,
+          "detail": "Ese vínculo con {nombre} no corresponde al parentesco."
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "permiso_para_cambiar",
+        "quitado",
+        "retirado"
+      ],
+      "cambia": "memorial_id solo enlaza a homenajes publicados; foto_url solo acepta fotos propias, en los de familia."
+    },
+    {
+      "metodo": "PUT",
+      "direccion": "/api/familiar/{familiar_id}",
+      "nueva": false,
+      "seccion": "4.7",
+      "quien": "llave, clave o administración",
+      "entrada": {
+        "nombre": "Marta Díaz",
+        "relacion": "Hija",
+        "orden": 0,
+        "foto_url": "",
+        "memorial_id": "",
+        "padre_id": null,
+        "pareja_id": null,
+        "rama_id": null,
+        "otra_pareja": null,
+        "vive": null,
+        "nacimiento": "",
+        "fallecimiento": "",
+        "nota": "",
+        "es_otra": false
+      },
+      "codigo": 200,
+      "respuesta": {
+        "mensaje": "Familiar actualizado"
+      },
+      "errores": [
+        {
+          "codigo": 400,
+          "detail": "El nombre es muy largo: caben 80 letras."
+        },
+        {
+          "codigo": 400,
+          "detail": "Escribe el nombre y elige la relación."
+        },
+        {
+          "codigo": 400,
+          "detail": "El enlace de la foto es demasiado largo. Súbela con el botón de la cámara."
+        },
+        {
+          "codigo": 400,
+          "detail": "No pudimos leer lo que enviaste. Inténtalo otra vez.",
+          "cuando": "de familia: foto_url que no es de su propia carpeta"
+        },
+        {
+          "codigo": 400,
+          "detail": "El identificador del memorial es demasiado largo."
+        },
+        {
+          "codigo": 400,
+          "detail": "No encontramos ese homenaje.",
+          "cuando": "memorial_id de uno que no está publicado"
+        },
+        {
+          "codigo": 400,
+          "detail": "Esa persona no está en este árbol."
+        },
+        {
+          "codigo": 400,
+          "detail": "Ese vínculo con {nombre} no corresponde al parentesco."
+        },
+        {
+          "codigo": 403,
+          "detail": "Elemento sin memorial asociado: solo el administrador puede modificarlo.",
+          "cuando": "la fila no es de ningún homenaje"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "permiso_para_cambiar",
+        "quitado",
+        "retirado"
+      ],
+      "cambia": "Lo mismo que al agregar. Al cambiar foto_url se borra la foto anterior si nadie más la usa (7.4)."
+    },
+    {
+      "metodo": "DELETE",
+      "direccion": "/api/familiar/{familiar_id}",
+      "nueva": false,
+      "seccion": "7.4",
+      "quien": "llave, clave o administración",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": {
+        "mensaje": "Familiar eliminado",
+        "vinculos_sueltos": 0
+      },
+      "errores": [
+        {
+          "codigo": 403,
+          "detail": "Elemento sin memorial asociado: solo el administrador puede modificarlo.",
+          "cuando": "la fila no es de ningún homenaje"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "permiso_para_cambiar",
+        "quitado",
+        "retirado"
+      ],
+      "cambia": "Después de guardar se borra su foto si nadie más la usa."
+    },
+    {
+      "metodo": "PUT",
+      "direccion": "/api/tema/{identificador}",
+      "nueva": false,
+      "seccion": "4.7",
+      "quien": "llave, clave o administración",
+      "entrada": {
+        "tema": "noche"
+      },
+      "codigo": 200,
+      "respuesta": {
+        "mensaje": "Tema actualizado",
+        "tema": "noche"
+      },
+      "errores": [
+        {
+          "codigo": 400,
+          "detail": "Tema no válido"
+        },
+        {
+          "codigo": 403,
+          "detail": "Esto no viene incluido en este homenaje. Si lo necesitas, escríbenos por WhatsApp.",
+          "cuando": "un tema distinto de noche, sin colores en su plan"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "permiso_para_cambiar",
+        "quitado",
+        "retirado"
+      ],
+      "cambia": "Sin temas en el plan solo acepta noche."
+    },
+    {
+      "metodo": "PUT",
+      "direccion": "/api/mapa/{identificador}",
+      "nueva": false,
+      "seccion": "4.7",
+      "quien": "llave, clave o administración",
+      "entrada": {
+        "lat": "6.4432",
+        "lng": "-73.3372",
+        "direccion": "",
+        "descripcion": "",
+        "privacidad": "publico"
+      },
+      "codigo": 200,
+      "respuesta": {
+        "mensaje": "Mapa actualizado"
+      },
+      "errores": [
+        {
+          "codigo": 400,
+          "detail": "Coordenadas inválidas"
+        },
+        {
+          "codigo": 403,
+          "detail": "Esto no viene incluido en este homenaje. Si lo necesitas, escríbenos por WhatsApp.",
+          "cuando": "sin mapa en su plan"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "permiso_para_cambiar",
+        "quitado",
+        "retirado"
+      ],
+      "cambia": "Sin mapa en el plan, 403.",
+      "nota": "privacidad: publico, invitados o privado."
+    },
+    {
+      "metodo": "GET",
+      "direccion": "/api/mapa_coords/{identificador}",
+      "nueva": false,
+      "seccion": "4.7",
+      "quien": "si el lugar es público, quien pueda ver el homenaje; si no, llave, clave o administración",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": {
+        "lat": "6.4432",
+        "lng": "-73.3372",
+        "direccion": "",
+        "descripcion": ""
+      },
+      "errores": [],
+      "errores_comunes": [
+        "cualquiera",
+        "permiso_para_cambiar"
+      ],
+      "cambia": "Acepta también la llave y el pase."
+    },
+    {
+      "metodo": "GET",
+      "direccion": "/api/familiares/{identificador}",
+      "nueva": false,
+      "seccion": "4.7",
+      "quien": "quien pueda ver el homenaje",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": {
+        "familiares": [
+          {
+            "id": 7,
+            "nombre": "Marta Díaz",
+            "relacion": "Hija",
+            "orden": 0,
+            "foto_url": "",
+            "memorial_id": "",
+            "padre_id": null,
+            "pareja_id": null,
+            "rama_id": null,
+            "otra_pareja": null,
+            "vive": null,
+            "nacimiento": "",
+            "fallecimiento": "",
+            "nota": ""
+          }
+        ]
+      },
+      "errores": [],
+      "errores_comunes": [
+        "cualquiera"
+      ],
+      "cambia": "Un memorial_id que ya no está publicado sale vacío."
+    },
+    {
+      "metodo": "GET",
+      "direccion": "/api/arbol/{identificador}",
+      "nueva": false,
+      "seccion": "4.7",
+      "quien": "quien pueda ver el homenaje",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": {
+        "dibujo": {
+          "ancho": 165.77,
+          "alto": 434.35,
+          "personas": [
+            {
+              "id": 0,
+              "x": 82.89,
+              "y": 5.0,
+              "w": 138,
+              "h": 133,
+              "r": 64,
+              "ry": 64,
+              "aro": 5,
+              "cx": 82.89,
+              "cy": 69.0,
+              "lineas": [],
+              "relacion": "",
+              "fallecio": true,
+              "fila": 0,
+              "grupo": "homenajeado",
+              "nivel": "yo",
+              "textos": []
+            },
+            {
+              "id": 7,
+              "x": 82.89,
+              "y": 317.5,
+              "w": 84,
+              "h": 116.85,
+              "r": 37,
+              "ry": 37,
+              "aro": 0,
+              "cx": 82.89,
+              "cy": 354.5,
+              "lineas": [
+                "Marta Díaz"
+              ],
+              "relacion": "Hija",
+              "fallecio": false,
+              "fila": 1,
+              "grupo": "hijo",
+              "nivel": 1,
+              "textos": [
+                {
+                  "tipo": "nombre",
+                  "texto": "Marta Díaz",
+                  "x": 82.89,
+                  "y": 414.5,
+                  "ancla": "medio",
+                  "fuente": "inter600",
+                  "cuerpo": 14,
+                  "aire": 0
+                },
+                {
+                  "tipo": "relacion",
+                  "texto": "Hija",
+                  "x": 82.89,
+                  "y": 430.5,
+                  "ancla": "medio",
+                  "fuente": "inter400",
+                  "cuerpo": 12,
+                  "aire": 0
+                }
+              ]
+            }
+          ],
+          "rotulos": [],
+          "trazos": [
+            {
+              "tipo": "descendencia",
+              "de": [
+                0
+              ],
+              "a": [
+                7
+              ],
+              "puntos": [
+                [
+                  [
+                    82.89,
+                    261.5
+                  ],
+                  [
+                    82.89,
+                    316.5
+                  ]
+                ]
+              ]
+            }
+          ],
+          "lineas": [
+            [
+              82.89,
+              261.5,
+              82.89,
+              316.5
+            ]
+          ],
+          "titulo": [
+            {
+              "tipo": "nombre",
+              "texto": "Rosalba",
+              "x": 82.89,
+              "y": 186.46,
+              "w": 124.32,
+              "ancla": "medio",
+              "fuente": "cormorant500",
+              "cuerpo": 42,
+              "aire": -0.9239999999999999
+            },
+            {
+              "tipo": "nombre",
+              "texto": "Díaz Pérez",
+              "x": 82.89,
+              "y": 226.36,
+              "w": 165.77,
+              "ancla": "medio",
+              "fuente": "cormorant500",
+              "cuerpo": 42,
+              "aire": -0.9239999999999999
+            },
+            {
+              "tipo": "fechas",
+              "texto": "1948 – 2023",
+              "x": 82.89,
+              "y": 247.06,
+              "w": 75.7,
+              "ancla": "medio",
+              "fuente": "inter400",
+              "cuerpo": 13,
+              "aire": 0
+            }
+          ],
+          "variante": [
+            "bajo",
+            0,
+            0,
+            0,
+            4,
+            3,
+            0
+          ]
+        },
+        "familiares": [
+          {
+            "id": 7,
+            "nombre": "Marta Díaz",
+            "relacion": "Hija",
+            "orden": 0,
+            "foto_url": "",
+            "memorial_id": "",
+            "padre_id": null,
+            "pareja_id": null,
+            "rama_id": null,
+            "otra_pareja": null,
+            "vive": null,
+            "nacimiento": "",
+            "fallecimiento": "",
+            "nota": "",
+            "retrato": ""
+          }
+        ],
+        "retrato": ""
+      },
+      "errores": [],
+      "errores_comunes": [
+        "cualquiera"
+      ],
+      "cambia": "Un memorial_id que ya no está publicado sale vacío. En los de familia no lleva Q.E.P.D.",
+      "nota": "Acepta ?forma=alto o ancho. dibujo es null si no hay familiares. El del ejemplo lo hizo arbol.componer, el de hoy."
+    },
+    {
+      "metodo": "GET",
+      "direccion": "/arbol/{identificador}/cuadro",
+      "nueva": false,
+      "seccion": "4.7",
+      "quien": "quien pueda ver el homenaje, si el plan lo trae",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": null,
+      "errores": [],
+      "errores_comunes": [
+        "cualquiera"
+      ],
+      "cambia": "Sin el árbol para imprimir en el plan, 302 a /perfil/{identificador}.",
+      "nota": "cuadro.html",
+      "respuesta_tipo": "text/html"
+    },
+    {
+      "metodo": "GET",
+      "direccion": "/api/cuadro/{identificador}/vista",
+      "nueva": false,
+      "seccion": "4.7",
+      "quien": "quien pueda ver el homenaje, si el plan lo trae",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": {
+        "svg": "<svg></svg>",
+        "avisos": [],
+        "medidas_texto": "42 × 29,7 cm"
+      },
+      "errores": [
+        {
+          "codigo": 403,
+          "detail": "Esto no viene incluido en este homenaje. Si lo necesitas, escríbenos por WhatsApp.",
+          "cuando": "su plan no trae el árbol para imprimir; a todos menos administración"
+        },
+        {
+          "codigo": 429,
+          "detail": "Demasiadas solicitudes. Intenta más tarde."
+        },
+        {
+          "codigo": 503,
+          "detail": "Ya se pidió otra vista más nueva. Toca otra vez si no aparece.",
+          "retry_after": "2"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera"
+      ],
+      "cambia": "Sin el árbol para imprimir en el plan, 403. En los de familia no lleva Q.E.P.D."
+    },
+    {
+      "metodo": "GET",
+      "direccion": "/api/cuadro/{identificador}/pdf",
+      "nueva": false,
+      "seccion": "4.7",
+      "quien": "quien pueda ver el homenaje, si el plan lo trae",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": null,
+      "errores": [
+        {
+          "codigo": 403,
+          "detail": "Esto no viene incluido en este homenaje. Si lo necesitas, escríbenos por WhatsApp.",
+          "cuando": "su plan no trae el árbol para imprimir; a todos menos administración"
+        },
+        {
+          "codigo": 429,
+          "detail": "Demasiadas solicitudes. Intenta más tarde."
+        },
+        {
+          "codigo": 503,
+          "detail": "Se están preparando varios cuadros a la vez. Espera medio minuto y toca otra vez.",
+          "retry_after": "30"
+        },
+        {
+          "codigo": 503,
+          "detail": "El cuadro todavía no se puede descargar. Inténtalo más tarde."
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera"
+      ],
+      "respuesta_tipo": "application/pdf",
+      "cambia": "Sin el árbol para imprimir en el plan, 403. En los de familia no lleva Q.E.P.D."
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/api/generar_biografia",
+      "nueva": false,
+      "seccion": "4.7",
+      "quien": "llave, clave o administración",
+      "entrada": {
+        "identificador": "rosalba-diaz-perez-6z38wv",
+        "datos_clave": "Le gustaba cantar y sembrar flores."
+      },
+      "codigo": 200,
+      "respuesta": {
+        "biografia": "texto"
+      },
+      "errores": [
+        {
+          "codigo": 400,
+          "detail": "Vuelve a abrir el homenaje e inténtalo otra vez.",
+          "cuando": "sin identificador"
+        },
+        {
+          "codigo": 400,
+          "detail": "Sobran {n} letras.",
+          "cuando": "más de 2.000 letras"
+        },
+        {
+          "codigo": 429,
+          "detail": "Demasiadas solicitudes. Intenta más tarde.",
+          "cuando": "más de 5 por minuto y por conexión"
+        },
+        {
+          "codigo": 503,
+          "detail": "Por hoy no podemos ayudar a escribir más textos. Puedes escribirlo tú, o volver mañana."
+        },
+        {
+          "codigo": 500,
+          "detail": "Error API Key",
+          "cuando": "igual que hoy; la página pone su propio texto (4.7)"
+        },
+        {
+          "codigo": 500,
+          "detail": "Sin modelos",
+          "cuando": "igual que hoy; la página pone su propio texto (4.7)"
+        },
+        {
+          "codigo": 500,
+          "detail": "Error de Google",
+          "cuando": "igual que hoy; la página pone su propio texto (4.7)"
+        },
+        {
+          "codigo": 500,
+          "detail": "Error general de la IA",
+          "cuando": "igual que hoy; la página pone su propio texto (4.7)"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "quitado",
+        "retirado"
+      ],
+      "cambia": "Entra también identificador. Topes nuevos."
+    },
+    {
+      "metodo": "POST",
+      "direccion": "/api/generar_homenaje",
+      "nueva": false,
+      "seccion": "4.7",
+      "quien": "quien pueda ver ese homenaje",
+      "entrada": {
+        "identificador": "rosalba-diaz-perez-6z38wv",
+        "perfil_nombre": "Rosalba Díaz Pérez",
+        "parentezco_o_anecdota": "Fue mi vecina."
+      },
+      "codigo": 200,
+      "respuesta": {
+        "homenaje": "texto"
+      },
+      "errores": [
+        {
+          "codigo": 400,
+          "detail": "Vuelve a abrir el homenaje e inténtalo otra vez.",
+          "cuando": "sin identificador"
+        },
+        {
+          "codigo": 400,
+          "detail": "Sobran {n} letras.",
+          "cuando": "más de 2.000 letras"
+        },
+        {
+          "codigo": 429,
+          "detail": "Demasiadas solicitudes. Intenta más tarde.",
+          "cuando": "más de 5 por minuto y por conexión"
+        },
+        {
+          "codigo": 503,
+          "detail": "Por hoy no podemos ayudar a escribir más textos. Puedes escribirlo tú, o volver mañana."
+        },
+        {
+          "codigo": 500,
+          "detail": "Error API Key",
+          "cuando": "igual que hoy; la página pone su propio texto (4.7)"
+        },
+        {
+          "codigo": 500,
+          "detail": "Sin modelos",
+          "cuando": "igual que hoy; la página pone su propio texto (4.7)"
+        },
+        {
+          "codigo": 500,
+          "detail": "Error de Google",
+          "cuando": "igual que hoy; la página pone su propio texto (4.7)"
+        },
+        {
+          "codigo": 500,
+          "detail": "Error general de la IA",
+          "cuando": "igual que hoy; la página pone su propio texto (4.7)"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "quitado",
+        "retirado"
+      ],
+      "cambia": "Entra también identificador. Topes nuevos."
+    }
+  ],
+  "objetos": {
+    "Homenaje": {
+      "identificador": "rosalba-diaz-6z38wv",
+      "url": "/perfil/rosalba-diaz-6z38wv",
+      "enlace_visitas": "",
+      "direccion_qr": "",
+      "estado": "borrador",
+      "creado_por": "familia",
+      "permiso": "llave",
+      "nombre": "Rosalba Díaz Pérez",
+      "nombres": "Rosalba",
+      "apellidos": "Díaz Pérez",
+      "fechas": "12 de marzo de 1948 - 3 de junio de 2023",
+      "biografia": "",
+      "en_memoria_de": "",
+      "cancion_favorita": "",
+      "paso": "foto",
+      "foto_perfil": "",
+      "portadas": [],
+      "galeria": [
+        {
+          "id": 41,
+          "url": "https://res.cloudinary.com/ejemplo/image/upload/v1/memoriales/h87/galeria/3f2a.jpg"
+        }
+      ],
+      "audio_voz": "",
+      "tiene_clave": false,
+      "se_borra_el": null,
+      "quitado_el": null,
+      "plan": "basico",
+      "funciones": {
+        "audio": false,
+        "mapa": false,
+        "temas": false,
+        "video_portada": false,
+        "arbol_pdf": false
+      },
+      "fotos_que_caben": 29,
+      "portadas_que_caben": 1,
+      "audio_cabe": false,
+      "a_la_vista": false,
+      "pago": {
+        "estado": "pendiente",
+        "valor_texto": "$50.000",
+        "hasta": null,
+        "subir": null,
+        "whatsapp": "https://wa.me/573203574674?text=Hola%2C%20Legados%20Angels.%20Quiero%20pagar%20el%20homenaje%20de%20Rosalba%20D%C3%ADaz%20P%C3%A9rez.%20Plan%20B%C3%A1sico%2C%20%2450.000.%20C%C3%B3digo%20k7m3xw."
+      },
+      "contacto_nombre": "",
+      "contacto_telefono": "",
+      "autorizacion": {
+        "version": "1",
+        "texto": "Soy responsable de este homenaje. Quien recordamos aquí falleció, y soy de su familia o una persona cercana. Las personas vivas que aparecen me dieron permiso. Si hay menores de edad, me lo dieron sus padres. Acepto que Legados Angels guarde y muestre lo que pusimos.",
+        "aceptada_el": null,
+        "aceptada_por": ""
+      }
+    },
+    "LEGADOS": {
+      "misHomenajes": [
+        {
+          "identificador": "rosalba-diaz-6z38wv",
+          "nombre": "Rosalba Díaz Pérez",
+          "nombres": "Rosalba",
+          "url": "/perfil/rosalba-diaz-6z38wv",
+          "estado": "borrador",
+          "foto": "",
+          "paso": "foto",
+          "permiso": "llave",
+          "se_borra_el": null,
+          "a_la_vista": false
+        }
+      ],
+      "guiaVista": false,
+      "abrir": "",
+      "ayuda": {
+        "general": "https://wa.me/573203574674?text=Hola%2C%20Legados%20Angels.%20Necesito%20ayuda%20con%20un%20homenaje.",
+        "clave": "https://wa.me/573203574674?text=Hola%2C%20Legados%20Angels.%20No%20recuerdo%20la%20clave%20del%20homenaje%20de%20mi%20familia.%20%C2%BFMe%20pueden%20ayudar%3F"
+      },
+      "creacionAbierta": true,
+      "textoPrecio": "Un solo pago, sin mensualidades.",
+      "diasParaPagar": 15,
+      "topes": {
+        "foto_mb": 20,
+        "nombre": 120,
+        "fechas": 60,
+        "frase": 120,
+        "historia": 8000,
+        "recuerdo": 1000,
+        "fotos": 30,
+        "portadas": 1,
+        "audio_mb": 10
+      },
+      "funciones": {
+        "audio": false,
+        "mapa": false,
+        "temas": false,
+        "video_portada": false,
+        "arbol_pdf": false
+      },
+      "planes": [
+        {
+          "plan": "basico",
+          "nombre": "Básico",
+          "precio": 50000,
+          "precio_texto": "$50.000",
+          "fotos": 30,
+          "portadas": 1,
+          "incluye": []
+        },
+        {
+          "plan": "premium",
+          "nombre": "Premium",
+          "precio": 90000,
+          "precio_texto": "$90.000",
+          "fotos": 150,
+          "portadas": 4,
+          "incluye": [
+            "Nota de voz",
+            "Mapa del lugar de descanso",
+            "Los cinco colores del homenaje",
+            "Video en la portada",
+            "El árbol para imprimir y enmarcar"
+          ]
+        }
+      ]
+    },
+    "HOMENAJE": {
+      "identificador": "rosalba-diaz-perez-6z38wv",
+      "enlace_visitas": "https://ejemplo.com/perfil/rosalba-diaz-perez-6z38wv",
+      "direccion_qr": "https://ejemplo.com/q/k7m3xw",
+      "estado": "publicado",
+      "creado_por": "familia",
+      "permiso": "llave",
+      "tiene_clave": true,
+      "se_borra_el": null,
+      "quitado_el": null,
+      "plan": "premium",
+      "funciones": {
+        "audio": true,
+        "mapa": true,
+        "temas": true,
+        "video_portada": true,
+        "arbol_pdf": true
+      },
+      "planes": [],
+      "a_la_vista": true,
+      "pago": {
+        "estado": "pagado",
+        "valor_texto": "$90.000",
+        "hasta": null,
+        "subir": null,
+        "whatsapp": ""
+      },
+      "ayuda": {
+        "general": "https://wa.me/573203574674?text=Hola%2C%20Legados%20Angels.%20Necesito%20ayuda%20con%20el%20homenaje%20de%20Rosalba%20D%C3%ADaz%20P%C3%A9rez.",
+        "clave": "https://wa.me/573203574674?text=Hola%2C%20Legados%20Angels.%20No%20recuerdo%20la%20clave%20del%20homenaje%20de%20Rosalba%20D%C3%ADaz%20P%C3%A9rez.%20%C2%BFMe%20pueden%20ayudar%3F"
+      },
+      "fotos_que_caben": 149,
+      "portadas_que_caben": 4,
+      "audio_cabe": true,
+      "topes": {
+        "foto_mb": 20,
+        "nombre": 120,
+        "fechas": 60,
+        "frase": 120,
+        "historia": 8000,
+        "recuerdo": 1000,
+        "fotos": 150,
+        "portadas": 4,
+        "audio_mb": 10
+      }
+    },
+    "FAMILIA": {
+      "misHomenajes": [
+        {
+          "identificador": "rosalba-diaz-perez-6z38wv",
+          "nombre": "Rosalba Díaz Pérez",
+          "nombres": "Rosalba",
+          "url": "/perfil/rosalba-diaz-perez-6z38wv",
+          "estado": "guardado",
+          "foto": "",
+          "paso": "",
+          "permiso": "pin",
+          "se_borra_el": "2027-01-23",
+          "a_la_vista": false
+        }
+      ],
+      "ayuda": {
+        "general": "https://wa.me/573203574674?text=Hola%2C%20Legados%20Angels.%20Necesito%20ayuda%20con%20un%20homenaje.",
+        "clave": "https://wa.me/573203574674?text=Hola%2C%20Legados%20Angels.%20No%20recuerdo%20la%20clave%20del%20homenaje%20de%20mi%20familia.%20%C2%BFMe%20pueden%20ayudar%3F"
+      }
+    },
+    "responsable": {
+      "nombre": "Legados Angels",
+      "contacto": "WhatsApp +57 320 357 4674",
+      "direccion": "",
+      "whatsapp": "https://wa.me/573203574674?text=Hola%2C%20Legados%20Angels.%20Escribo%20por%20mis%20datos%20en%20un%20homenaje."
+    }
+  }
+}

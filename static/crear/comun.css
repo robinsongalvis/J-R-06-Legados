@@ -1,0 +1,217 @@
+/* Lo que comparten las pantallas nuevas: colores, letra, botones, campos, avisos y ventanas.
+   Todo va dentro de .crear, para no cambiar nada de la portada ni del homenaje. Cómo se usa: LEEME.md.
+   Los colores y las curvas son los de templates/index.html; los textos suaves, un punto más claros para leerlos mejor. */
+
+.crear {
+  --bg-deep: #0a0a0f;
+  --bg-elevado: #14141b;
+  --capa: #1d1d26;
+  --gold-bright: #FFD700;
+  --gradient-gold-text: linear-gradient(135deg, #FFFFFF 0%, #FFF5CC 30%, #FFD700 100%);
+  --texto: #f5f5f7;
+  --texto-2: rgba(245, 245, 247, .78);
+  --texto-3: rgba(245, 245, 247, .64);
+  --linea: rgba(255, 255, 255, .12);
+  --superficie: rgba(255, 255, 255, .05);
+  --borde: rgba(255, 255, 255, .42);
+  --hueco: rgba(0, 0, 0, .32);
+  --aviso: #ffc9a8;
+  --aviso-fondo: rgba(255, 170, 120, .13);
+  /* El homenaje tiene cinco colores: allá se cambian estos cuatro y lo de arriba, y las ventanas los toman. */
+  --acento: var(--gold-bright);
+  --acento-toque: #ffe04a;
+  --acento-texto: var(--gold-bright);
+  --sobre-acento: #17130a;
+  --font-title: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-body: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  --sale: cubic-bezier(0.23, 1, 0.32, 1);     /* entra o sale */
+  --mueve: cubic-bezier(0.77, 0, 0.175, 1);   /* ya está y cambia de sitio */
+  --panel: cubic-bezier(0.32, 0.72, 0, 1);    /* sube desde abajo */
+  --t-toque: 160ms;
+  --t-abrir: 250ms;
+  --t-aparecer: 600ms;
+  --lado: 20px;
+
+  color: var(--texto-2);
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+body.crear { margin: 0; background: var(--bg-deep); color-scheme: dark; overflow-x: hidden; -webkit-text-size-adjust: 100%; }
+
+/* ---------- De fábrica ---------- */
+.crear, .crear *, .crear *::before, .crear *::after { box-sizing: border-box; }
+.crear * { margin: 0; padding: 0; }
+.crear [hidden] { display: none !important; }
+.crear button, .crear input, .crear textarea, .crear select { font: inherit; color: inherit; letter-spacing: inherit; }
+.crear button { border: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.crear a { color: inherit; }
+.crear ul, .crear ol { list-style: none; }
+.crear svg { display: block; }
+.crear img { display: block; max-width: 100%; }
+.crear h1, .crear h2, .crear h3 { font-family: var(--font-title); font-weight: 700; color: var(--texto); line-height: 1.16; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: break-word; }
+.crear h1 { font-size: clamp(1.75rem, 7.4vw, 2.5rem); }
+.crear h2 { font-size: 1.5625rem; }
+.crear h3 { font: 600 1.0625rem/1.4 var(--font-body); letter-spacing: 0; color: var(--acento-texto); }
+.crear p { font-size: 1.0625rem; line-height: 1.45; text-wrap: pretty; overflow-wrap: break-word; }
+.crear p.nota { font-size: 1rem; color: var(--texto-2); }
+.crear :focus-visible { outline: 2px solid var(--acento-texto); outline-offset: 3px; }
+.crear [tabindex="-1"]:focus { outline: none; }
+.crear .solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.crear .junto { white-space: nowrap; }
+.crear .gradient-text { background: var(--gradient-gold-text); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; padding-bottom: .12em; margin-bottom: -.12em; }
+
+/* Una columna para leer o llenar: «Ya tengo un homenaje», «Cómo cuidamos tus datos». */
+.crear .pagina { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; width: 100%; max-width: 560px; margin-left: auto; margin-right: auto; padding: clamp(24px, 6vh, 64px) var(--lado) calc(32px + env(safe-area-inset-bottom)); }
+
+/* ---------- Botones ---------- */
+.crear .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 3.5rem; padding: 8px 24px; border-radius: 1.75rem; font-weight: 600; font-size: 1.0625rem; line-height: 1.25; text-align: center; text-decoration: none; white-space: normal; box-shadow: none; transition: transform var(--t-toque) var(--sale), background-color var(--t-toque) ease; }
+.crear .btn:active { transform: scale(.97); }
+.crear .btn svg { flex: none; width: 1.35em; height: 1.35em; }
+.crear .btn-gold { background: var(--acento); color: var(--sobre-acento); }
+.crear .btn-secondary { background: rgba(255, 255, 255, .11); color: var(--texto); }
+.crear .btn-texto { min-height: 3rem; padding: 4px 14px; border-radius: 1.5rem; background: none; font-weight: 400; color: var(--texto); text-decoration: underline; text-decoration-color: rgba(255, 215, 0, .55); text-decoration-thickness: 1px; text-underline-offset: .3em; }
+.crear .btn-chico { min-height: 3rem; padding: 4px 18px; font-size: 1rem; }
+.crear .btn[aria-disabled="true"], .crear .btn:disabled { opacity: .6; cursor: default; }
+@media (hover: hover) and (pointer: fine) {
+  .crear .btn-gold:hover { background: var(--acento-toque); }
+  .crear .btn-secondary:hover { background: rgba(255, 255, 255, .17); }
+  .crear .btn-texto:hover { text-decoration-color: var(--acento-texto); }
+}
+/* El botón principal va debajo de lo que se lee. Si no cabe se queda pegado abajo, encima del teclado, y nunca hay que buscarlo.
+   La página le pone «pegada» mientras tape algo; --fondo es el color de lo que tiene detrás. */
+.crear .fija { position: sticky; bottom: calc(12px + var(--teclado, 0px) + env(safe-area-inset-bottom)); z-index: 3; }
+.crear .fija > .btn { width: 100%; }
+.crear .fija.pegada::before { content: ''; position: absolute; z-index: -1; top: -26px; right: calc(var(--lado) * -1); bottom: -14px; left: calc(var(--lado) * -1); background: linear-gradient(transparent, var(--fondo, var(--bg-deep)) 24px); pointer-events: none; }
+
+/* ---------- Campos ---------- */
+.crear .campo { display: grid; gap: 6px; font-size: 1.0625rem; color: var(--texto); }
+.crear .campo input, .crear .campo textarea, .crear .campo select { width: 100%; min-width: 0; min-height: 3.375rem; padding: 0 16px; border: 1.5px solid var(--borde); border-radius: 16px; background-color: var(--hueco); color: var(--texto); font-size: 1.125rem; }
+.crear .campo ::placeholder { color: var(--texto-3); opacity: 1; }
+.crear .campo select { -webkit-appearance: none; appearance: none; padding-right: 36px; text-overflow: ellipsis; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239a9aa3' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9.5 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 20px; }
+.crear .campo option { background: #262631; color: #f5f5f7; }
+.crear .campo textarea { display: block; min-height: 7.5rem; padding: 12px 16px; line-height: 1.45; resize: none; }
+.crear .campo input:focus, .crear .campo textarea:focus, .crear .campo select:focus { outline: none; border-color: var(--acento-texto); box-shadow: 0 0 0 1px var(--acento-texto); }
+.crear .campo [aria-invalid="true"] { border-color: var(--aviso); box-shadow: 0 0 0 1px var(--aviso); }
+.crear .dia-mes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); gap: 12px; }
+
+/* La casilla de la persona responsable. */
+.crear .casilla { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; min-height: 3.5rem; padding: 12px 14px; border-radius: 16px; box-shadow: inset 0 0 0 1.5px var(--borde); color: var(--texto); font-size: 1.0625rem; line-height: 1.4; cursor: pointer; }
+.crear .casilla input { -webkit-appearance: none; appearance: none; display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid var(--texto-2); border-radius: 9px; background: var(--hueco); cursor: pointer; }
+.crear .casilla input::after { content: ''; width: 9px; height: 16px; margin-top: -4px; border: solid var(--sobre-acento); border-width: 0 3.5px 3.5px 0; transform: rotate(45deg); opacity: 0; }
+.crear .casilla input:checked { background: var(--acento); border-color: var(--acento); }
+.crear .casilla input:checked::after { opacity: 1; }
+.crear .casilla.falta { box-shadow: inset 0 0 0 2px var(--aviso); }
+
+/* Escoger una de varias. */
+.crear .opciones { display: grid; gap: 8px; }
+.crear .opcion { min-height: 3rem; padding: 6px 16px; border-radius: 1.5rem; box-shadow: inset 0 0 0 1.5px var(--borde); color: var(--texto); font-size: 1.0625rem; line-height: 1.25; transition: transform var(--t-toque) var(--sale); }
+.crear .opcion:active { transform: scale(.97); }
+.crear .opcion[aria-pressed="true"], .crear .opcion[aria-checked="true"] { box-shadow: inset 0 0 0 2.5px var(--acento-texto); }
+
+/* La clave de la familia, para leerla y copiarla. */
+.crear .clave { padding: 14px 12px; border-radius: 18px; background: var(--hueco); box-shadow: inset 0 0 0 1.5px var(--borde); font: 700 clamp(1.75rem, 8vw, 2.25rem)/1.2 var(--font-title); color: var(--acento-texto); text-align: center; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
+
+/* ---------- Avisos ---------- */
+.crear .error { display: grid; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--aviso-fondo); color: var(--aviso); font-size: 1.0625rem; line-height: 1.4; }
+.crear .error:empty { display: none; }
+.crear .error .btn { min-height: 3rem; background: rgba(255, 255, 255, .11); color: var(--texto); }
+.crear .estado { min-height: 1.35em; font-size: 1rem; line-height: 1.35; text-align: center; color: var(--texto); }
+
+/* ---------- La foto ---------- */
+/* Sin foto: alguien a contraluz. Se ve terminado; no se ve como que falta algo. */
+.crear .circulo { position: relative; flex: none; width: var(--foto, 84px); height: var(--foto, 84px); border-radius: 50%; overflow: hidden; background: #2a1c14 center/cover url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3CradialGradient id='l' cx='.5' cy='.45' r='.72'%3E%3Cstop offset='0' stop-color='%23fff3cf'/%3E%3Cstop offset='.24' stop-color='%23f6c66d'/%3E%3Cstop offset='.58' stop-color='%239a6630'/%3E%3Cstop offset='1' stop-color='%232c1f17'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='url(%23l)' d='M0 0h120v120H0z'/%3E%3Cg fill='%231d120b'%3E%3Cellipse cx='60' cy='50' rx='17.500' ry='20.500'/%3E%3Cpath d='M51 64h18v10c0 5 4 7 10 9 15 5 26 13 29 37H12c3-24 14-32 29-37 6-2 10-4 10-9z'/%3E%3C/g%3E%3Cpath d='M43.900 42A17.500 20.500 0 0 1 76.100 42M22 94.400C27 88.750 33.500 85.500 41 83M98 94.400C93 88.750 86.500 85.500 79 83' fill='none' stroke='%23ffe7b0' stroke-opacity='.7' stroke-width='1.300' stroke-linecap='round'/%3E%3C/svg%3E"); box-shadow: 0 0 0 1.5px rgba(255, 215, 0, .3); }
+.crear .circulo.con-foto { background-image: none; background-color: #000; box-shadow: 0 0 0 2px rgba(255, 215, 0, .65); }
+/* Dentro de .circulo o de .encuadre. La acomoda foto.js. */
+.crear .foto-puesta { position: absolute; left: 50%; top: 50%; max-width: none; object-fit: fill; transform: translate(-50%, -50%); -webkit-user-drag: none; -webkit-user-select: none; user-select: none; pointer-events: none; }
+.crear .foto-puesta.suave { transition: transform var(--t-toque) var(--sale); }
+.crear .encuadre { position: relative; width: clamp(168px, 29vh, 248px); height: clamp(168px, 29vh, 248px); margin: 4px auto; border-radius: 50%; overflow: hidden; background: var(--capa); touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* El aro va encima de la foto: por fuera, Safari deja una rayita entre los dos. */
+.crear .encuadre::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 50%; box-shadow: inset 0 0 0 2.5px rgba(255, 215, 0, .8); pointer-events: none; }
+.crear .encuadre:focus-visible { outline-offset: 5px; }
+.crear .encuadre.moviendo { cursor: grabbing; }
+.crear .encuadre.moviendo .foto-puesta { will-change: transform; }
+/* Acercar, Subir y Bajar arriba de Alejar, Izquierda y Derecha. */
+.crear .mandos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.crear .mandos .btn { min-height: 3rem; padding: 4px 6px; font-size: 1rem; }
+.crear .mandos .btn:nth-child(1) { order: 1; }
+.crear .mandos .btn:nth-child(2) { order: 4; }
+.crear .mandos .btn:nth-child(3) { order: 2; }
+.crear .mandos .btn:nth-child(4) { order: 5; }
+.crear .mandos .btn:nth-child(5) { order: 3; }
+.crear .mandos .btn:nth-child(6) { order: 6; }
+.crear .miniaturas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; }
+.crear .miniaturas:empty { display: none; }
+.crear .miniaturas img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; background: var(--superficie); }
+.crear .miniaturas button { width: 100%; min-height: 3rem; padding: 6px 2px; font-size: 1rem; line-height: 1.2; color: var(--texto-2); transition: transform var(--t-toque) var(--sale); }
+.crear .miniaturas button:active { transform: scale(.97); color: var(--texto); }
+/* Mientras se arrastra una foto encima, en computador. */
+.crear .recibe { outline: 2.5px solid var(--acento-texto); outline-offset: -2.5px; }
+
+/* ---------- Filas para escoger: «Tus homenajes», «Cambiar este homenaje» ---------- */
+.crear .lista li + li { border-top: 1px solid var(--linea); }
+.crear .fila-lista { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; width: 100%; min-height: 4rem; padding: 9px 4px; border-radius: 10px; text-align: left; text-decoration: none; color: var(--texto-2); }
+.crear .fila-lista:active { background: rgba(140, 160, 190, .14); }
+.crear .fila-lista > svg { width: 24px; height: 24px; color: var(--acento-texto); }
+.crear .fila-lista > svg:last-child { width: 18px; height: 18px; opacity: .7; }
+.crear .fila-lista b { display: block; font-weight: 600; font-size: 1.0625rem; line-height: 1.35; color: var(--texto); overflow-wrap: anywhere; }
+.crear .fila-lista small { display: block; font-size: 1rem; line-height: 1.35; overflow-wrap: anywhere; }
+
+/* ---------- Ventanas: suben desde abajo; en computador salen al centro ---------- */
+.con-ventana, .con-ventana body { overflow: hidden; }
+.crear .velo { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 14000; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, .66); opacity: 0; visibility: hidden; transition: opacity 200ms var(--sale), visibility 0s 200ms; }
+.crear .velo.abierto { opacity: 1; visibility: visible; transition: opacity var(--t-abrir) var(--sale); }
+.crear .panel { --fondo: var(--capa); position: relative; display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 560px; max-height: calc(100vh - 34px); max-height: calc(100svh - 34px); overflow-y: auto; overscroll-behavior: contain; padding: 26px 22px calc(18px + var(--teclado, 0px) + env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; background: var(--capa); color: var(--texto-2); font-family: var(--font-body); transform: translateY(100%); transition: transform 220ms var(--sale); }
+.crear .velo.abierto .panel { transform: none; transition: transform 290ms var(--panel); }
+.crear .panel > * { flex: none; }
+.crear .panel > h2 { padding-right: 52px; }
+.crear .panel > .btn { width: 100%; }
+/* La X queda a la vista aunque la ventana se deslice. */
+.crear .cierra-caja { position: sticky; top: -8px; z-index: 4; display: flex; justify-content: flex-end; height: 0; margin-bottom: -12px; }
+.crear .cierra { display: grid; place-items: center; flex: none; width: 48px; height: 48px; margin: -10px -6px 0 0; border-radius: 50%; background: var(--cierra, #33333f); color: var(--texto); transition: transform var(--t-toque) var(--sale); }
+.crear .cierra:active { transform: scale(.94); }
+.crear .cierra svg { width: 22px; height: 22px; }
+/* Un mensaje para enviar, tal como lo va a ver quien lo reciba. */
+.crear .mensaje { padding: 14px 16px; border-radius: 18px 18px 18px 6px; background: rgba(140, 160, 190, .16); color: var(--texto); white-space: pre-line; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+
+/* ---------- Celulares viejos: Safari 13 y 14 no separan lo que va en fila ni saben hacer cuadros ---------- */
+@supports not (inset: 0) {
+  .crear .panel > * + * { margin-top: 12px; }
+  .crear .btn > * + * { margin-left: 10px; }
+}
+@supports not (aspect-ratio: 1) { .crear .miniaturas img { height: 28vw; max-height: 170px; } }
+
+/* ---------- Tamaños ---------- */
+@media (min-width: 600px) { .crear .miniaturas { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 900px) and (min-height: 560px) {
+  .crear .miniaturas { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .crear .velo { align-items: center; padding: 24px; }
+  .crear .panel { max-width: 480px; max-height: calc(100vh - 48px); padding: 28px 28px 24px; border-radius: 26px; opacity: 0; transform: translateY(24px) scale(.98); transition: transform 200ms var(--sale), opacity 200ms var(--sale); }
+  .crear .velo.abierto .panel { opacity: 1; transition: transform var(--t-abrir) var(--sale), opacity var(--t-abrir) var(--sale); }
+}
+/* El teléfono acostado: el círculo no se come la pantalla. */
+@media (max-height: 480px) { .crear .encuadre { width: clamp(132px, 44vh, 200px); height: clamp(132px, 44vh, 200px); } }
+
+/* La clase la pone comun.js cuando la letra está muy grande para el ancho que hay. */
+.letra-grande .crear, .letra-grande.crear { --lado: 16px; }
+.letra-grande .crear h2 { font-size: 1.3125rem; }
+.letra-grande .crear .btn { padding-left: 12px; padding-right: 12px; }
+.letra-grande .crear .panel { padding-left: 16px; padding-right: 16px; }
+.letra-grande .crear .mandos { grid-template-columns: minmax(0, 1fr); }
+.letra-grande .crear .mandos .btn { order: 0; }
+.letra-grande .crear .dia-mes { grid-template-columns: minmax(0, 1fr); }
+.letra-grande .crear .miniaturas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.letra-grande .crear .fila-lista { gap: 10px; }
+.letra-grande .crear .clave { font-size: 1.5rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .crear .btn:active, .crear .opcion:active, .crear .cierra:active, .crear .miniaturas button:active { transform: none; }
+  .crear .foto-puesta.suave { transition: none; }
+  .crear .panel, .crear .velo.abierto .panel { transform: none; transition: none; }
+  .crear .velo, .crear .velo.abierto { transition-duration: 200ms; }
+}
+@media (prefers-contrast: more) {
+  .crear { --texto-2: #e6e6ea; --texto-3: #cfcfd6; --linea: rgba(255, 255, 255, .5); --borde: rgba(255, 255, 255, .8); }
+}

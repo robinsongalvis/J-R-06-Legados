@@ -25,7 +25,9 @@ import html
 import logging
 import smtplib
 import datetime
+import threading
 from email.message import EmailMessage
+from urllib.parse import quote
 
 import httpx
 
@@ -73,8 +75,27 @@ WA_IDIOMA_PLANTILLA = os.getenv("WHATSAPP_TEMPLATE_LANG", "es")
 # Espera mínima entre avisos del MISMO memorial, en minutos.
 ESPERA_ENTRE_AVISOS = _entero_env("MINUTOS_ENTRE_AVISOS", 180)
 
-# URL pública del sitio, para armar el enlace del memorial.
-URL_BASE = os.getenv("URL_PUBLICA", "https://j-r-legados.onrender.com").rstrip("/")
+# La dirección pública del sitio. Está escrita solo aquí: la usan los avisos, los
+# enlaces para compartir y las placas. Puesta pero vacía es como no ponerla: si no,
+# los enlaces saldrían sin sitio.
+URL_BASE = ((os.getenv("URL_PUBLICA") or "").strip() or "https://j-r-legados.onrender.com").rstrip("/")
+
+# Dónde recibe los avisos el dueño del sitio. Vacío: solo quedan en el registro y en el panel.
+CORREO_DUENO = (os.getenv("CORREO_DUENO") or "").strip()
+
+
+def base_publica(request) -> str:
+    """El sitio con que empieza todo enlace que se entrega, sin barra al final.
+
+    En el computador de quien programa, la dirección con que se abrió. En los demás
+    casos, URL_BASE: nunca se le cree al Host de la petición, que lo escribe quien la manda.
+    """
+    try:
+        if request.url.hostname in ("localhost", "127.0.0.1"):
+            return f"{request.url.scheme}://{request.url.netloc}"
+    except ValueError:
+        pass   # un Host mal escrito
+    return URL_BASE
 
 
 def correo_configurado() -> bool:
@@ -135,7 +156,7 @@ def enviar_correo(destinatario: str, asunto: str, cuerpo_html: str, texto_plano:
 
     try:
         msg = EmailMessage()
-        msg["Subject"] = asunto
+        msg["Subject"] = " ".join(asunto.split())   # un nombre con un salto de línea dejaba a la familia sin avisos
         msg["From"] = f"{SMTP_NOMBRE_REMITENTE} <{SMTP_REMITENTE}>"
         msg["To"] = destinatario
         msg.set_content(texto_plano)
@@ -178,6 +199,34 @@ def normalizar_telefono(numero: str) -> str:
     return digitos
 
 
+# El de las conversaciones con las familias. No es el de los avisos automáticos (WHATSAPP_PHONE_ID).
+WA_CONTACTO = normalizar_telefono(os.getenv("WHATSAPP_CONTACTO")) or "573203574674"
+
+
+def enlace_whatsapp(mensaje: str) -> str:
+    """Abre la conversación con el mensaje ya escrito. La persona lo lee y lo envía ella."""
+    return f"https://wa.me/{WA_CONTACTO}?text={quote('Hola, Legados Angels. ' + mensaje, safe='')}"
+
+
+def enlace_whatsapp_a(telefono: str, mensaje: str) -> str:
+    """Para que el dueño le escriba a una familia. Vacío si el número no es seguro.
+
+    WhatsApp lee las primeras cifras como el país: un fijo, o un celular de otro país
+    sin su indicativo, abriría la conversación con un desconocido. Sin enlace, el panel
+    muestra el teléfono y el dueño decide.
+    """
+    crudo = (telefono or "").strip()
+    cifras = normalizar_telefono(crudo)
+    if crudo.startswith("00"):
+        cifras, con_pais = cifras[2:], True
+    else:
+        con_pais = crudo.startswith("+")
+    celular = len(cifras) == 12 and cifras.startswith("573")
+    if not celular and not (con_pais and not cifras.startswith("57") and 8 <= len(cifras) <= 15):
+        return ""
+    return f"https://wa.me/{cifras}?text={quote(mensaje, safe='')}"
+
+
 def enviar_whatsapp(telefono: str, parametros: list) -> bool:
     """Manda una plantilla aprobada por WhatsApp. Devuelve True si salió.
 
@@ -218,6 +267,30 @@ def enviar_whatsapp(telefono: str, parametros: list) -> bool:
 
 
 # ==========================================
+# AVISOS AL DUEÑO
+# ==========================================
+
+def avisar_dueno(asunto: str, texto: str) -> None:
+    """Le cuenta algo al dueño del sitio, en segundo plano. Nunca hace fallar a quien la llama."""
+    try:
+        asunto = " ".join((asunto or "").split())   # un salto de línea dañaría el encabezado
+        if not (CORREO_DUENO and correo_configurado()):
+            # Sin el texto: puede llevar el teléfono de una familia y el registro lo guarda Render.
+            log.warning("Aviso para el dueño: %s", asunto)
+            return
+        cuerpo = ('<!doctype html><html lang="es"><body style="font-family:sans-serif;font-size:16px;line-height:1.6;">'
+                  f'{html.escape(texto or "").replace(chr(10), "<br>")}</body></html>')
+
+        def mandar():
+            if not enviar_correo(CORREO_DUENO, asunto, cuerpo, texto or ""):
+                log.warning("No salió el aviso para el dueño: %s", asunto)
+
+        threading.Thread(target=mandar, name="aviso-dueno", daemon=True).start()
+    except Exception as e:
+        log.warning("No se pudo avisar al dueño (%s)", type(e).__name__)
+
+
+# ==========================================
 # ORQUESTADOR
 # ==========================================
 
@@ -250,6 +323,7 @@ def avisar_nuevo_recuerdo(perfil_id: int, tipo: str, autor: str, texto: str):
     if not (correo_configurado() or whatsapp_configurado()):
         return
 
+    import creacion          # aquí y no arriba: creacion también necesita este archivo
     import database
 
     db = database.SessionLocal()
@@ -257,11 +331,16 @@ def avisar_nuevo_recuerdo(perfil_id: int, tipo: str, autor: str, texto: str):
         perfil = db.query(database.PerfilDifunto).filter(
             database.PerfilDifunto.id == perfil_id
         ).first()
-        if not perfil:
+        # Mientras las visitas no lo ven, no sale ningún aviso.
+        if not perfil or not creacion.a_la_vista(perfil):
             return
 
         destinatario_correo = (perfil.contacto_email or "").strip()
         destinatario_wa = (perfil.contacto_telefono or "").strip()
+        # El teléfono de un homenaje de familia lo escribió un desconocido: hasta que el dueño
+        # compruebe de quién es, no se le escribe.
+        if perfil.creado_por == "familia" and perfil.contacto_confirmado != 1:
+            destinatario_wa = ""
         if not destinatario_correo and not destinatario_wa:
             return  # La familia no dejó forma de contacto
 

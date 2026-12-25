@@ -352,6 +352,8 @@ def _memoria(p):
     if not fallecido(p):
         return ""
     anios = _anios(p)
+    if p.get("qepd") is False:
+        return anios
     # Un año solo es el de la muerte: va después, para que no se lea como el de nacimiento.
     return " · ".join(l for l in ((anios, "Q.E.P.D.") if "–" in anios else ("Q.E.P.D.", anios)) if l)
 
@@ -1488,7 +1490,7 @@ def _banda(familia, c, e, texto, ids, cuantos, tope):
             ([("fechas", memoria)] if memoria else [])
         medida = lambda t: e[t][:2] if t != "nombre" else (fuente, cuerpo)
         filas = [(t, l, medida(t)) for t, l in filas]
-        fichas.append((i, p, lineas, bool(memoria), filas, 2 * r + separa + max([ancho_texto(l, *m) for _, l, m in filas] + [0])))
+        fichas.append((i, p, lineas, fallecido(p), filas, 2 * r + separa + max([ancho_texto(l, *m) for _, l, m in filas] + [0])))
     personas, y = [], e["rotulo"][1] * 1.7
     anchos = [max(f[5] for f in fichas[k::cuantos]) for k in range(cuantos)]
     while sum(anchos) + e["entre_grupos"] * (cuantos - 1) > tope and cuantos > 1:
@@ -1590,13 +1592,16 @@ def _lineas(trazos, radio):
     return salida + [list(q) for q in esquinas]
 
 
-def componer(homenajeado, familiares, proporcion=None, estilo="pantalla", estirar=True):
+def componer(homenajeado, familiares, proporcion=None, estilo="pantalla", estirar=True, qepd=True):
     """Compone el árbol. 'proporcion' es ancho/alto del papel; sin ella, algo apaisado.
+    Sin 'qepd', quien ya murió lleva solo sus años, si los hay, y su aro.
 
     Devuelve medidas en las unidades del estilo; quien pinta las escala. De cada
     persona da el retrato (cx, cy, r, ry), la tarjeta (x, y, w, h) y sus renglones.
     """
     e = ESTILOS[estilo] if isinstance(estilo, str) else estilo
+    if not qepd:
+        familiares = [dict(f, qepd=False) for f in familiares]
     familia = _Familia(homenajeado, familiares)
     meta = proporcion or 1.25
     holgado = e["holgado"] / meta ** .5

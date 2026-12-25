@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0a0a0f">
+    <meta name="robots" content="noindex">
+    <title>Ya tengo un homenaje · Legados</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/crear/comun.css?v={{ version_estatica('crear/comun.css') }}">
+
+    <style>
+        .crear .barra { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 480px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top)) var(--lado) 0; }
+        .crear .atras { display: inline-flex; align-items: center; min-height: 3rem; margin-left: -10px; padding: 0 16px 0 6px; border-radius: 1.5rem; color: var(--texto); font-size: 1.0625rem; transition: transform var(--t-toque) var(--sale); }
+        .crear .atras:active { transform: scale(.97); }
+        .crear .atras svg { width: 22px; height: 22px; margin-right: 6px; color: var(--acento-texto); }
+        .crear .marca { display: inline-flex; align-items: center; min-height: 3rem; padding: 0 4px; font: 700 1.25rem/1 var(--font-title); color: var(--acento-texto); text-decoration: none; }
+
+        .crear .pagina { max-width: 480px; padding-top: clamp(16px, 4vh, 40px); }
+        .crear .pantalla, .crear .apila { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+        .crear .pantalla .btn { width: 100%; }
+        .crear .pantalla > .error + .btn, .crear .pantalla > p + .btn { margin-top: 8px; }
+        /* Un nombre completo va en el título: con la letra de siempre ocuparía media pantalla. */
+        .crear .titulo-largo { font-size: clamp(1.5rem, 6.2vw, 2rem); line-height: 1.24; }
+        .crear .con-dedo .pantalla { animation: llega 220ms var(--sale); }
+        @keyframes llega { from { opacity: 0; transform: translateY(10px); } }
+
+        /* «Tus homenajes en este celular» */
+        .crear .guardados { display: grid; gap: 12px; }
+        .crear .guardados h2 { font-size: 1.3125rem; }
+        .crear .guardados .lista { border-radius: 22px; background: var(--superficie); box-shadow: inset 0 0 0 1px var(--linea); }
+        .crear .guardados li { padding: 8px 14px; }
+        .crear .guardados .circulo { --foto: 56px; }
+        .crear .guardados .circulo img { width: 100%; height: 100%; object-fit: cover; }
+        .crear .guardados b { font: 700 1.1875rem/1.25 var(--font-title); }
+        .crear .guardados small { margin-top: 2px; }
+        .crear .guardados .btn-gold { margin: 2px 0 4px; }
+        /* Empieza donde empieza el nombre, para que se vea de quién es. */
+        .crear .guardados .quitar { display: flex; align-items: center; min-height: 3rem; margin-left: 74px; padding: 4px 0; border-radius: 10px; font-size: 1rem; line-height: 1.3; text-align: left; color: var(--texto-2); text-decoration: underline; text-decoration-color: var(--linea); text-decoration-thickness: 1px; text-underline-offset: .3em; transition: transform var(--t-toque) var(--sale); }
+        .crear .guardados a.fila-lista + .quitar { margin-top: -8px; }
+        .crear .guardados .quitar:active { transform: scale(.97); }
+        .letra-grande .crear .guardados .quitar, .letra-grande.crear .guardados .quitar { margin-left: 0; }
+        @media (hover: hover) and (pointer: fine) {
+            .crear .guardados a.fila-lista:hover b, .crear .guardados .quitar:hover { text-decoration: underline; text-decoration-color: var(--acento-texto); text-decoration-thickness: 1px; text-underline-offset: .22em; }
+        }
+
+        .crear .formulario { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 12px; }
+        .crear .campo + .nota { margin-top: -6px; }
+        .crear .pantalla > .estado { text-align: left; }
+        .crear .pantalla > .estado:empty { min-height: 0; margin-top: -16px; }
+        .crear .dentro { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+        .crear .dentro .btn { width: 100%; }
+        .crear .dentro .de-quien { color: var(--texto); font-weight: 600; overflow-wrap: anywhere; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .crear .con-dedo .pantalla { animation: none; }
+            .crear .atras:active, .crear .guardados .quitar:active { transform: none; }
+        }
+    </style>
+    <script src="/static/crear/comun.js?v={{ version_estatica('crear/comun.js') }}"></script>
+    <script src="/static/crear/foto.js?v={{ version_estatica('crear/foto.js') }}" defer></script>
+</head>
+<body class="crear">
+    <header class="barra">
+        <button type="button" class="atras" id="atras">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>Atrás
+        </button>
+        <a class="marca" href="/">Legados</a>
+    </header>
+
+    <main class="pagina" id="pagina">
+
+        <section class="pantalla" id="p-inicio" hidden>
+            <h1 tabindex="-1">Ya tengo un homenaje</h1>
+            <div class="error" id="aviso" role="alert"></div>
+            <p class="estado" id="estado" role="status"></p>
+
+            <div class="guardados" id="guardados" hidden>
+                <h2 id="tituloLista"></h2>
+                <ul class="lista" id="lista" aria-labelledby="tituloLista"></ul>
+            </div>
+            <div class="apila" id="sinGuardados" hidden>
+                <p>¿Lo empezaste tocando un enlace de WhatsApp o de Facebook? Vuelve a abrirlo desde ese mismo mensaje.</p>
+                <p>Abre el mensaje que te enviaste con el enlace privado.</p>
+            </div>
+
+            {# No es un <form>: si algún día fallara el programa de la página, el navegador lo enviaría solo
+               y la clave quedaría escrita en la dirección. #}
+            <div class="formulario" id="formulario">
+                <label class="campo">El enlace del homenaje
+                    <input id="enlace" type="text" inputmode="url" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="ayudaEnlace">
+                </label>
+                <div class="error" id="errorEnlace" role="alert"></div>
+                <p class="nota" id="ayudaEnlace">Está en el mensaje con que lo enviaste. También puedes abrir el homenaje y, al final, tocar 'Tengo la clave de este homenaje'.</p>
+                <label class="campo">La clave de la familia
+                    <input id="clave" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go">
+                </label>
+                <div class="error" id="errorClave" role="alert"></div>
+                <button type="button" class="btn btn-texto" id="olvido">¿Olvidaste la clave?</button>
+                <div class="error" id="errorEntrar" role="alert"></div>
+                <button type="button" class="btn btn-gold" id="entrar">Entrar</button>
+            </div>
+        </section>
+
+        <section class="pantalla" id="p-tuyo" hidden>
+            <h1 tabindex="-1" id="tituloTuyo"></h1>
+            <div class="error" id="errorTuyo" role="alert"></div>
+            <button type="button" class="btn btn-gold" id="esMio"></button>
+            <button type="button" class="btn btn-secondary" id="esPrestado"></button>
+        </section>
+
+        <section class="pantalla" id="p-buscarla" hidden>
+            <h1 tabindex="-1">Vamos a buscarla</h1>
+            <p>Mira el papel donde la escribiste. En WhatsApp, busca un mensaje que empieza por PRIVADO. Si todavía tienes el celular donde lo hiciste, entra desde ese: ahí puedes poner una nueva.</p>
+            <button type="button" class="btn btn-gold" id="encontre">Ya la encontré</button>
+            <button type="button" class="btn btn-secondary" id="noAparece">No aparece</button>
+        </section>
+
+        <section class="pantalla" id="p-no-aparece" hidden>
+            <h1 tabindex="-1" class="titulo-largo">El homenaje sigue ahí. No se ha perdido nada. Para darte otra clave tenemos que comprobar que eres tú.</h1>
+            <p>Escríbenos por WhatsApp y te ayudamos.</p>
+            <a class="btn btn-gold" id="porWhatsApp" target="_blank" rel="noopener">Escribir por WhatsApp</a>
+            <button type="button" class="btn btn-secondary" id="volverABuscar">Volver</button>
+        </section>
+
+        <section class="pantalla" id="p-privado" hidden>
+            <h1 tabindex="-1" class="titulo-largo" id="tituloPrivado">Abriendo…</h1>
+            <div class="error" id="errorPrivado" role="alert"></div>
+            <button type="button" class="btn btn-gold" id="cambiarlo" hidden>Entrar para cambiarlo</button>
+            <button type="button" class="btn btn-secondary" id="soloVerlo" hidden>Solo quiero verlo</button>
+            <button type="button" class="btn btn-gold" id="otraVez" hidden>Intentar otra vez</button>
+            <a class="btn btn-texto" id="privadoAlInicio" href="/" hidden>Ir al inicio</a>
+        </section>
+
+        <section class="pantalla" id="p-sin-publicar" hidden>
+            <h1 tabindex="-1" class="titulo-largo">Todavía no está publicado.</h1>
+            <p>Cuando lo publiquen, te enviarán el enlace para verlo.</p>
+            <a class="btn btn-gold" href="/">Ir al inicio</a>
+        </section>
+
+        <noscript><p>Esta página necesita JavaScript encendido en el navegador.</p></noscript>
+    </main>
+
+    <script>
+        window.FAMILIA = {{ familia|tojson }};
+    </script>
+    <script>
+    (function () {
+        'use strict';
+
+        const $ = id => document.getElementById(id);
+        const nodo = Comun.nodo, boton = Comun.boton;
+        const ayuda = FAMILIA.ayuda || {};
+        const MUCHOS_INTENTOS = 'Fueron muchos intentos. Espera 15 minutos y prueba otra vez.';
+        const YA_NO_SIRVE = 'Este enlace ya no sirve. Puede que la familia haya hecho uno nuevo.';
+        const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+        const LLAVE = /#([0-9a-f]{32})(?![0-9a-f])/i;
+
+        /* ---------- Las pantallas. Cada una queda en el historial, para que atrás lleve a la anterior ---------- */
+
+        const TITULOS = {
+            'inicio': 'Ya tengo un homenaje', 'buscarla': 'Vamos a buscarla', 'no-aparece': '¿Olvidaste la clave?', 'privado': 'Ya tengo un homenaje',
+            'sin-publicar': 'Todavía no está publicado', 'tuyo': '¿' + Aparato.este.charAt(0).toUpperCase() + Aparato.este.slice(1) + ' es ' + Aparato.segun('tuyo', 'tuya') + '?'
+        };
+        let aqui = '', alVolver = null, conDedo = false;
+        document.addEventListener('pointerdown', () => { conDedo = true; }, true);
+        document.addEventListener('keydown', () => { conDedo = false; }, true);
+
+        function enfoca(n) {
+            try { n.focus({ preventScroll: true }); } catch (e) { n.focus(); }
+        }
+        function pinta(pantalla) {
+            aqui = pantalla;
+            // La entrada es solo para quien tocó: con el teclado, o al abrir la página, aparece de una vez.
+            $('pagina').classList.toggle('con-dedo', conDedo);
+            document.querySelectorAll('#pagina > .pantalla').forEach(p => { p.hidden = p.id !== 'p-' + pantalla; });
+            document.title = TITULOS[pantalla] + ' · Legados';
+            window.scrollTo(0, 0);
+            enfoca($('p-' + pantalla).querySelector('h1'));
+        }
+        function ve(pantalla) {
+            history.pushState({ pantalla: pantalla, honda: true }, '');
+            pinta(pantalla);
+        }
+        /* luego: qué hacer al llegar a la pantalla de antes. */
+        function vuelve(luego) { alVolver = luego || null; history.back(); }
+
+        window.addEventListener('popstate', e => {
+            if (aqui === 'tuyo') { entra(false); return; }       // devolverse sin contestar es como decir que es prestado
+            const pantalla = e.state && e.state.pantalla;
+            if (!pantalla) return;
+            pinta(pantalla);
+            const luego = alVolver; alVolver = null;
+            if (luego) luego();
+        });
+
+        $('atras').onclick = () => {
+            if (history.state && history.state.honda) return vuelve();
+            const vino = document.referrer && document.referrer.indexOf(location.origin + '/') === 0;
+            if (vino && history.length > 1) history.back(); else location.href = '/';
+        };
+
+        /* Mientras el servidor contesta, el botón dice «Abriendo…» y otro toque no hace nada. Si la tarea contesta 'se va',
+           queda así hasta que llegue la otra página. */
+        async function ocupado(b, tarea) {
+            if (b.getAttribute('aria-disabled') === 'true') return;
+            const texto = b.textContent;
+            b.setAttribute('aria-disabled', 'true'); b.textContent = 'Abriendo…';
+            let seVa = false;
+            try { seVa = await tarea() === 'se va'; } finally { if (!seVa) { b.removeAttribute('aria-disabled'); b.textContent = texto; } }
+            return seVa;
+        }
+        function avisa(caja, texto, otraVez) {
+            caja.textContent = '';
+            caja.appendChild(nodo('span', texto));
+            if (otraVez) caja.appendChild(boton('Intentar otra vez', 'btn-secondary', () => { caja.textContent = ''; otraVez(); }));
+        }
+        const textoDe = e => e.codigo === 429 ? MUCHOS_INTENTOS : e.texto || Comun.NO_SE_GUARDO;
+        const seIntenta = e => e.codigo === 0 || e.codigo >= 500;
+
+        /* ---------- Lo que está guardado en este aparato ----------
+           Un registro por homenaje, los escribe el asistente (registro.js). Se lee sin suponer nada: si algo no se entiende, no se muestra. */
+
+        const CAJON = 'legados_borradores_v2';
+        function cajon() {
+            try { const c = JSON.parse(localStorage.getItem(CAJON)); return c && Array.isArray(c.lista) ? c : null; } catch (e) { return null; }
+        }
+        /* De los ya publicados responde el servidor: si él no los manda, este aparato no tiene el permiso. */
+        const delAparato = () => (cajon() || { lista: [] }).lista.filter(r => r && r.reg && r.datos && r.empezado).map(r => ({
+            registro: r.reg, identificador: r.identificador || '', estado: r.estado, paso: r.paso || '',
+            nombre: [r.datos.nombres, r.datos.apellidos].filter(Boolean).join(' '),
+            clave: r.claveGuardada && r.clave || ''
+        })).filter(r => r.nombre);
+        /* Quita del aparato todo lo de ese homenaje: textos, clave y fotos en espera. */
+        async function olvida(h) {
+            const suyo = r => !!r && ((h.registro && r.reg === h.registro) || (h.identificador && r.identificador === h.identificador));
+            const c = cajon(), registros = c ? c.lista.filter(suyo).map(r => r.reg) : [];
+            if (registros.length) {
+                c.lista = c.lista.filter(r => !suyo(r));
+                try { localStorage.setItem(CAJON, JSON.stringify(c)); } catch (e) { /* hay navegadores que no dejan guardar */ }
+            }
+            for (const reg of registros) { try { await Foto.cola.olvida(reg); } catch (e) { /* no había fotos en espera */ } }
+        }
+
+        /* ---------- La lista ---------- */
+
+        const enLetras = dia => { const p = String(dia || '').split('-').map(Number); return p.length === 3 && MESES[p[1] - 1] ? p[2] + ' de ' + MESES[p[1] - 1] + ' de ' + p[0] : ''; };
+        const etiqueta = h => h.estado === 'borrador' ? 'Sin publicar'
+            : h.estado === 'retirado' ? 'En revisión'
+            : h.se_borra_el ? 'Se borra el ' + enLetras(h.se_borra_el)
+            : h.estado === 'publicado' && h.a_la_vista !== false ? 'Publicado' : 'Solo para la familia';
+        const seguirEn = h => '/crear' + (h.identificador ? '?h=' + encodeURIComponent(h.identificador) : '') + '#paso-' + String(h.paso || 'nacio').replace(/^#?paso-/, '');
+
+        let homenajes = [];
+        function junta() {
+            const guardados = delAparato(), vistos = {};
+            const lista = (FAMILIA.misHomenajes || []).map(h => {
+                const r = guardados.filter(g => g.identificador === h.identificador)[0];
+                vistos[h.identificador] = true;
+                return Object.assign({}, h, { llego: true, registro: r ? r.registro : '', clave: r ? r.clave : '' });
+            });
+            guardados.forEach(r => {
+                if (r.estado !== 'borrador' || vistos[r.identificador]) return;
+                lista.push({ identificador: r.identificador, nombre: r.nombre, estado: 'borrador', paso: r.paso, permiso: 'llave', llego: !!r.identificador, registro: r.registro, clave: r.clave });
+            });
+            // El servidor ya los manda con el último que cambió de primero; aquí solo suben los que faltan por publicar.
+            homenajes = lista.filter(h => h.estado === 'borrador').concat(lista.filter(h => h.estado !== 'borrador'));
+        }
+        const flecha = () => {
+            const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+            s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
+            p.setAttribute('d', 'm9.500 5.500 6.500 6.500-6.500 6.500'); p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'currentColor');
+            p.setAttribute('stroke-width', '2.200'); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round');
+            s.appendChild(p);
+            return s;
+        };
+        function fila(h) {
+            const circulo = nodo('span.circulo', { 'aria-hidden': 'true' });
+            if (h.foto) {
+                const img = nodo('img', { alt: '', onload: () => circulo.classList.add('con-foto'), onerror: () => img.remove() });
+                img.src = h.foto; circulo.appendChild(img);
+            }
+            const quien = nodo('span', [nodo('b', h.nombre), nodo('small', etiqueta(h))]);
+            const li = nodo('li');
+            if (h.estado === 'borrador') {
+                li.appendChild(nodo('div.fila-lista', [circulo, quien]));
+                li.appendChild(nodo('a.btn.btn-gold.btn-chico', { href: seguirEn(h) }, ['Seguir', nodo('span.solo-lectores', ' con el homenaje de ' + h.nombre)]));
+            } else {
+                li.appendChild(nodo('a.fila-lista', { href: h.url }, [circulo, quien, flecha()]));
+            }
+            const quitarlo = nodo('button.quitar', { type: 'button', onclick: () => quitar(h, quitarlo) }, ['Quitar de ' + Aparato.este, nodo('span.solo-lectores', ' el homenaje de ' + h.nombre)]);
+            li.appendChild(quitarlo);
+            return li;
+        }
+        function pintaLista() {
+            junta();
+            const lista = $('lista');
+            lista.textContent = '';
+            homenajes.forEach(h => lista.appendChild(fila(h)));
+            $('tituloLista').textContent = 'Tus homenajes en ' + Aparato.este;
+            $('guardados').hidden = !homenajes.length;
+            $('sinGuardados').hidden = !!homenajes.length;
+        }
+
+        /* ---------- «Quitar de este {aparato}» ---------- */
+
+        async function quitar(h, desde) {
+            const caja = nodo('div.dentro'), error = nodo('div.error', { role: 'alert' });
+            const cambia = (titulo, hijos) => {
+                caja.textContent = ''; error.textContent = '';
+                [nodo('p.de-quien', h.nombre)].concat(hijos).forEach(n => caja.appendChild(n));
+                const h2 = caja.parentNode && caja.parentNode.querySelector('h2');
+                if (h2) { h2.textContent = titulo; caja.parentNode.scrollTop = 0; enfoca(h2); }
+            };
+            const no = clase => boton('No', clase || 'btn-secondary', () => Ventana.cierra());
+
+            /* Ya no está: se borra su fila y se dice arriba, donde queda el foco. */
+            async function seFue(dice) {
+                await olvida(h);
+                FAMILIA.misHomenajes = (FAMILIA.misHomenajes || []).filter(x => x.identificador !== h.identificador || !h.identificador);
+                await Ventana.cierra();
+                pintaLista();
+                $('aviso').textContent = '';
+                $('estado').textContent = dice;
+                window.scrollTo(0, 0);
+                enfoca($('p-inicio').querySelector('h1'));
+            }
+            const sale = b => ocupado(b, async () => {
+                error.textContent = '';
+                try { await Comun.pide('/api/familia/salir', { metodo: 'POST', datos: { identificador: h.identificador } }); }
+                catch (e) { avisa(error, textoDe(e), seIntenta(e) ? () => sale(b) : null); return; }
+                await seFue('El homenaje sigue guardado.');
+            });
+            const borra = b => ocupado(b, async () => {
+                error.textContent = '';
+                if (h.llego) {
+                    try { await Comun.pide('/api/homenajes/' + encodeURIComponent(h.identificador), { metodo: 'DELETE' }); }
+                    catch (e) {
+                        if (e.codigo === 409) {
+                            avisa(error, e.texto);
+                            error.appendChild(nodo('a.btn.btn-secondary', { href: '/perfil/' + encodeURIComponent(e.homenaje || h.identificador) }, 'Ver el homenaje'));
+                            return;
+                        }
+                        if (e.codigo !== 404) { avisa(error, textoDe(e), seIntenta(e) ? () => borra(b) : null); return; }
+                    }
+                }
+                await seFue('Listo. Se borró.');
+            });
+            const preguntaSiBorra = () => {
+                const si = boton('Borrarlo', 'btn-gold', () => borra(si));
+                cambia('Borrar lo que llevo', [nodo('p', 'Se borran el nombre, las fotos y lo que escribiste. No se puede recuperar.'), error, si, boton('No borrar', 'btn-secondary', () => Ventana.cierra())]);
+            };
+            const borrarLoQueLlevo = boton('Borrar lo que llevo', 'btn-texto', preguntaSiBorra);
+
+            let hijos;
+            if (!h.llego) {
+                hijos = [nodo('p', 'Este homenaje solo está en ' + Aparato.este + '.'), no('btn-gold'), borrarLoQueLlevo];
+            } else if (h.permiso === 'llave' && (h.estado === 'borrador' || h.se_borra_el)) {
+                const enviarmelo = boton('Abriendo…', 'btn-gold'), si = boton('Sí, quitarlo de aquí', 'btn-secondary', () => sale(si));
+                enviarmelo.setAttribute('aria-disabled', 'true');
+                hijos = [nodo('p', 'Para volver a entrar necesitas el enlace privado. ¿Ya te lo enviaste?'), error, enviarmelo, si, no()];
+                if (h.estado === 'borrador') hijos.push(borrarLoQueLlevo);
+                hijos.push(nodo('p.nota', 'Este mensaje es solo para quien va a cambiarlo.'));
+                preparaEnlace(enviarmelo);
+            } else {
+                const si = boton('Quitarlo de aquí', 'btn-gold', () => sale(si));
+                hijos = [nodo('p', 'Para volver a cambiarlo desde aquí vas a necesitar la clave.'), error, si, no()];
+            }
+
+            /* El enlace se pide ya, para que la hoja de compartir abra apenas se toca. */
+            async function preparaEnlace(b) {
+                let mensaje = '';
+                try {
+                    const r = await Comun.pide('/api/homenajes/' + encodeURIComponent(h.identificador) + '/enlace');
+                    mensaje = Comun.mensajePrivado(h.nombre, r.datos.enlace, h.clave);
+                } catch (e) {
+                    if (!seIntenta(e)) { b.hidden = true; if (e.codigo !== 403 && e.codigo !== 404) avisa(error, textoDe(e)); return; }
+                    avisa(error, textoDe(e), () => preparaEnlace(b));
+                    b.hidden = true;
+                    return;
+                }
+                b.hidden = false; b.textContent = 'Enviármelo'; b.removeAttribute('aria-disabled');
+                b.onclick = async () => {
+                    if (navigator.share) { await Comun.enviar(mensaje, { titulo: 'Enviármelo' }); return; }
+                    await Ventana.cierra();                    // sin hoja de compartir, el mensaje sale en su propia ventana
+                    await Comun.enviar(mensaje, { titulo: 'Enviármelo', antes: desde });
+                    quitar(h, desde);                          // y se vuelve a la pregunta que quedó sin contestar
+                };
+            }
+
+            const cerrada = Ventana.muestra('Quitar de ' + Aparato.este, [caja], { antes: desde });
+            cambia('Quitar de ' + Aparato.este, hijos);
+            await cerrada;
+        }
+
+        /* ---------- Entrar con el enlace y la clave ---------- */
+
+        /* Acepta el enlace, el mensaje completo pegado o el último pedazo solo. */
+        function loQueTrae(texto) {
+            const t = String(texto || '').trim(), suelta = t.match(/^[0-9a-f]{32}$/i), privada = t.match(LLAVE);
+            if (privada || suelta) return { llave: (privada ? privada[1] : suelta[0]).toLowerCase() };
+            const en = t.match(/\/perfil\/([^\s\/?#"'<>«»]+)/i) || t.match(/\/crear\/?\?(?:[^\s#]*&)?h=([^\s&#"'<>«»]+)/i);
+            let ultimo = en ? en[1] : /^[^\s\/?#:@]+$/.test(t) && !/\.[a-z]{2,}$/i.test(t) ? t : '';
+            try { ultimo = decodeURIComponent(ultimo); } catch (e) { /* venía cortado: va como está */ }
+            return { identificador: ultimo.replace(/[.,;:!)\]]+$/, '') };
+        }
+
+        let elegido = '';
+        const calla = () => { Comun.calla($('enlace'), $('errorEnlace')); Comun.calla($('clave'), $('errorClave')); ['errorEntrar', 'aviso', 'estado'].forEach(c => { $(c).textContent = ''; }); };
+
+        async function entrar() {
+            calla();
+            const va = loQueTrae($('enlace').value), clave = $('clave').value;
+            if (va.llave) { abrePrivado(va.llave, true); return; }
+            if (!va.identificador) { Comun.falla($('enlace'), $('errorEnlace'), 'Falta el enlace del homenaje.'); return; }
+            if (!clave.trim()) { Comun.falla($('clave'), $('errorClave'), 'Falta la clave.'); return; }
+            await ocupado($('entrar'), async () => {
+                try {
+                    const r = await Comun.pide('/api/verificar_pin/' + encodeURIComponent(va.identificador), { metodo: 'POST', datos: { pin: clave } });
+                    elegido = r.homenaje || va.identificador;
+                } catch (e) {
+                    if (e.codigo === 401 || e.codigo === 404) {
+                        Comun.falla($('enlace'), $('errorEnlace'), 'No encontramos un homenaje con ese enlace y esa clave. Revisa las dos cosas. Si todavía no lo has publicado, se abre con el enlace privado que te enviaste, no con la clave.');
+                        $('errorEnlace').scrollIntoView({ block: 'center' });
+                    } else avisa($('errorEntrar'), textoDe(e), seIntenta(e) ? entrar : null);
+                    return;
+                }
+                $('errorTuyo').textContent = '';
+                ve('tuyo');
+            });
+        }
+        $('entrar').onclick = entrar;
+        $('clave').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); entrar(); } });
+        $('enlace').addEventListener('keydown', e => {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            if (loQueTrae($('enlace').value).llave || $('clave').value.trim()) entrar(); else $('clave').focus();
+        });
+        // Un campo de un renglón pega los renglones uno con otro y el enlace quedaría unido a la palabra que sigue.
+        $('enlace').addEventListener('paste', e => {
+            const t = e.clipboardData && e.clipboardData.getData('text');
+            if (!t || !/[\r\n]/.test(t)) return;
+            e.preventDefault();
+            const c = e.target;
+            c.setRangeText(t.trim().replace(/\s*[\r\n]+\s*/g, ' '), c.selectionStart, c.selectionEnd, 'end');
+            Comun.calla(c, $('errorEnlace'));
+        });
+        [['enlace', 'errorEnlace'], ['clave', 'errorClave']].forEach(p => $(p[0]).addEventListener('input', () => Comun.calla($(p[0]), $(p[1]))));
+
+        /* ---------- «¿Este {aparato} es tuyo?» ---------- */
+
+        $('tituloTuyo').textContent = '¿' + Aparato.este.charAt(0).toUpperCase() + Aparato.este.slice(1) + ' es ' + Aparato.segun('tuyo', 'tuya') + '?';
+        $('esMio').textContent = 'Sí, es ' + Aparato.segun('mío', 'mía');
+        $('esPrestado').textContent = 'No, es ' + Aparato.segun('prestado', 'prestada');
+
+        let entrando = false;
+        async function entra(mio) {
+            if (entrando) return;
+            entrando = true;
+            const b = mio ? $('esMio') : $('esPrestado');
+            $('errorTuyo').textContent = '';
+            entrando = await ocupado(b, async () => {
+                try { await Comun.pide('/api/familia/recordar/' + encodeURIComponent(elegido), { metodo: 'POST', datos: { mio: mio } }); }
+                catch (e) {
+                    if (e.codigo === 403) {
+                        const dilo = () => Comun.falla($('clave'), $('errorClave'), 'No se guardó: la clave cambió. Vuelve a entrar.');
+                        // Si contestó devolviéndose, el historial ya está en el formulario.
+                        if (history.state && history.state.pantalla === 'tuyo') { aqui = ''; vuelve(dilo); } else { pinta('inicio'); dilo(); }
+                        return;
+                    }
+                    if (e.codigo !== 0) { avisa($('errorTuyo'), textoDe(e), seIntenta(e) ? () => entra(mio) : null); return; }
+                }
+                // En un aparato prestado, devolverse no puede mostrar la clave escrita.
+                $('clave').value = ''; $('enlace').value = '';
+                location.replace('/perfil/' + encodeURIComponent(elegido));
+                return 'se va';
+            });
+        }
+        $('esMio').onclick = () => entra(true);
+        $('esPrestado').onclick = () => entra(false);
+
+        /* ---------- «¿Olvidaste la clave?» ---------- */
+
+        $('olvido').onclick = () => ve('buscarla');
+        $('encontre').onclick = () => vuelve(() => { $('clave').scrollIntoView({ block: 'center' }); $('clave').focus(); });
+        $('noAparece').onclick = () => ve('no-aparece');
+        $('volverABuscar').onclick = () => vuelve();
+        $('porWhatsApp').href = ayuda.clave || ayuda.general || '/';
+
+        /* ---------- Con el enlace privado ----------
+           La llave vive solo en esta variable: no se escribe en el aparato ni viaja en una dirección. */
+
+        let llave = '', paraVer = '';
+        const enPrivado = (...cuales) => ['cambiarlo', 'soloVerlo', 'otraVez', 'privadoAlInicio'].forEach(b => { $(b).hidden = cuales.indexOf(b) < 0; });
+
+        async function abrePrivado(cual, desdeElFormulario) {
+            llave = cual; paraVer = '';
+            enPrivado(); $('errorPrivado').textContent = ''; $('tituloPrivado').textContent = 'Abriendo…';
+            if (desdeElFormulario) ve('privado'); else if (aqui !== 'privado') pinta('privado');
+            const esta = llave;
+            let r;
+            try { r = (await Comun.pide('/api/familia/mirar', { metodo: 'POST', datos: { llave: llave } })).datos; }
+            catch (e) { if (esta === llave && aqui === 'privado') fallaPrivado(e, () => abrePrivado(esta)); return; }
+            if (esta !== llave || aqui !== 'privado') return;      // se devolvió mientras llegaba
+            paraVer = r.estado === 'publicado' && r.url || '';
+            $('tituloPrivado').textContent = 'Con este enlace puedes cambiar el homenaje de ' + r.nombre + '.';
+            // Sin dirección no hay nada que ver desde afuera: está guardado, o vencido y solo lo ve la familia.
+            if (paraVer || r.estado === 'borrador') enPrivado('cambiarlo', 'soloVerlo'); else enPrivado('cambiarlo');
+            enfoca($('tituloPrivado'));
+        }
+        function fallaPrivado(e, otraVez) {
+            if (e.codigo === 404) {
+                llave = '';
+                const dilo = () => { avisa($('aviso'), YA_NO_SIRVE); };
+                if (history.state && history.state.honda) vuelve(dilo); else { history.replaceState({ pantalla: 'inicio' }, ''); pinta('inicio'); dilo(); }
+                return;
+            }
+            $('tituloPrivado').textContent = 'Ya tengo un homenaje';
+            avisa($('errorPrivado'), textoDe(e));
+            enPrivado('otraVez', 'privadoAlInicio');
+            $('otraVez').onclick = otraVez;
+            enfoca($('tituloPrivado'));
+        }
+        const entraConLaLlave = () => ocupado($('cambiarlo'), async () => {
+            try {
+                const r = (await Comun.pide('/api/familia/entrar', { metodo: 'POST', datos: { llave: llave } })).datos;
+                $('clave').value = ''; $('enlace').value = '';
+                location.replace(r.url);
+                return 'se va';
+            } catch (e) {
+                if (e.codigo === 404) fallaPrivado(e); else avisa($('errorPrivado'), textoDe(e), seIntenta(e) ? entraConLaLlave : null);
+            }
+        });
+        $('cambiarlo').onclick = () => { $('errorPrivado').textContent = ''; entraConLaLlave(); };
+        $('soloVerlo').onclick = () => { if (paraVer) location.href = paraVer; else ve('sin-publicar'); };
+
+        /* ---------- Al abrir ---------- */
+
+        /* La llave se lee y se quita de la barra antes de hacer nada más. */
+        function llaveDeLaBarra() {
+            const crudo = location.hash, m = crudo.match(LLAVE);
+            if (crudo.length > 1) history.replaceState({ pantalla: m ? 'privado' : 'inicio' }, '', location.pathname);
+            // Un enlace cortado al copiarlo tampoco sirve: se dice lo mismo, sin preguntar.
+            return m ? m[1].toLowerCase() : /^#[0-9a-f]{8,}$/i.test(crudo) ? 'cortada' : '';
+        }
+        function abre() {
+            const suya = llaveDeLaBarra();
+            pintaLista();
+            if (suya && suya !== 'cortada') { abrePrivado(suya); return; }
+            history.replaceState({ pantalla: 'inicio' }, '');
+            pinta('inicio');
+            if (suya) avisa($('aviso'), YA_NO_SIRVE);
+        }
+        window.addEventListener('hashchange', () => { if (location.hash.length > 1) abre(); });
+        // Al devolverse desde el homenaje, la lista pudo cambiar. Quien solo fue a verlo con el enlace privado sigue donde iba.
+        window.addEventListener('pageshow', e => {
+            if (e.persisted && !(aqui === 'privado' && llave && !document.querySelector('[aria-disabled="true"]'))) location.reload();
+        });
+        abre();
+    })();
+    </script>
+</body>
+</html>

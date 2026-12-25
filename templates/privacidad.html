@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0a0a0f">
+    <title>Cómo cuidamos tus datos · Legados</title>
+    <meta name="description" content="Qué guarda Legados Angels, quién lo ve, cuánto tiempo y cómo pedir que se corrija o se borre.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/crear/comun.css?v={{ version_estatica('crear/comun.css') }}">
+
+    <style>
+        .crear .barra { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 480px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top)) var(--lado) 0; }
+        .crear .atras { display: inline-flex; align-items: center; min-height: 3rem; margin-left: -10px; padding: 0 16px 0 6px; border-radius: 1.5rem; color: var(--texto); font-size: 1.0625rem; transition: transform var(--t-toque) var(--sale); }
+        .crear .atras:active { transform: scale(.97); }
+        .crear .atras svg { width: 22px; height: 22px; margin-right: 6px; color: var(--acento-texto); }
+        .crear .marca { display: inline-flex; align-items: center; min-height: 3rem; padding: 0 4px; font: 700 1.25rem/1 var(--font-title); color: var(--acento-texto); text-decoration: none; }
+
+        .crear .barra, .crear .pagina { max-width: 640px; }
+        .crear .pagina { gap: 40px; padding-top: clamp(16px, 4vh, 40px); padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+        .crear .punto { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+        .crear .punto h2 { font-size: 1.3125rem; line-height: 1.24; }
+        .crear .punto p { line-height: 1.6; color: var(--texto-2); }
+        /* El teléfono pasa completo al otro renglón. */
+        .crear .entero { display: inline-block; }
+        .crear .botones { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+        .crear .botones .btn { width: 100%; }
+
+        @media (min-width: 640px) {
+            .crear .pagina { gap: 48px; }
+            .crear .botones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        .letra-grande .crear .botones, .letra-grande.crear .botones { grid-template-columns: minmax(0, 1fr); }
+        @media (prefers-reduced-motion: reduce) { .crear .atras:active { transform: none; } }
+    </style>
+    <script src="/static/crear/comun.js?v={{ version_estatica('crear/comun.js') }}" defer></script>
+</head>
+<body class="crear">
+    <header class="barra">
+        <button type="button" class="atras" id="atras">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>Atrás
+        </button>
+        <a class="marca" href="/">Legados</a>
+    </header>
+
+    {# No es un concepto jurídico: antes de abrir al público la tiene que mirar un abogado. Los plazos de «Cuánto tiempo»
+       son los de la limpieza del servidor; si cambian allá, cambian aquí. #}
+    <main class="pagina">
+        <h1>Cómo cuidamos tus datos</h1>
+
+        <section class="punto">
+            <h2>Quién responde por este sitio</h2>
+            <p>{{ responsable.nombre }} responde por este sitio y por los datos que guarda.</p>
+            <p>Para escribirnos: <span class="entero">{{ responsable.contacto }}.</span></p>
+            {% if responsable.direccion %}
+            <p>Dirección: {{ responsable.direccion }}.</p>
+            {% endif %}
+        </section>
+
+        <section class="punto">
+            <h2>Qué guardamos y para qué</h2>
+            <p>Guardamos el nombre, las fechas, las fotos y los textos que ponen la familia y quienes visitan el homenaje.</p>
+            <p>Sirven para armar el homenaje y mostrarlo a quien tenga el enlace.</p>
+        </section>
+
+        <section class="punto">
+            <h2>Tú decides qué contar</h2>
+            <p>Contar cosas como la religión o la salud es voluntario. El homenaje se puede hacer sin eso.</p>
+        </section>
+
+        <section class="punto">
+            <h2>Quién más los tiene</h2>
+            <p>Las fotos y los textos se guardan en los computadores de otras empresas, que nos prestan ese servicio.</p>
+            <p>Si alguien usa la ayuda para escribir, lo que cuenta ahí le llega a Google.</p>
+            <p>Esas empresas pueden estar fuera de Colombia.</p>
+        </section>
+
+        <section class="punto">
+            <h2>Cuánto tiempo los guardamos</h2>
+            <p>Un homenaje sin publicar se guarda un año desde el último cambio. Después se borra.</p>
+            <p>Un homenaje que la familia quita se borra a los 30 días.</p>
+            <p>También hacemos copias de respaldo, para no perder nada. Los homenajes sin publicar van en esas copias.</p>
+        </section>
+
+        <section class="punto">
+            <h2>La persona responsable de cada homenaje</h2>
+            <p>De quien publica un homenaje guardamos el nombre, el teléfono, qué aceptó y cuándo.</p>
+            <p>Solo los ven quien tiene el enlace privado y Legados Angels.</p>
+        </section>
+
+        <section class="punto">
+            <h2>Si apareces en un homenaje</h2>
+            <p>Cualquier persona que aparezca puede pedir que la quiten.</p>
+            <p>Al final del homenaje, toca 'Avisar de un problema con este homenaje'. Si no lo encuentras, escríbenos con el botón de esta página.</p>
+        </section>
+
+        <section class="punto">
+            <h2>Ver, corregir o borrar tus datos</h2>
+            <p>Escríbenos y cuéntanos de qué homenaje se trata y qué necesitas: ver tus datos, corregirlos o borrarlos.</p>
+            <p>Una pregunta la contestamos en 10 días hábiles. Un reclamo, en 15.</p>
+        </section>
+
+        <div class="botones">
+            <a class="btn btn-gold" href="{{ responsable.whatsapp }}" target="_blank" rel="noopener">Escribirnos por WhatsApp</a>
+            <a class="btn btn-secondary" href="/">Ir al inicio</a>
+        </div>
+    </main>
+
+    <script>
+        document.getElementById('atras').onclick = () => {
+            if (history.length > 1) return history.back();
+            /* Abierta en otra pestaña, por ejemplo desde la casilla de publicar: al cerrarla se vuelve a la de antes. */
+            window.close();
+            setTimeout(() => { location.href = '/'; }, 300);
+        };
+    </script>
+</body>
+</html>

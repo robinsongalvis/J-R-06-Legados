@@ -1,7 +1,9 @@
 import os
 import datetime
 import ssl
-from sqlalchemy import create_engine, Column, Integer, String, Text, ForeignKey, DateTime, text
+import time
+from sqlalchemy import create_engine, inspect, Column, Integer, String, Text, ForeignKey, DateTime, text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, relationship
 from dotenv import load_dotenv
@@ -130,6 +132,33 @@ class PerfilDifunto(Base):
     # ESPERA_ENTRE_AVISOS en notificaciones.py.
     ultimo_aviso = Column(DateTime, nullable=True)
 
+    # EL HOMENAJE QUE HACE LA FAMILIA
+    # Una fila de antes queda 'publicado' y 'admin', y con lo demás vacío. Quien lea
+    # 'estado' trata lo vacío como publicado (ver creacion.estado_de). Los estados son
+    # borrador, publicado, guardado, retirado y borrando. Guardado es «Oculto», y si
+    # además tiene 'se_borra_en', la familia lo quitó y ese día se borra.
+    estado = Column(String, default="publicado")
+    llave_hash = Column(String, default="")             # huella de la llave del celular; la llave nunca se guarda
+    creado_por = Column(String, default="admin")        # admin | familia
+    ultima_edicion = Column(DateTime)
+    publicado_en = Column(DateTime)                     # la primera vez; no se vuelve a vaciar
+    autorizacion_en = Column(DateTime)                  # cuándo aceptó la persona responsable
+    identificador_anterior = Column(String, default="") # la dirección que tenía antes de publicar
+    se_borra_en = Column(DateTime)
+    estado_previo = Column(String, default="")          # a dónde vuelve al deshacer
+    limpieza_en = Column(DateTime)
+    limpieza_fallos = Column(Integer, default=0)
+    contacto_confirmado = Column(Integer, default=0)    # 1 cuando se comprobó el teléfono
+    cupo_gastado = Column(Integer, default=0)           # 1 cuando su primera foto ya contó
+    nombre_corto = Column(String, default="")           # lo que escribió en «Nombres», entero
+    paso = Column(String, default="")                   # en qué pregunta iba
+    quitado_en = Column(DateTime)
+    plan = Column(String, default="")                   # basico | premium | vacío en los de antes
+    # Las 6 letras que lleva la placa. No cambian nunca: lo grabado no se corrige.
+    codigo_qr = Column(String, default="")
+    autorizacion_por = Column(String, default="")       # nombre y teléfono, como estaban ese día
+    autorizacion_version = Column(String, default="")
+
     # Relaciones con otras tablas
     #
     # order_by explícito: sin ORDER BY, Postgres puede devolver las filas en el
@@ -249,146 +278,187 @@ class DibujoArbol(Base):
     clave = Column(String, index=True)              # huella de lo que se dibujó y del motor que lo hizo
     contenido = Column(Text)
 
-# Esto crea las tablas automáticamente en Neon.tech si no existen
-Base.metadata.create_all(bind=engine)
+class Cupo(Base):
+    """Cuántas cosas se han gastado hoy, o este mes, en todo el sitio.
+
+    Es lo que impide que una sola persona llene la nube gratuita. 'dia' es el día en
+    Colombia ('2026-12-24') o el mes ('2026-12'); 'que', lo que se cuenta.
+    """
+    __tablename__ = "cupos"
+    dia = Column(String, primary_key=True)
+    que = Column(String, primary_key=True)
+    cuantos = Column(Integer, nullable=False, default=0, server_default="0")
+
+class Reporte(Base):
+    """El aviso de un problema en un homenaje. No guarda ninguna dirección de quien avisa."""
+    __tablename__ = "reportes"
+    id = Column(Integer, primary_key=True)
+    perfil_id = Column(Integer, ForeignKey("perfiles.id", ondelete="CASCADE"), index=True)
+    motivo = Column(String, nullable=False)
+    texto = Column(String, default="")
+    telefono = Column(String, default="")
+    creado_en = Column(DateTime, default=datetime.datetime.utcnow)
+    atendido = Column(Integer, default=0)
 
 # ==========================================
-# MAGIA DE ACTUALIZACIÓN SEGURA INDIVIDUAL
+# LA BASE SE PONE AL DÍA AL ARRANCAR
 # ==========================================
-try:
-    with engine.begin() as conn:
-        conn.execute(text("ALTER TABLE perfiles ADD COLUMN velas INTEGER DEFAULT 0"))
-except Exception:
-    pass
+# create_all solo crea tablas: a las que ya existen no les agrega nada. Cada
+# columna nueva se agrega aparte, y una sola vez: primero se mira si está. Antes
+# cada arranque pedía las 28 y se tragaba el error de las 28, así que una que
+# faltara de verdad tampoco se notaba.
+_columnas_vistas = {}
 
-try:
-    with engine.begin() as conn:
-        conn.execute(text("ALTER TABLE fotos_galeria ADD COLUMN likes INTEGER DEFAULT 0"))
-except Exception:
-    pass
 
-try:
-    with engine.begin() as conn:
-        conn.execute(text("ALTER TABLE perfiles ADD COLUMN interacciones_hoy INTEGER DEFAULT 0"))
-except Exception:
-    pass
+def _con_tope(hacer):
+    """Corre hacer(conexión) en su propia transacción. Tres intentos.
 
-try:
-    with engine.begin() as conn:
-        conn.execute(text("ALTER TABLE perfiles ADD COLUMN dia_interacciones VARCHAR DEFAULT ''"))
-except Exception:
-    pass
+    En Postgres espera un candado 5 segundos como mucho: cambiar una tabla la
+    cierra, y si una visita la tiene ocupada es mejor soltar y repetir que dejar
+    a todos esperando.
+    """
+    for intento in range(3):
+        try:
+            with engine.begin() as conn:
+                if engine.dialect.name == "postgresql":
+                    conn.execute(text("SET LOCAL lock_timeout = '5s'"))
+                return hacer(conn)
+        except DBAPIError:
+            if intento == 2:
+                raise
+            time.sleep(1 + intento)
 
-try:
-    with engine.begin() as conn:
-        conn.execute(text("ALTER TABLE perfiles ADD COLUMN audio_voz VARCHAR DEFAULT ''"))
-except Exception:
-    pass
 
-try:
-    with engine.begin() as conn:
-        conn.execute(text("ALTER TABLE perfiles ADD COLUMN tema_visual VARCHAR DEFAULT 'noche'"))
-except Exception:
-    pass
+def _columnas_de(tabla, conn=None):
+    if conn is not None or tabla not in _columnas_vistas:
+        _columnas_vistas[tabla] = {c["name"] for c in inspect(conn or engine).get_columns(tabla)}
+    return _columnas_vistas[tabla]
 
-try:
-    with engine.begin() as conn:
-        conn.execute(text("ALTER TABLE perfiles ADD COLUMN mapa_lat VARCHAR DEFAULT ''"))
-except Exception:
-    pass
 
-try:
-    with engine.begin() as conn:
-        conn.execute(text("ALTER TABLE perfiles ADD COLUMN mapa_lng VARCHAR DEFAULT ''"))
-except Exception:
-    pass
+def migra_columna(tabla: str, nombre: str, tipo: str) -> bool:
+    """Agrega la columna si falta. Contesta True solo si la agregó.
 
-try:
-    with engine.begin() as conn:
-        conn.execute(text("ALTER TABLE perfiles ADD COLUMN mapa_direccion VARCHAR DEFAULT ''"))
-except Exception:
-    pass
+    Dos procesos a la vez: el segundo choca, repite, la encuentra y contesta False.
+    """
+    if nombre in _columnas_de(tabla):
+        return False
 
-try:
-    with engine.begin() as conn:
-        conn.execute(text("ALTER TABLE perfiles ADD COLUMN mapa_descripcion VARCHAR DEFAULT ''"))
-except Exception:
-    pass
+    def hacer(conn):
+        if nombre in _columnas_de(tabla, conn):
+            return False
+        conn.execute(text(f"ALTER TABLE {tabla} ADD COLUMN {nombre} {tipo}"))
+        return True
 
-try:
-    with engine.begin() as conn:
-        conn.execute(text("ALTER TABLE perfiles ADD COLUMN mapa_privacidad VARCHAR DEFAULT 'publico'"))
-except Exception:
-    pass
+    nueva = _con_tope(hacer)
+    _columnas_vistas[tabla].add(nombre)
+    return nueva
 
-# Campos de gestión del negocio. Misma idea que los de arriba (si la columna ya
-# existe, el ALTER falla y se ignora), pero en lote porque entraron todos juntos.
-#
-# fecha_creacion va SIN DEFAULT a propósito: SQLite no acepta CURRENT_TIMESTAMP
-# como default en un ALTER TABLE. Los perfiles que ya existían quedan en NULL,
-# que es lo honesto: de esos no sabemos cuándo se vendieron.
-_COLUMNAS_GESTION = [
-    "fecha_creacion TIMESTAMP",
-    "contacto_nombre VARCHAR DEFAULT ''",
-    "contacto_telefono VARCHAR DEFAULT ''",
-    "contacto_email VARCHAR DEFAULT ''",
-    "estado_pago VARCHAR DEFAULT 'pendiente'",
-    "notas_internas TEXT DEFAULT ''",
-    "ultimo_aviso TIMESTAMP",
+
+# Las que se agregaron antes de que las familias pudieran crear su homenaje: tabla, columna, tipo.
+COLUMNAS_ANTES = [
+    ("perfiles", "velas", "INTEGER DEFAULT 0"),
+    ("fotos_galeria", "likes", "INTEGER DEFAULT 0"),
+    ("perfiles", "interacciones_hoy", "INTEGER DEFAULT 0"),
+    ("perfiles", "dia_interacciones", "VARCHAR DEFAULT ''"),
+    ("perfiles", "audio_voz", "VARCHAR DEFAULT ''"),
+    ("perfiles", "tema_visual", "VARCHAR DEFAULT 'noche'"),
+    ("perfiles", "mapa_lat", "VARCHAR DEFAULT ''"),
+    ("perfiles", "mapa_lng", "VARCHAR DEFAULT ''"),
+    ("perfiles", "mapa_direccion", "VARCHAR DEFAULT ''"),
+    ("perfiles", "mapa_descripcion", "VARCHAR DEFAULT ''"),
+    ("perfiles", "mapa_privacidad", "VARCHAR DEFAULT 'publico'"),
+    ("perfiles", "fecha_creacion", "TIMESTAMP"),
+    ("perfiles", "contacto_nombre", "VARCHAR DEFAULT ''"),
+    ("perfiles", "contacto_telefono", "VARCHAR DEFAULT ''"),
+    ("perfiles", "contacto_email", "VARCHAR DEFAULT ''"),
+    ("perfiles", "estado_pago", "VARCHAR DEFAULT 'pendiente'"),
+    ("perfiles", "notas_internas", "TEXT DEFAULT ''"),
+    ("perfiles", "ultimo_aviso", "TIMESTAMP"),
+    ("perfiles", "pin_hash", "VARCHAR DEFAULT ''"),
+    ("perfiles", "pin_debil", "INTEGER DEFAULT 1"),
+    ("familiares_arbol", "padre_id", "INTEGER"),
+    ("familiares_arbol", "pareja_id", "INTEGER"),
+    ("familiares_arbol", "rama_id", "INTEGER"),
+    ("familiares_arbol", "otra_pareja", "INTEGER"),
+    ("familiares_arbol", "vive", "INTEGER"),
+    ("familiares_arbol", "nacimiento", "VARCHAR"),
+    ("familiares_arbol", "fallecimiento", "VARCHAR"),
+    ("familiares_arbol", "nota", "VARCHAR"),
 ]
 
-for _columna in _COLUMNAS_GESTION:
-    try:
-        with engine.begin() as conn:
-            conn.execute(text(f"ALTER TABLE perfiles ADD COLUMN {_columna}"))
-    except Exception:
-        pass
-
-# El árbol pasa de lista a jerarquía. Las columnas se agregan con el patrón
-# tolerante de siempre: si ya existen, la excepción se traga y sigue.
-# El PIN pasa de texto plano a huella. Mismo patrón tolerante: si la columna ya
-# existe, la excepción se traga y seguimos.
-_COLUMNAS_PIN = [
-    "pin_hash VARCHAR DEFAULT ''",
-    "pin_debil INTEGER DEFAULT 1",
+# Lo que necesita un homenaje hecho por la familia. Una fila que ya existía queda
+# publicada, creada por 'admin' y con lo demás vacío: se comporta igual que siempre.
+COLUMNAS_CREACION = [
+    ("estado", "VARCHAR DEFAULT 'publicado'"),
+    ("llave_hash", "VARCHAR DEFAULT ''"),
+    ("creado_por", "VARCHAR DEFAULT 'admin'"),
+    ("ultima_edicion", "TIMESTAMP"),
+    ("publicado_en", "TIMESTAMP"),
+    ("autorizacion_en", "TIMESTAMP"),
+    ("identificador_anterior", "VARCHAR DEFAULT ''"),
+    ("se_borra_en", "TIMESTAMP"),
+    ("estado_previo", "VARCHAR DEFAULT ''"),
+    ("limpieza_en", "TIMESTAMP"),
+    ("limpieza_fallos", "INTEGER DEFAULT 0"),
+    ("contacto_confirmado", "INTEGER DEFAULT 0"),
+    ("cupo_gastado", "INTEGER DEFAULT 0"),
+    ("nombre_corto", "VARCHAR DEFAULT ''"),
+    ("paso", "VARCHAR DEFAULT ''"),
+    ("quitado_en", "TIMESTAMP"),
+    ("plan", "VARCHAR DEFAULT ''"),
+    ("codigo_qr", "VARCHAR DEFAULT ''"),
+    ("autorizacion_por", "VARCHAR DEFAULT ''"),
+    ("autorizacion_version", "VARCHAR DEFAULT ''"),
 ]
-for _columna in _COLUMNAS_PIN:
-    try:
-        with engine.begin() as conn:
-            conn.execute(text(f"ALTER TABLE perfiles ADD COLUMN {_columna}"))
-    except Exception:
-        pass
 
-_COLUMNAS_ARBOL = [
-    "padre_id INTEGER",
-    "pareja_id INTEGER",
-    "rama_id INTEGER",
-    "otra_pareja INTEGER",
-    "vive INTEGER",
-    "nacimiento VARCHAR",
-    "fallecimiento VARCHAR",
-    "nota VARCHAR",
+# El de la llave impide que dos toques seguidos creen dos homenajes, y el del
+# código que dos homenajes compartan una placa. Sin esos dos no se arranca.
+INDICES = [
+    ("ix_familiares_arbol_padre_id", "CREATE INDEX IF NOT EXISTS ix_familiares_arbol_padre_id ON familiares_arbol (padre_id)"),
+    ("ix_velas_encendidas_perfil_id", "CREATE INDEX IF NOT EXISTS ix_velas_encendidas_perfil_id ON velas_encendidas (perfil_id)"),
+    ("ux_perfiles_llave", "CREATE UNIQUE INDEX IF NOT EXISTS ux_perfiles_llave ON perfiles (llave_hash) WHERE llave_hash <> ''"),
+    ("ix_perfiles_anterior", "CREATE INDEX IF NOT EXISTS ix_perfiles_anterior ON perfiles (identificador_anterior) WHERE identificador_anterior <> ''"),
+    ("ix_perfiles_limpieza", "CREATE INDEX IF NOT EXISTS ix_perfiles_limpieza ON perfiles (estado, ultima_edicion) WHERE estado <> 'publicado'"),
+    ("ux_perfiles_codigo", "CREATE UNIQUE INDEX IF NOT EXISTS ux_perfiles_codigo ON perfiles (codigo_qr) WHERE codigo_qr <> ''"),
 ]
-for _columna in _COLUMNAS_ARBOL:
-    try:
-        with engine.begin() as conn:
-            conn.execute(text(f"ALTER TABLE familiares_arbol ADD COLUMN {_columna}"))
-    except Exception:
-        pass
+INDICES_OBLIGATORIOS = ("ux_perfiles_llave", "ux_perfiles_codigo")
 
-try:
-    with engine.begin() as conn:
-        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_familiares_arbol_padre_id ON familiares_arbol (padre_id)"))
-except Exception:
-    pass
 
-# create_all no añade índices a tablas que ya existen, así que el de velas hay
-# que crearlo aparte para las bases que ya estaban en producción.
-try:
-    with engine.begin() as conn:
-        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_velas_encendidas_perfil_id ON velas_encendidas (perfil_id)"))
-except Exception:
-    pass
+def migrar() -> int:
+    """Tablas, columnas, índices y revisión, en ese orden. Contesta cuántas columnas agregó.
+
+    Si al final falta algo sin lo que no se puede trabajar, no deja abrir la
+    aplicación: Render sigue entonces con la versión anterior, que sí funciona.
+    """
+    _con_tope(lambda conn: Base.metadata.create_all(bind=conn))
+
+    _columnas_vistas.clear()
+    todas = COLUMNAS_ANTES + [("perfiles", nombre, tipo) for nombre, tipo in COLUMNAS_CREACION]
+    agregadas = 0
+    for tabla, nombre, tipo in todas:
+        try:
+            agregadas += migra_columna(tabla, nombre, tipo)
+        except DBAPIError as e:
+            # Solo el tipo: el mensaje de la base puede traer datos de una familia.
+            print(f"Aviso: no se pudo agregar {tabla}.{nombre} ({type(e).__name__}).", flush=True)
+
+    for nombre, orden in INDICES:
+        try:
+            _con_tope(lambda conn: conn.execute(text(orden)))
+        except DBAPIError as e:
+            print(f"Aviso: no se pudo crear el índice {nombre} ({type(e).__name__}).", flush=True)
+
+    # Se vuelve a preguntar a la base: lo que se cree tener no cuenta.
+    _columnas_vistas.clear()
+    faltan = [f"{tabla}.{nombre}" for tabla, nombre, _ in todas if nombre not in _columnas_de(tabla)]
+    unicos = {i["name"] for i in inspect(engine).get_indexes("perfiles") if i.get("unique")}
+    faltan += [nombre for nombre in INDICES_OBLIGATORIOS if nombre not in unicos]
+    if faltan:
+        raise RuntimeError("La base de datos no quedó al día. Falta: " + ", ".join(faltan))
+    return agregadas
+
+
+COLUMNAS_AGREGADAS = migrar()
 
 # ==========================================
 # 🌳 FASE 2 · La familia deja de vivir en dos lugares

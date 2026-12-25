@@ -1,3 +1,6 @@
+{# La misma página si el homenaje no existe, no está publicado, está oculto o quitado, tiene el pago vencido o el código
+   de la placa no sirve: así nadie sabe cuál es el caso. Se decide solo por la dirección que se pidió. #}
+{% set es_homenaje = es_memorial or (request.url.path|lower).startswith(('/perfil/', '/q/', '/arbol/', '/generar_qr/')) %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -5,7 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0a0a0f">
     <meta name="robots" content="noindex">
-    <title>{% if es_memorial %}No encontramos este memorial{% else %}No encontramos esta página{% endif %} · Legados</title>
+    <title>{% if es_homenaje %}No encontramos este homenaje{% else %}No encontramos esta página{% endif %} · Legados</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,6 +22,7 @@
             --gold-bright: #FFD700;
             --texto: #f5f5f7;
             --texto-2: rgba(245, 245, 247, 0.72);
+            --superficie-2: rgba(255, 255, 255, 0.11);
             --sale: cubic-bezier(0.23, 1, 0.32, 1);
         }
 
@@ -27,25 +31,30 @@
         body { background: var(--bg-deep); color: var(--texto-2); font-family: 'Poppins', sans-serif; line-height: 1.6; -webkit-font-smoothing: antialiased; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
         :focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 3px; }
 
-        .marca { padding: 24px; font-family: 'Playfair Display', serif; font-weight: 700; font-size: 22px; color: var(--gold-bright); text-decoration: none; align-self: flex-start; }
-        main { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 16px; padding: 0 24px 96px; }
-        h1 { font-family: 'Playfair Display', serif; font-weight: 700; color: var(--texto); font-size: clamp(32px, 4.4vw, 48px); line-height: 1.12; letter-spacing: -0.02em; text-wrap: balance; }
-        p { max-width: 34ch; font-size: 17px; text-wrap: pretty; }
-        .btn { margin-top: 16px; min-height: 50px; padding: 0 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--gold-bright); color: #17130a; font-weight: 600; font-size: 16px; text-decoration: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform 160ms var(--sale); }
+        .marca { padding: 24px; font-family: 'Playfair Display', serif; font-weight: 700; font-size: 1.375rem; color: var(--gold-bright); text-decoration: none; align-self: flex-start; }
+        main { flex: 1; display: flex; flex-direction: column; justify-content: center; text-align: center; width: 100%; max-width: 480px; margin: 0 auto; padding: 0 20px 96px; }
+        h1 { font-family: 'Playfair Display', serif; font-weight: 700; color: var(--texto); font-size: clamp(1.75rem, 7.4vw, 2.5rem); line-height: 1.16; letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: break-word; }
+        p { margin: 16px 0 28px; font-size: 1.0625rem; text-wrap: pretty; }
+        .btn { min-height: 3.5rem; padding: 10px 24px; display: flex; align-items: center; justify-content: center; border-radius: 1.75rem; background: var(--gold-bright); color: #17130a; font-weight: 600; font-size: 1.0625rem; line-height: 1.25; text-decoration: none; text-wrap: balance; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform 160ms var(--sale); }
+        .btn + .btn { margin-top: 12px; background: var(--superficie-2); color: var(--texto); }
         .btn:active { transform: scale(0.97); }
+        .entero { display: inline-block; }
+        @media (prefers-reduced-motion: reduce) { .btn { transition: none; } .btn:active { transform: none; } }
     </style>
 </head>
 <body>
     <a class="marca" href="/">Legados</a>
     <main>
-        {% if es_memorial %}
-        <h1>No encontramos este memorial</h1>
-        <p>A veces el enlace se corta al copiarlo. Pídele a la familia que te lo envíe otra vez, o escanea de nuevo el código.</p>
+        {% if es_homenaje %}
+        <h1>No encontramos este homenaje</h1>
+        <p>¿Es un homenaje de tu familia?</p>
+        <a class="btn" href="/familia"><span>Entrar con la clave <span class="entero">o el enlace privado</span></span></a>
+        <a class="btn" href="/">Ir al inicio</a>
         {% else %}
         <h1>No encontramos esta página</h1>
         <p>Puede que el enlace esté incompleto o que la página haya cambiado de lugar.</p>
-        {% endif %}
         <a class="btn" href="/">Ir al inicio</a>
+        {% endif %}
     </main>
 </body>
 </html>

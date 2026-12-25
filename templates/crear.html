@@ -1,0 +1,230 @@
+{# La guía y el asistente. index.html lo incluye una vez, como hijo directo de <body> y de último, después de escribir
+   window.LEGADOS. Trae sus propios estilos y guiones: index.html no los vuelve a pedir. Cómo se usa: static/crear/LEEME.md #}
+<style>
+  /* Va aquí y no en asistente.css para que funcione aunque ese archivo no llegue. */
+  #crear[hidden], #crear [hidden] { display: none !important; }
+  html.con-crear body > *:not(#crear):not(.solo-ventana) { display: none !important; }
+  html.con-crear, html.con-crear body { background: #14141b; }
+  #crear .una-cosa { box-sizing: border-box; min-height: 100vh; padding: 32px 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: center; justify-items: center; color: #f5f5f7; font: 400 1.125rem/1.55 'Poppins', sans-serif; text-align: center; }
+  .crear-aviso { margin: 12px 0 0; font: 400 1.0625rem/1.5 'Poppins', sans-serif; color: #f5f5f7; }
+</style>
+<div id="crear" class="crear" hidden>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+    <linearGradient id="cr-g-tarde" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2a1c"/><stop offset=".55" stop-color="#9a6630"/><stop offset="1" stop-color="#dc9f49"/></linearGradient>
+    <radialGradient id="cr-g-sol"><stop offset="0" stop-color="#fff0c4"/><stop offset=".45" stop-color="#f6c66d" stop-opacity=".85"/><stop offset="1" stop-color="#f6c66d" stop-opacity="0"/></radialGradient>
+    <linearGradient id="cr-g-cielo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d5a73"/><stop offset="1" stop-color="#b9c4c2"/></linearGradient>
+    <linearGradient id="cr-g-noche" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2338"/><stop offset="1" stop-color="#4a5578"/></linearGradient>
+    <symbol id="cr-retrato" viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice"><rect width="120" height="120" fill="url(#cr-g-tarde)"/><circle cx="60" cy="50" r="52" fill="url(#cr-g-sol)"/><g transform="rotate(-5 60 70)"><path d="M10 128c2-26 17-35 34-40 6-2 8-5 8-9v-5c-6-5-9-12-9-21 0-14 6-23 18-23s18 9 18 23c0 9-3 16-9 21v5c0 4 2 7 8 9 17 5 32 14 34 40z" fill="#2a1a10"/><circle cx="73" cy="27" r="10" fill="#2a1a10"/><path d="M42 56c-2-18 5-29 19-29 13 0 20 9 19 25 0 8-2 13-4 16-1-14-6-22-14-25-6 4-14 6-20 13z" fill="#1c100a"/><path d="M42 50c1-14 8-22 19-22M66 20c3-4 9-5 13-2M20 104c5-8 13-12 24-15" fill="none" stroke="#ffe7b0" stroke-opacity=".8" stroke-width="1.6" stroke-linecap="round"/></g></symbol>
+    <symbol id="cr-f-monte" viewBox="0 0 90 90" preserveAspectRatio="xMidYMid slice"><rect width="90" height="90" fill="url(#cr-g-cielo)"/><path d="M0 66 26 34l16 18 14-16 34 34v20H0z" fill="#3f5a4c"/><path d="M0 76c24-10 52-8 90 2v12H0z" fill="#2b4034"/></symbol>
+    <symbol id="cr-f-flor" viewBox="0 0 90 90" preserveAspectRatio="xMidYMid slice"><rect width="90" height="90" fill="#3b4a35"/><path d="M45 90V48" stroke="#7d9a63" stroke-width="4"/><g fill="#e9b7b0"><ellipse cx="45" cy="26" rx="8" ry="13"/><ellipse cx="45" cy="54" rx="8" ry="13"/><ellipse cx="31" cy="40" rx="13" ry="8"/><ellipse cx="59" cy="40" rx="13" ry="8"/></g><circle cx="45" cy="40" r="7" fill="#f3d27a"/></symbol>
+    <symbol id="cr-f-casa" viewBox="0 0 90 90" preserveAspectRatio="xMidYMid slice"><rect width="90" height="90" fill="#c9b79a"/><path d="M0 68h90v22H0z" fill="#7a6a4b"/><path d="M22 46h46v26H22z" fill="#f2e8d8"/><path d="M16 48 45 27l29 21z" fill="#96503a"/><path d="M40 56h11v16H40z" fill="#5d3b2a"/></symbol>
+    <symbol id="cr-f-mar" viewBox="0 0 90 90" preserveAspectRatio="xMidYMid slice"><rect width="90" height="90" fill="#e6b98a"/><circle cx="45" cy="44" r="13" fill="#fbe6b8"/><path d="M0 48h90v42H0z" fill="#3f6a79"/><path d="M34 56h22M28 64h34M36 72h18" stroke="#fbe6b8" stroke-opacity=".7" stroke-width="2.4" stroke-linecap="round"/></symbol>
+    <symbol id="cr-f-luna" viewBox="0 0 90 90" preserveAspectRatio="xMidYMid slice"><rect width="90" height="90" fill="url(#cr-g-noche)"/><path d="M56 20a18 18 0 1 0 12 30 15 15 0 0 1-12-30z" fill="#f3e6bd"/><path d="M0 74c30-12 60-8 90 0v16H0z" fill="#131a2b"/></symbol>
+    <symbol id="cr-visto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.4" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5"/></symbol>
+    <symbol id="cr-i-repetir" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.500 12a7.500 7.500 0 1 0 2.400-5.500M4.500 4v4h4"/></g></symbol>
+  </defs></svg>
+
+  <section class="fase guia" data-crear="guia" aria-label="Cómo se hace un homenaje" hidden>
+    <div class="barra">
+      <div class="donde"><span data-crear="dondeGuia">Así se hace, 1 de 5</span><span class="puntos" data-crear="puntosGuia" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
+      <button type="button" class="btn btn-secondary btn-chico" data-crear="btnSaltar">Saltar y empezar</button>
+    </div>
+    <div class="textos">
+      <article><h2 tabindex="-1">Comienza tu homenaje</h2><p>Escribe el nombre de la persona que quieres recordar. Con eso ya queda empezado.</p></article>
+      <article><h2 tabindex="-1">Cuéntanos sobre esa persona</h2><p>Te preguntamos cuándo nació y cuándo falleció. Si no recuerdas una fecha, sigues sin ella.</p></article>
+      <article><h2 tabindex="-1">Agrega una fotografía</h2><p>Escoge una de tu <span data-crear="aparato">celular</span>. Si la tienes en papel, también sirve.</p></article>
+      <article><h2 tabindex="-1">Personaliza su recuerdo</h2><p>Pon una frase, cuenta su historia con tus palabras y agrega los recuerdos que quieras. Una sola línea está bien.</p></article>
+      <article><h2 tabindex="-1">Guarda y comparte</h2><p>Miras cómo quedó, lo publicas y le envías el enlace a quien quieras. Puedes parar cuando quieras y seguir otro día.</p></article>
+    </div>
+    <div class="zona-marco">
+      <div class="marco" data-crear="marco" aria-hidden="true">
+        <span class="etiqueta">Ejemplo</span>
+        <div class="hoja" data-crear="hojaGuia"></div>
+        <div class="controles">
+          <div class="control">
+            <div class="sub" data-s="0"><div class="m-pregunta">¿A quién quieres recordar?</div>
+              <div class="m-dos"><div><small>Nombres</small><div class="m-campo" data-m="nombre"><span></span></div></div><div><small>Apellidos</small><div class="m-campo" data-m="apellido"><span></span></div></div></div>
+              <div class="visto" data-m="v1"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cr-visto"/><path d="M7.2 12.4l3.2 3.2 6.4-6.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Guardado</div></div>
+          </div>
+          <div class="control">
+            <div class="sub" data-s="0"><div class="m-pregunta">¿Cuándo nació y cuándo falleció?</div>
+              <div class="m-dos"><div><small>Nació</small><div class="m-campo" data-m="nacio"><span></span></div></div><div><small>Falleció</small><div class="m-campo" data-m="fallecio"><span></span></div></div></div>
+              <div class="visto" data-m="v2"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cr-visto"/><path d="M7.2 12.4l3.2 3.2 6.4-6.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Guardado</div></div>
+          </div>
+          <div class="control">
+            <div class="sub" data-s="0"><div class="m-pregunta">Agrega una foto de Elena</div><div class="m-btn" data-m="elegir">Escoger una foto</div></div>
+            <div class="sub" data-s="1"><div class="visto" data-m="v3"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cr-visto"/><path d="M7.2 12.4l3.2 3.2 6.4-6.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>La foto quedó guardada.</div><div class="m-btn gris">Escoger otra</div></div>
+          </div>
+          <div class="control">
+            <div class="sub" data-s="0"><div class="m-pregunta">¿Quieres poner una frase?</div><div class="m-opcion" data-m="opcion">Siempre en mi corazón</div><div class="m-opcion">Gracias por tanto amor</div></div>
+            <div class="sub" data-s="1"><div class="m-pregunta">Cuéntanos de Elena</div><div class="m-campo alto" data-m="historia"><span></span></div><div class="visto" data-m="v4"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cr-visto"/><path d="M7.2 12.4l3.2 3.2 6.4-6.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Guardado</div></div>
+          </div>
+          <div class="control">
+            <div class="sub" data-s="0"><div class="m-pregunta">Mira cómo quedó</div><div class="m-btn" data-m="publicar">Publicar el homenaje</div></div>
+            <div class="sub" data-s="1"><div class="visto" data-m="v5"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#cr-visto"/><path d="M7.2 12.4l3.2 3.2 6.4-6.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Ya se puede visitar</div><div class="m-btn" data-m="enviar">Enviar el homenaje</div></div>
+          </div>
+        </div>
+        <div class="galeria" data-m="galeria"><strong>Tus fotos</strong><div class="fotos"><svg><use href="#cr-f-monte"/></svg><svg data-m="laFoto"><use href="#cr-retrato"/></svg><svg><use href="#cr-f-mar"/></svg><svg><use href="#cr-f-casa"/></svg><svg><use href="#cr-f-flor"/></svg><svg><use href="#cr-f-luna"/></svg></div></div>
+        <div class="mano" data-crear="mano"><svg viewBox="0 0 44 53"><path d="M18 2a4.6 4.6 0 0 1 4.6 4.6V22c.6-1.8 6.6-1.8 7 1.2v2c.8-1.8 6.3-1.6 6.5 1.5v2.2c1-1.6 5.9-1.3 5.9 2V38c0 8.5-5.2 14-13.4 14H24c-5 0-8.3-2-10.8-5.6L4.7 34.6c-2.3-3.3 2-6.5 4.7-3.9l4 3.9V6.6A4.6 4.6 0 0 1 18 2z" fill="#fdf8ec" stroke="#17130a" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+      </div>
+    </div>
+    <div class="otra"><button type="button" class="btn btn-texto btn-chico repetir" data-crear="btnOtra"><svg aria-hidden="true"><use href="#cr-i-repetir"/></svg>Ver otra vez</button></div>
+    <div class="pie fija">
+      <button type="button" class="btn btn-secondary" data-crear="btnAtras">Atrás</button>
+      <button type="button" class="btn btn-gold" data-crear="btnSiguiente">Siguiente</button>
+    </div>
+    <p class="solo-lectores" role="status" data-crear="anuncioGuia"></p>
+  </section>
+
+  <section class="fase asistente" data-crear="asistente" aria-label="Crear el homenaje" hidden>
+    <div class="cabeza"><div class="barra-asis">
+      <button type="button" class="btn btn-texto" data-crear="btnVolver">Atrás</button>
+      <div class="donde"><span data-crear="dondePaso">Paso 1 de 5</span><span class="tramos" data-crear="tramos" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
+      <button type="button" class="btn btn-texto" data-crear="btnAyuda">Ayuda</button>
+    </div></div>
+    <div class="hoja mia" data-crear="hojaMia"></div>
+    <div class="cajon" data-crear="cajon">
+      <div class="preguntas" data-crear="preguntas"></div>
+      <div class="estado" role="status" data-crear="estado"></div>
+      <div class="pie-asis"><button type="button" class="btn btn-texto" data-crear="btnSalir">Salir</button></div>
+    </div>
+  </section>
+
+  <section class="fase publicado" data-crear="publicado" aria-label="El homenaje ya se puede visitar" hidden></section>
+  <section class="fase una-cosa" data-crear="unaCosa" aria-live="polite" hidden></section>
+</div>
+
+{%- set archivos_crear = ['fechas.js', 'comun.js', 'foto.js', 'palabras.js', 'registro.js', 'tarjeta.js', 'guia.js', 'preguntas.js', 'ventanas.js', 'asistente.js'] %}
+<script>
+/* Lo primero que se necesita: que ningún botón se quede sin contestar mientras llegan los archivos, o si no llegan. */
+(function (global) {
+  'use strict';
+  if (!global.LEGADOS) global.LEGADOS = {{ (legados|default({}))|tojson }};
+  var ESTILOS = [{% for a in ['comun.css', 'asistente.css'] %}'/static/crear/{{ a }}?v={{ version_estatica('crear/' ~ a) }}'{{ '' if loop.last else ', ' }}{% endfor %}];
+  var GUIONES = [{% for a in archivos_crear %}'/static/crear/{{ a }}?v={{ version_estatica('crear/' ~ a) }}'{{ '' if loop.last else ', ' }}{% endfor %}];
+  var NO_ABRIO = 'No alcanzó a abrir. Revisa la señal y toca otra vez.', LENTA = 'La señal está lenta. Sigue abriendo.';
+  var raiz = document.documentElement, oyentes = [], hechos = {}, fallidos = {}, cargando = false, pendiente = null, reloj = 0, relojLenta = 0;
+  var directo = global.LEGADOS.abrir === 'crear';
+
+  /* ---------- Lo que hay empezado en este aparato ---------- */
+  function registros() {
+    if (global.Registro) return Registro.todos();
+    try { return (JSON.parse(localStorage.getItem('legados_borradores_v2') || '{}').lista) || []; } catch (e) { return []; }
+  }
+  function empezados() { return registros().filter(function (r) { return r.empezado; }); }
+  /* Junta lo que manda el servidor con lo del aparato, sin repetir. Primero lo que falta publicar. */
+  function lista() {
+    var vistos = {}, sale = [];
+    (LEGADOS.misHomenajes || []).forEach(function (h) { var x = Object.assign({ reg: '', tocado: 0, guardado: 'todo' }, h); vistos[h.identificador] = x; sale.push(x); });
+    empezados().forEach(function (r) {
+      var debe = Object.keys(r.falta).length || r.claveNueva || (r.clave && !r.claveGuardada) || r.recuerdos.some(function (m) { return !m.enviado; }) || (global.Foto && Foto.cola.faltan(r.reg));
+      var x = r.identificador && vistos[r.identificador];
+      if (!x) { if (r.identificador && r.estado !== 'borrador' && !debe) return; x = { identificador: r.identificador, estado: r.estado, foto: r.foto, url: r.url, paso: r.paso }; sale.push(x); }
+      x.reg = r.reg; x.tocado = r.tocado; x.guardado = !r.identificador ? 'solo-aqui' : debe ? 'falta' : 'todo';
+      if (debe || !x.nombre) { x.nombre = [r.datos.nombres, r.datos.apellidos].filter(Boolean).join(' '); x.nombres = r.datos.nombres; }
+    });
+    sale.forEach(function (x) { x.renglon = x.guardado === 'todo' ? 'Todo lo que escribiste está guardado.' : x.guardado === 'falta' ? 'Falta guardar lo último: necesitamos señal.' : 'Falta guardarlo: necesitamos señal.'; });
+    return sale.map(function (x, i) { return [x, i]; }).sort(function (a, b) {
+      return ((a[0].estado === 'borrador' ? 0 : 1) - (b[0].estado === 'borrador' ? 0 : 1)) || (b[0].tocado - a[0].tocado) || (a[1] - b[1]);
+    }).map(function (p) { return p[0]; });
+  }
+
+  /* ---------- Mientras llegan ---------- */
+  function pantalla(texto, boton) {
+    var c = document.querySelector('[data-crear="unaCosa"]'), p = document.createElement('p');
+    raiz.classList.add('con-crear');
+    document.getElementById('crear').hidden = false;
+    c.hidden = false; c.textContent = ''; p.textContent = texto; c.appendChild(p);
+    if (!boton) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn btn-gold'; b.textContent = 'Intentar otra vez';
+    b.onclick = function () { pantalla('Abriendo…'); espera(); carga(); };
+    c.appendChild(b);
+  }
+  function pega(o, texto, papel) {
+    var a = document.createElement('p');
+    quitaAviso(o);
+    a.className = 'crear-aviso'; a.setAttribute('role', papel); a.textContent = texto;
+    o.insertAdjacentElement('afterend', a); o._aviso = a;
+  }
+  /* A los 8 segundos se explica la demora. Se da por perdido solo si pasan 30 sin que llegue ni un archivo más. */
+  function espera() {
+    clearTimeout(relojLenta); relojLenta = setTimeout(function () {
+      if (pendiente && pendiente.origen) pega(pendiente.origen, LENTA, 'status'); else if (pendiente || directo) pantalla(LENTA);
+    }, 8000);
+    sigueLlegando();
+  }
+  function sigueLlegando() { clearTimeout(reloj); reloj = setTimeout(noAbrio, 30000); }
+  function quitaAviso(o) { if (o && o._aviso) { o._aviso.remove(); o._aviso = null; } }
+  function vuelveBoton(p) { if (p.origen && p.origen._texto !== undefined) { p.origen.textContent = p.origen._texto; delete p.origen._texto; p.origen.removeAttribute('aria-disabled'); } }
+  function guarda(cual) {
+    return function (origen) {
+      if (pendiente) return;
+      pendiente = { cual: cual, origen: origen && origen.nodeType === 1 ? origen : null, args: [].slice.call(arguments) };
+      var o = pendiente.origen;
+      quitaAviso(o);
+      if (!o) pantalla('Abriendo…');
+      else if (/^(BUTTON|A)$/.test(o.tagName)) { o._texto = o.textContent; o.textContent = 'Abriendo…'; o.setAttribute('aria-disabled', 'true'); }
+      espera();
+      carga();
+    };
+  }
+  function noAbrio() {
+    clearTimeout(reloj); clearTimeout(relojLenta);
+    var p = pendiente; pendiente = null;
+    if (!p) return directo ? pantalla(NO_ABRIO, true) : undefined;
+    if (!p.origen) return pantalla(NO_ABRIO, true);
+    vuelveBoton(p);
+    pega(p.origen, NO_ABRIO, 'alert');
+  }
+
+  /* Se piden todos a la vez y se ponen a andar de a uno: si uno no llega, los que siguen no arrancan cojos y se puede reintentar. */
+  // Chrome guarda el fracaso de lo pedido por adelantado y lo entrega otra vez al reintentar: a esos se les cambia la dirección.
+  function direccion(url) { return fallidos[url] ? url + '&r=' + fallidos[url] : url; }
+  function pideUno(url, listo) {
+    var css = /\.css/.test(url), n = document.createElement(css ? 'link' : 'script');
+    if (css) { n.rel = 'stylesheet'; n.href = direccion(url); } else { n.src = direccion(url); n.async = false; }
+    n.onload = function () { hechos[url] = true; if (pendiente || directo) sigueLlegando(); listo(true); };
+    n.onerror = function () { n.remove(); fallidos[url] = (fallidos[url] || 0) + 1; listo(false); };
+    document.head.appendChild(n);
+  }
+  function carga() {
+    if (cargando || Crear.listo) return;
+    cargando = true;
+    var faltanEstilos = ESTILOS.filter(function (u) { return !hechos[u]; }), faltan = GUIONES.filter(function (u) { return !hechos[u]; }), quedan = faltanEstilos.length, mal = false;
+    faltan.slice(1).forEach(function (u) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = direccion(u); l.onerror = function () { l.remove(); fallidos[u] = (fallidos[u] || 0) + 1; }; document.head.appendChild(l); });
+    function fallo() { if (mal) return; mal = true; cargando = false; noAbrio(); }
+    faltanEstilos.forEach(function (u) { pideUno(u, function (bien) { if (!bien) return fallo(); quedan--; sigue(); }); });
+    function sigue() {
+      if (mal) return;
+      // El último es el que abre la pantalla: espera a que los estilos ya estén.
+      if (faltan.length === 1 && quedan) return;
+      if (!faltan.length || faltan.andando) return;
+      faltan.andando = true;
+      pideUno(faltan[0], function (bien) { faltan.andando = false; if (!bien) return fallo(); faltan.shift(); if (!faltan.length) cargando = false; sigue(); });
+    }
+    sigue();
+  }
+
+  global.Crear = {
+    listo: false,
+    guia: guarda('guia'), asistente: guarda('asistente'), empieza: guarda('empieza'),
+    precio: guarda('precio'), quitar: guarda('quitar'),
+    hayLocal: function () { return empezados().length > 0; },
+    lista: lista,
+    /* La portada vuelve a pintar su lista cuando algo cambia, y cuando se cierra el asistente. */
+    alCambiar: function (fn) { oyentes.push(fn); },
+    _avisa: function (e) { oyentes.slice().forEach(function (fn) { fn(e); }); },
+    /* asistente.js la llama al terminar de cargar: lo que la persona tocó mientras tanto se hace ahora. */
+    _arranca: function () {
+      clearTimeout(reloj); clearTimeout(relojLenta);
+      var p = pendiente; pendiente = null;
+      if (p) { quitaAviso(p.origen); vuelveBoton(p); Crear[p.cual].apply(Crear, p.args); }
+      return !!p;
+    }
+  };
+
+  if (directo) { pantalla('Abriendo…'); espera(); }
+  carga();
+})(window);
+</script>

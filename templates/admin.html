@@ -58,26 +58,26 @@
         /* Cifras del resumen */
         .cifras { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 28px; }
         .cifra { padding: 18px 20px; min-width: 0; }
-        .cifra p { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: #a5b4c4; }
+        .cifra p { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; font-weight: 500; color: #a5b4c4; }
         .cifra p i { width: 18px; text-align: center; color: var(--gold-bright); }
-        .cifra h3 { margin-top: 10px; font-size: 34px; line-height: 40px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-        .cifra h3#estado-nube { display: flex; align-items: center; font-size: 20px; letter-spacing: -0.01em; white-space: nowrap; }
+        .cifra h3 { margin-top: 10px; font-size: 2.125rem; line-height: 40px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+        .cifra h3#estado-nube { display: flex; align-items: center; font-size: 1.25rem; letter-spacing: -0.01em; white-space: nowrap; }
         .cifra.cobrar p i { color: #fb923c; }
         @media (max-width: 1179px) { .cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; } }
-        @media (max-width: 640px) { .cifra { padding: 14px 16px; } .cifra p { font-size: 13px; } .cifra h3 { margin-top: 6px; font-size: 28px; line-height: 34px; } .cifra h3#estado-nube { font-size: 17px; } }
+        @media (max-width: 640px) { .cifra { padding: 14px 16px; } .cifra p { font-size: 0.8125rem; } .cifra h3 { margin-top: 6px; font-size: 1.75rem; line-height: 34px; } .cifra h3#estado-nube { font-size: 1.0625rem; } }
 
         /* Directorio: tabla en pantallas anchas, fichas en las demás. */
         .directorio { width: 100%; text-align: left; border-collapse: collapse; }
-        .directorio th { padding: 12px; font-size: 13px; font-weight: 500; color: #a5b4c4; border-bottom: 1px solid var(--admin-border); }
+        .directorio th { padding: 12px; font-size: 0.8125rem; font-weight: 500; color: #a5b4c4; border-bottom: 1px solid var(--admin-border); }
         .directorio td { padding: 16px 12px; border-bottom: 1px solid var(--admin-border); vertical-align: middle; }
         .directorio tr:last-child td { border-bottom: none; }
         .directorio .c-metrica { font-variant-numeric: tabular-nums; }
-        .directorio .c-metrica strong { display: block; font-size: 15px; }
-        .directorio .c-metrica small { font-size: 12px; color: #a5b4c4; }
-        .ruta { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: #a5b4c4; }
+        .directorio .c-metrica strong { display: block; font-size: 0.9375rem; }
+        .directorio .c-metrica small { font-size: 0.75rem; color: #a5b4c4; }
+        .ruta { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8125rem; color: #a5b4c4; }
         .solo-ficha { display: none; font-weight: 400; }
         .acciones { display: flex; justify-content: flex-end; gap: 6px; }
-        .accion { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; background-color: rgba(255,255,255,0.06); color: #cbd5e1; font-size: 15px; }
+        .accion { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; background-color: rgba(255,255,255,0.06); color: #cbd5e1; font-size: 0.9375rem; }
         .accion.verde { color: #34d399; }
         .accion.rojo { color: #f87171; }
 
@@ -101,8 +101,8 @@
         .fade-in-up { animation: fadeInUp var(--t-abrir) var(--sale); }
         @keyframes fadeInUp { from { opacity: 0; } }
 
-        #login-screen { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(10, 15, 24, 0.94); z-index: 1000; display: flex; justify-content: center; align-items: center; padding-bottom: 6vh; transition: opacity var(--t-abrir) var(--sale), visibility 0s var(--t-abrir); }
-        .hide-login { opacity: 0; visibility: hidden; }
+        #login-screen { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(10, 15, 24, 0.94); z-index: 1000; display: flex; justify-content: center; align-items: center; padding-bottom: 6vh; transition: opacity var(--t-abrir) var(--sale); }
+        #login-screen.hide-login { opacity: 0; visibility: hidden; transition: opacity var(--t-abrir) var(--sale), visibility 0s var(--t-abrir); }
         .login-box { animation: scaleUp 300ms var(--sale); }
         @keyframes scaleUp { from { transform: scale(0.96); opacity: 0; } }
 
@@ -111,8 +111,8 @@
 
         /* Selector de moderación */
         .segmentos { display: inline-flex; max-width: 100%; overflow-x: auto; gap: 2px; padding: 4px; margin-bottom: 24px; border-radius: 14px; background: rgba(255,255,255,0.06); }
-        .mod-tab { min-height: 40px; padding: 0 14px; border: 0 !important; border-radius: 10px; font-size: 14px; font-weight: 600; white-space: nowrap; }
-        .mod-tab.text-blue-600 { background-color: rgba(255,255,255,0.12); color: #ffffff !important; }
+        .mod-tab, .filtro { min-height: 40px; padding: 0 14px; border: 0 !important; border-radius: 10px; font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
+        .mod-tab.text-blue-600, .filtro[aria-pressed="true"] { background-color: rgba(255,255,255,0.12); color: #ffffff !important; }
 
         @media (hover: hover) and (pointer: fine) {
             .btn-premium:hover { background-color: var(--gold-bright); }
@@ -176,10 +176,10 @@
         }
 
         /* background-color (no el atajo background) para que el select conserve su flecha */
-        .input-pro { width: 100%; padding: 12px 16px; background-color: #0f172a; border: 1px solid var(--admin-border); border-radius: 12px; color: #f1f5f9; transition: border-color var(--t-toque) var(--sale), box-shadow var(--t-toque) var(--sale); font-size: 16px;}
-        .input-pro::placeholder { color: #64748b; }
+        .input-pro { width: 100%; padding: 12px 16px; background-color: #0f172a; border: 1px solid var(--admin-border); border-radius: 12px; color: #f1f5f9; transition: border-color var(--t-toque) var(--sale), box-shadow var(--t-toque) var(--sale); font-size: 1rem;}
+        .input-pro::placeholder { color: #8292a6; }
         .input-pro:focus { background-color: #111c2e; border-color: var(--gold); box-shadow: 0 0 0 4px rgba(212, 175, 55, 0.12); outline: none; }
-        .input-label { display: block; font-size: 14px; font-weight: 500; color: #a5b4c4; margin-bottom: 6px; }
+        .input-label { display: block; font-size: 0.875rem; font-weight: 500; color: #a5b4c4; margin-bottom: 6px; }
 
         /* El desplegable nativo se ve blanco en macOS/Windows: lo repintamos */
         select.input-pro {
@@ -191,17 +191,106 @@
 
         /* Semáforo del estado de pago. Pendiente en naranja (no dorado) para que
            no se confunda con el color de acento del sitio. */
-        .badge-pago { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid transparent; white-space: nowrap; }
+        .badge-pago { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; border: 1px solid transparent; white-space: nowrap; }
         .badge-pago.pagado { color: #4ade80; background: rgba(34,197,94,0.13); }
         .badge-pago.pendiente { color: #fb923c; background: rgba(251,146,60,0.13); }
         .badge-pago.cortesia { color: var(--gold-bright); background: rgba(212,175,55,0.13); }
         /* PIN trivial ('0000' y parecidos): la familia todavía no lo cambió. */
         .badge-pago.pin-debil { color: #f87171; background: rgba(248,113,113,0.12); margin-left: 6px; }
 
-        .dato-contacto { display: block; font-size: 13px; color: #94a3b8; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
+        .dato-contacto { display: block; font-size: 0.8125rem; color: #94a3b8; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
         .dato-contacto i { width: 16px; color: #8fa0b3; margin-right: 6px; text-align: center; }
-        .input-pro::placeholder { letter-spacing: 0; font-size: 16px; font-weight: 400; }
+        .input-pro::placeholder { letter-spacing: 0; font-size: 1rem; font-weight: 400; }
         .sin-dato { color: #8fa0b3; }
+
+        /* ---- Homenajes que hacen las familias ---- */
+        [hidden] { display: none !important; }
+        .badge-pago.sobrio { color: #cbd5e1; background: rgba(255,255,255,0.07); }
+        .badge-pago.revision, .badge-pago.avisos { color: #fca5a5; background: rgba(248,113,113,0.12); }
+        .insignias { display: flex; flex-wrap: wrap; margin-bottom: -6px; }
+        .insignias .badge-pago { margin: 0 6px 6px 0; }
+        .insignias + .dato-contacto, .insignias + .plazo { margin-top: 11px; }
+        .plazo { margin-top: 11px; font-size: 0.875rem; line-height: 1.4; color: #fdba74; }
+        .plazo.vencido { color: #fca5a5; }
+        .por-confirmar { color: #fdba74; white-space: nowrap; }
+        .dato-contacto.con-nota { max-width: none; white-space: normal; }
+        .insignias.anchas { min-width: 212px; }
+        .btn-suave { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 8px 16px; border-radius: 12px; background-color: rgba(255,255,255,0.07); color: #e2e8f0; font-size: 0.9375rem; font-weight: 600; line-height: 1.25; text-align: center; transition: transform var(--t-toque) var(--sale), background-color var(--t-toque) var(--sale); }
+        .btn-suave:active { transform: scale(0.97); }
+        .btn-suave.verde { color: #34d399; }
+        .btn-suave.rojo { color: #f87171; }
+        .btn-suave.oro { color: var(--gold-bright); background-color: rgba(212,175,55,0.12); }
+        .plazo .btn-suave { margin-top: 8px; min-height: 40px; padding: 6px 12px; font-size: 0.875rem; }
+
+        /* Ocho acciones: dos filas de cuatro. En pantalla táctil llevan el nombre debajo, porque ahí
+           no hay letrero al pasar el dedo. El de la placa lo pone la hoja: ese botón lo cuida otra mano. */
+        .acciones.con-rotulo { display: grid; grid-template-columns: repeat(4, 40px); }
+
+        .buscador { height: 54px; font-size: 1.125rem; -webkit-appearance: none; appearance: none; }
+        .segmentos.filtros { display: flex; margin: 12px 0 0; }
+        .filtros .filtro { flex: 1 0 auto; min-height: 48px; color: #a5b4c4; }
+        .filtro b { margin-left: 5px; font-weight: 600; opacity: 0.9; font-variant-numeric: tabular-nums; }
+        .nota-placas { display: flex; align-items: baseline; margin-top: 14px; font-size: 0.8125rem; line-height: 1.45; color: #a5b4c4; }
+        .nota-placas i { margin-right: 8px; color: #8fa0b3; }
+
+        .hay-avisos { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin-bottom: 20px; padding: 10px 18px; border-radius: 16px; background-color: rgba(248,113,113,0.12); color: #fecaca; font-size: 1rem; font-weight: 600; text-align: left; }
+        .hay-avisos span { flex: 1; }
+        .cuenta-avisos { margin-left: auto; min-width: 24px; padding: 2px 7px; border-radius: 999px; background-color: rgba(248,113,113,0.2); color: #fecaca; font-size: 0.8125rem; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+
+        .borrador { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 16px 12px; border-top: 1px solid var(--admin-border); }
+        .borrador .ruta { font-size: 1rem; color: #f1f5f9; }
+        .borrador .dato-contacto, .c-nombre .dato-contacto { max-width: none; white-space: normal; }
+        .botones { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        .aviso { padding: 20px; margin-bottom: 14px; }
+        .aviso h3 { font-size: 1.125rem; line-height: 1.35; font-weight: 700; color: #f1f5f9; overflow-wrap: anywhere; }
+        .aviso p { margin-top: 6px; font-size: 0.9375rem; line-height: 1.5; color: #a5b4c4; overflow-wrap: anywhere; }
+        .aviso p strong { color: #e2e8f0; font-weight: 600; }
+        .aviso .aviso-texto { max-width: 65ch; margin-top: 12px; font-size: 1rem; color: #f1f5f9; white-space: pre-line; }
+        .aviso .botones { margin-top: 16px; }
+        .aviso.atendido { background-color: transparent; }
+        .aviso.atendido h3 { font-size: 1rem; color: #cbd5e1; }
+        .lista-avisos h2 { margin: 28px 0 12px; font-size: 1rem; font-weight: 600; color: #a5b4c4; }
+        .lista-avisos h2:first-child { margin-top: 0; }
+
+        .recordatorio { padding: 14px 16px; border-radius: 14px; background-color: rgba(212,175,55,0.1); color: #e2e8f0; font-size: 0.9375rem; line-height: 1.5; }
+        .recordatorio a, .aviso p a { color: var(--gold-bright); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+        .casilla { display: flex; align-items: flex-start; min-height: 48px; padding: 12px 0 4px; cursor: pointer; font-size: 1rem; font-weight: 500; }
+        .casilla input { flex: none; width: 24px; height: 24px; margin: 0 12px 0 0; accent-color: var(--gold); }
+        .casilla small { display: block; margin-top: 2px; font-size: 0.8125rem; line-height: 1.4; font-weight: 400; color: #a5b4c4; }
+        .mensaje-privado { padding: 14px 16px; border-radius: 14px; background-color: #0f172a; border: 1px solid var(--admin-border); font-size: 0.9375rem; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+
+        /* Preguntar no siempre es peligro: retirar y volver a mostrar van en dorado, borrar en rojo. */
+        .sin-peligro .modal-content { border-color: rgba(212,175,55,0.3) !important; }
+        .sin-peligro .bg-red-100 { background-color: rgba(212,175,55,0.16) !important; color: var(--gold-bright); }
+        .sin-peligro #btnConfirmGenerico { background-color: var(--gold) !important; color: #14100a; }
+
+        @media (max-width: 1179px) {
+            #barra-movil { padding-left: 20px; padding-right: 20px; }
+            #barra-movil > div { gap: 12px; }
+            .dato-contacto, .c-pago .dato-contacto { max-width: none; white-space: normal; overflow-wrap: anywhere; }
+            .c-pago .dato-contacto { font-size: 0.875rem; }
+            .plazo .btn-suave { width: 100%; min-height: 48px; font-size: 0.9375rem; }
+            .acciones.con-rotulo { grid-template-columns: repeat(auto-fill, minmax(max(3.8rem, calc(25% - 6px)), 1fr)); }
+            .con-rotulo .accion { flex-direction: column; height: auto; min-height: 58px; padding: 9px 2px 8px; }
+            .con-rotulo .accion::after { content: 'Placa'; margin-top: 6px; font-size: 0.78rem; font-weight: 500; line-height: 1.2; }
+            .con-rotulo .accion[data-rotulo]::after { content: attr(data-rotulo); }
+        }
+        @media (max-width: 640px) { .borrador .botones, .aviso .botones { width: 100%; } .borrador .btn-suave, .aviso .btn-suave { flex: 1 1 8.5rem; padding: 8px 10px; } }
+        /* Con la letra del teléfono muy grande, lo que iba de lado pasa abajo. */
+        @media (max-width: 19rem) {
+            .directorio .c-nombre, .directorio .c-metrica { grid-area: auto; grid-column: 1 / -1; text-align: left; }
+            .dato-contacto i, .cifra p i { width: 1.25em; }
+            .cifra { padding: 14px 10px; }
+            .cifra p { gap: 4px; }
+            #inputNewPin { flex: 1 1 100%; }
+            #inputNewPin + button { flex: 1; min-height: 56px; }
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .btn-suave:hover, .filtro:hover { background-color: rgba(255,255,255,0.13); }
+            .btn-suave.oro:hover { background-color: rgba(212,175,55,0.2); }
+            .hay-avisos:hover { background-color: rgba(248,113,113,0.18); }
+        }
 
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -279,7 +368,7 @@
         #toastContainer { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 2000; display: flex; flex-direction: column; gap: 10px; width: min(92vw, 420px); pointer-events: none; }
         /* En el celular las ventanas suben desde abajo: el aviso va arriba para no taparles el botón. */
         @media (max-width: 640px) { #toastContainer { top: calc(12px + env(safe-area-inset-top)); bottom: auto; } }
-        .toast { pointer-events: auto; background: var(--admin-card); color: #f1f5f9; border: 1px solid var(--admin-border); border-radius: 14px; padding: 14px 18px; font-size: 14px; box-shadow: 0 15px 35px rgba(0,0,0,0.5); display: flex; align-items: flex-start; gap: 10px; animation: toastIn var(--t-abrir) var(--sale); }
+        .toast { pointer-events: auto; background: var(--admin-card); color: #f1f5f9; border: 1px solid var(--admin-border); border-radius: 14px; padding: 14px 18px; font-size: 0.875rem; box-shadow: 0 15px 35px rgba(0,0,0,0.5); display: flex; align-items: flex-start; gap: 10px; animation: toastIn var(--t-abrir) var(--sale); }
         .toast i { margin-top: 2px; }
         .toast.error i { color: #f87171; } .toast.exito i { color: #4ade80; } .toast.info i { color: var(--gold-bright); }
         @keyframes toastIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
@@ -291,7 +380,7 @@
             .login-box, .toast { animation: none; }
             #mobile-menu, .modal-overlay .modal-content, .modal-overlay.active .modal-content { transition: none; }
             .modal-overlay .modal-content { transform: none; }
-            button:active:not(:disabled), .btn-premium:active, .accion:active { transform: none; }
+            button:active:not(:disabled), .btn-premium:active, .accion:active, .btn-suave:active { transform: none; }
         }
     </style>
 </head>
@@ -312,14 +401,15 @@
     <div id="modalResetPin" class="modal-overlay fixed inset-0 bg-slate-900/60 flex justify-center items-center p-4">
         <div class="modal-content bg-white w-full max-w-md rounded-3xl shadow-2xl p-6 md:p-8 border border-amber-100">
             <div class="w-16 h-16 md:w-20 md:h-20 bg-amber-100 text-amber-500 rounded-full flex items-center justify-center mx-auto mb-5 text-3xl md:text-4xl"><i class="fas fa-key"></i></div>
-            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mb-2 text-center">Restablecer PIN</h2>
-            <p class="text-slate-500 mb-6 text-sm text-center">Genera un nuevo acceso para la familia de <strong id="reset-target-name" class="text-slate-700"></strong>.</p>
+            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mb-2 text-center" id="reset-titulo">Restablecer PIN</h2>
+            <p class="text-slate-500 mb-5 text-sm text-center">Genera un nuevo acceso para la familia de <strong id="reset-target-name" class="text-slate-700"></strong>.</p>
+            <p id="reset-recordatorio" class="recordatorio mb-5"></p>
             
             <div class="mb-6 relative bg-slate-50 p-4 rounded-2xl border border-slate-100">
-                <label class="input-label text-slate-600 mb-3"><i class="fas fa-lock mr-1"></i> Nuevo PIN (4 a 20 caracteres)</label>
-                <div class="flex gap-2">
+                <label class="input-label text-slate-600 mb-3" for="inputNewPin"><i class="fas fa-lock mr-1"></i> <span id="reset-etiqueta">Nuevo PIN (4 a 20 caracteres)</span></label>
+                <div class="flex flex-wrap gap-2">
                     <input type="text" id="inputNewPin" placeholder="Ej: 8421 o una palabra" class="input-pro text-center text-2xl font-bold tracking-widest flex-1 bg-white shadow-sm" maxlength="20" oninput="this.value = this.value.replace(/\s/g, '')">
-                    <button type="button" onclick="generarPinRandom()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 px-5 rounded-xl font-bold text-lg shadow-sm border border-indigo-100" title="Generar Automático"><i class="fas fa-dice"></i></button>
+                    <button type="button" onclick="generarPinRandom()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 px-5 rounded-xl font-bold text-lg shadow-sm border border-indigo-100" title="Generar Automático" aria-label="Generar automático"><i class="fas fa-dice"></i></button>
                 </div>
                 <p class="text-xs text-slate-400 mt-2 text-center"><i class="fas fa-info-circle"></i> Escríbelo manualmente o usa los dados para autogenerarlo.</p>
             </div>
@@ -327,6 +417,33 @@
             <div class="flex flex-col sm:flex-row gap-3">
                 <button onclick="cerrarModalResetPin()" class="w-full sm:flex-1 px-4 py-3 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancelar</button>
                 <button id="btnConfirmReset" onclick="guardarNuevoPin()" class="btn-premium w-full sm:flex-1">Guardar PIN</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalEnlace" class="modal-overlay fixed inset-0 bg-slate-900/60 flex justify-center items-center p-4">
+        <div class="modal-content bg-white w-full max-w-md rounded-3xl shadow-2xl p-6 md:p-8 border border-amber-100">
+            <h2 class="text-xl md:text-2xl font-bold text-slate-800 mb-2">Enlace nuevo</h2>
+            <p class="text-slate-500 mb-5 text-base" id="enlace-de"></p>
+
+            <div id="enlace-antes">
+                <p id="enlace-recordatorio" class="recordatorio"></p>
+                <p id="enlace-apaga" class="text-slate-500 mt-4 text-base">El enlace anterior se apaga. Los celulares que entraron con él van a necesitar el nuevo.</p>
+                <div class="flex flex-col sm:flex-row gap-3 mt-6">
+                    <button onclick="cerrarModalEnlace()" class="w-full sm:flex-1 px-4 py-3 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancelar</button>
+                    <button id="btnHacerEnlace" onclick="hacerEnlace()" class="btn-premium w-full sm:flex-1">Hacer el enlace</button>
+                </div>
+            </div>
+
+            <div id="enlace-listo" hidden>
+                <p id="enlace-mensaje" class="mensaje-privado" tabindex="-1"></p>
+                <p class="text-slate-500 mt-4 text-base">Este mensaje es solo para quien va a cambiarlo. Al cerrar no se vuelve a mostrar.</p>
+                <div class="flex flex-col gap-3 mt-6">
+                    <button id="btnEnviarEnlace" onclick="enviarEnlace()" class="btn-premium w-full">Enviar el mensaje</button>
+                    <button id="btnCopiarEnlace" onclick="copiarEnlace()" class="btn-suave w-full">Copiar el mensaje</button>
+                    <a id="enlace-chat" class="btn-suave verde w-full" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> <span></span></a>
+                    <button onclick="cerrarModalEnlace()" class="btn-suave w-full">Cerrar</button>
+                </div>
             </div>
         </div>
     </div>
@@ -348,7 +465,7 @@
                 <p class="text-xs md:text-xs text-slate-400 mb-5"><i class="fas fa-eye-slash mr-1"></i> Información privada del negocio. La familia nunca la ve en el memorial.</p>
 
                 <div class="mb-5">
-                    <label class="input-label">Estado del Pago</label>
+                    <label class="input-label" for="g_estado_pago">Estado del Pago</label>
                     <select id="g_estado_pago" class="input-pro">
                         <option value="pendiente">Pendiente de pago</option>
                         <option value="pagado">Pagado</option>
@@ -356,13 +473,26 @@
                     </select>
                 </div>
 
+                <div class="mb-5" id="g_caja_plan">
+                    <label class="input-label" for="g_plan">Plan</label>
+                    <select id="g_plan" class="input-pro">
+                        <option value="basico">Básico</option>
+                        <option value="premium">Premium</option>
+                    </select>
+                    <p class="text-sm text-slate-400 mt-2" id="g_precio"></p>
+                </div>
+
                 <div class="space-y-4 mb-5">
-                    <div><label class="input-label">Responsable de la Familia</label><input type="text" id="g_contacto_nombre" placeholder="Ej: María Galvis (hija)" class="input-pro"></div>
+                    <div><label class="input-label" for="g_contacto_nombre">Responsable de la Familia</label><input type="text" id="g_contacto_nombre" placeholder="Ej: María Galvis (hija)" class="input-pro"></div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div><label class="input-label"><i class="fas fa-phone mr-1"></i> Teléfono</label><input type="tel" id="g_contacto_telefono" placeholder="Ej: 320 357 4674" class="input-pro"></div>
-                        <div><label class="input-label"><i class="fas fa-envelope mr-1"></i> Correo</label><input type="email" id="g_contacto_email" placeholder="familia@correo.com" class="input-pro"></div>
+                        <div><label class="input-label" for="g_contacto_telefono"><i class="fas fa-phone mr-1"></i> Teléfono</label><input type="tel" id="g_contacto_telefono" placeholder="Ej: 320 357 4674" class="input-pro"></div>
+                        <div><label class="input-label" for="g_contacto_email"><i class="fas fa-envelope mr-1"></i> Correo</label><input type="email" id="g_contacto_email" placeholder="familia@correo.com" class="input-pro"></div>
                     </div>
-                    <div><label class="input-label">Notas Internas</label><textarea id="g_notas" rows="3" placeholder="Ej: entregado en placa dorada, pendiente segunda cuota..." class="input-pro text-sm"></textarea></div>
+                    <label class="casilla" id="g_caja_confirmado">
+                        <input type="checkbox" id="g_confirmado">
+                        <span>Teléfono confirmado<small>Hasta que lo marques, a ese teléfono no le llegan avisos.</small></span>
+                    </label>
+                    <div><label class="input-label" for="g_notas">Notas Internas</label><textarea id="g_notas" rows="3" placeholder="Ej: entregado en placa dorada, pendiente segunda cuota..." class="input-pro text-sm"></textarea></div>
 
                     <div class="pt-3 border-t border-slate-100">
                         <div class="flex items-center justify-between gap-3 flex-wrap">
@@ -380,6 +510,7 @@
                 </div>
 
                 <p class="text-xs text-slate-400 mb-5" id="gestion-fecha-alta"></p>
+                <p class="text-xs text-slate-400 mb-5" id="gestion-autorizacion" hidden></p>
 
                 <div class="flex flex-col sm:flex-row gap-3">
                     <button onclick="cerrarModalGestion()" class="w-full sm:flex-1 px-4 py-3 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancelar</button>
@@ -403,7 +534,7 @@
         </div>
     </div>
 
-    <div id="barra-movil" class="md:hidden bg-white/70 backdrop-blur-xl border-b border-slate-200/50 text-slate-800 px-5 mobile-header-safe flex justify-between items-center shadow-sm relative z-20">
+    <div id="barra-movil" class="md:hidden flex-wrap bg-white/70 backdrop-blur-xl border-b border-slate-200/50 text-slate-800 px-5 mobile-header-safe flex justify-between items-center shadow-sm relative z-20">
         <div class="flex items-center gap-3 font-bold text-xl tracking-tight">
             <button onclick="toggleMobileMenu()" class="text-slate-600 text-xl p-2" aria-label="Abrir menú"><i class="fas fa-bars"></i></button>
             <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center shadow-md"><i class="fas fa-leaf text-white text-sm"></i></div>
@@ -426,6 +557,9 @@
             <p class="px-6 text-xs font-semibold text-gray-500 mb-3">Navegación</p>
             <div onclick="switchSection('dashboard', this); toggleMobileMenu()" data-section="dashboard" role="button" tabindex="0" class="sidebar-item sidebar-active flex items-center gap-4 px-6 py-4 font-medium">
                 <i class="fas fa-chart-pie w-5 text-blue-400"></i> Resumen
+            </div>
+            <div onclick="switchSection('avisos', this); toggleMobileMenu()" data-section="avisos" role="button" tabindex="0" class="sidebar-item flex items-center gap-4 px-6 py-4 font-medium" hidden>
+                <i class="fas fa-flag w-5 text-red-400"></i> Avisos <span class="cuenta-avisos" hidden></span>
             </div>
             <div onclick="switchSection('moderacion', this); toggleMobileMenu()" data-section="moderacion" role="button" tabindex="0" class="sidebar-item flex items-center gap-4 px-6 py-4 font-medium">
                 <i class="fas fa-shield-alt w-5 text-red-400"></i> Moderación
@@ -453,6 +587,9 @@
                 <div onclick="switchSection('dashboard', this)" data-section="dashboard" role="button" tabindex="0" class="sidebar-item sidebar-active flex items-center gap-4 px-8 py-3 font-medium">
                     <i class="fas fa-chart-pie w-5 text-blue-400"></i> Resumen
                 </div>
+                <div onclick="switchSection('avisos', this)" data-section="avisos" role="button" tabindex="0" class="sidebar-item flex items-center gap-4 px-8 py-3 font-medium" hidden>
+                    <i class="fas fa-flag w-5 text-red-400"></i> Avisos <span class="cuenta-avisos" hidden></span>
+                </div>
                 <div onclick="switchSection('moderacion', this)" data-section="moderacion" role="button" tabindex="0" class="sidebar-item flex items-center gap-4 px-8 py-3 font-medium">
                     <i class="fas fa-shield-alt w-5 text-red-400"></i> Moderación
                 </div>
@@ -479,6 +616,10 @@
                     </button>
                 </div>
 
+                <button id="hay-avisos" class="hay-avisos" onclick="switchSection('avisos', this)" hidden>
+                    <i class="fas fa-flag"></i> <span id="hay-avisos-texto"></span> <i class="fas fa-chevron-right"></i>
+                </button>
+
                 <div class="cifras">
                     <div class="glass-card cifra"><p><i class="fas fa-users"></i> Perfiles activos</p><h3 id="stat-perfiles">0</h3></div>
                     <div class="glass-card cifra"><p><i class="fas fa-eye"></i> Visitas</p><h3 id="stat-visitas">0</h3></div>
@@ -487,7 +628,7 @@
                 </div>
 
                 <div class="glass-card p-0 overflow-hidden">
-                    <div class="px-5 py-4 md:px-8 md:py-6 border-b border-slate-100 bg-white/50 flex justify-between items-center gap-3">
+                    <div class="px-5 py-4 md:px-8 md:py-6 border-b border-slate-100 bg-white/50 flex flex-wrap justify-between items-center gap-3">
                         <h3 class="text-lg md:text-xl font-bold text-slate-800">Directorio de Legados</h3>
                         <button onclick="descargarRespaldo(this)" title="Descarga una copia de todos los memoriales"
                                 class="shrink-0 text-xs md:text-sm font-semibold px-3 py-2 md:px-4 rounded-xl border flex items-center gap-2"
@@ -495,7 +636,18 @@
                             <i class="fas fa-download"></i> <span><span class="hidden sm:inline">Descargar </span>Respaldo</span>
                         </button>
                     </div>
-                    <div class="tabla-scroll p-2 md:p-4">
+                    <div class="px-5 pt-4 md:px-8 md:pt-5">
+                        <label for="buscar-legado" class="sr-only">Buscar por nombre, teléfono o código</label>
+                        <input type="search" id="buscar-legado" class="input-pro buscador" placeholder="Nombre, teléfono o código" autocomplete="off" oninput="pintarDirectorio()">
+                        <div id="filtros-directorio" class="segmentos filtros no-scrollbar" role="group" aria-label="Qué homenajes ver" hidden></div>
+                        <p class="nota-placas"><i class="fas fa-qrcode"></i> <span>Las placas abren mientras el servicio j-r-legados siga activo en Render. No le cambies el nombre ni lo borres.</span></p>
+                        <p id="directorio-cuantos" class="sr-only" role="status"></p>
+                    </div>
+                    <div id="caja-borradores" class="px-2 pb-2 pt-4 md:px-4 md:pb-4" hidden>
+                        <p class="text-slate-500 text-sm px-3 pb-4">La familia los empezó y no los ha publicado. Salen sin nombre: se reconocen por el final de su dirección.</p>
+                        <ul id="lista-borradores"></ul>
+                    </div>
+                    <div id="caja-directorio" class="tabla-scroll p-2 md:p-4">
                         <table class="directorio">
                             <thead>
                                 <tr>
@@ -512,6 +664,14 @@
                         </table>
                     </div>
                 </div>
+            </div>
+
+            <div id="sec-avisos" class="hidden fade-in-up">
+                <div class="mb-6 md:mb-8">
+                    <h2 class="text-3xl md:text-4xl font-bold text-slate-800 tracking-tight">Avisos</h2>
+                    <p class="text-slate-500 mt-1 text-sm md:text-base font-medium">Lo que la gente avisó de un homenaje. Primero los que faltan por atender.</p>
+                </div>
+                <div id="lista-avisos" class="lista-avisos"></div>
             </div>
 
             <div id="sec-moderacion" class="hidden fade-in-up">
@@ -572,19 +732,19 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6 mb-6">
                         
                         <div class="space-y-4 md:space-y-5">
-                            <div><label class="input-label">ID URL (Sin espacios)*</label><input type="text" id="n_id" required placeholder="ej: abuelo_carlos" class="input-pro font-mono text-blue-600" oninput="this.value = this.value.toLowerCase().replace(/[^a-z0-9_]/g, '')"></div>
+                            <div><label class="input-label" for="n_id">ID URL (Sin espacios)*</label><input type="text" id="n_id" required placeholder="ej: abuelo_carlos" class="input-pro font-mono text-blue-600" oninput="this.value = this.value.toLowerCase().replace(/[^a-z0-9_]/g, '')"></div>
                             <div class="bg-blue-50/50 p-3 rounded-xl border border-blue-100/50">
-                                <label class="input-label text-blue-700"><i class="fas fa-key mr-1"></i> PIN Familiar*</label>
+                                <label class="input-label text-blue-700" for="n_pin"><i class="fas fa-key mr-1"></i> PIN Familiar*</label>
                                 <input type="text" id="n_pin" required placeholder="Ej: 1234 o una palabra" class="input-pro text-center tracking-widest font-bold text-lg bg-white" maxlength="20" oninput="this.value = this.value.replace(/\s/g, '')">
                             </div>
-                            <div><label class="input-label">Nombre del Difunto*</label><input type="text" id="n_nombre" required placeholder="Ej: Carlos Roberto Galvis" class="input-pro"></div>
-                            <div><label class="input-label">Fechas (Nac. - Fall.)*</label><input type="text" id="n_fechas" required placeholder="Ej: 1940 - 2021" class="input-pro"></div>
-                            <div><label class="input-label">Frase Dedicatoria</label><input type="text" id="n_memoria" placeholder="Siempre en nuestros corazones" class="input-pro"></div>
+                            <div><label class="input-label" for="n_nombre">Nombre del Difunto*</label><input type="text" id="n_nombre" required placeholder="Ej: Carlos Roberto Galvis" class="input-pro"></div>
+                            <div><label class="input-label" for="n_fechas">Fechas (Nac. - Fall.)*</label><input type="text" id="n_fechas" required placeholder="Ej: 1940 - 2021" class="input-pro"></div>
+                            <div><label class="input-label" for="n_memoria">Frase Dedicatoria</label><input type="text" id="n_memoria" placeholder="Siempre en nuestros corazones" class="input-pro"></div>
                         </div>
 
                         <div class="space-y-4 md:space-y-5">
                             <div class="grid grid-cols-2 gap-3 md:gap-4">
-                                <div><label class="input-label"><i class="fas fa-music mr-1"></i> Canción</label><input type="text" id="n_cancion" placeholder="Link de YouTube" class="input-pro"></div>
+                                <div><label class="input-label" for="n_cancion"><i class="fas fa-music mr-1"></i> Canción</label><input type="text" id="n_cancion" placeholder="Link de YouTube" class="input-pro"></div>
                                 </div>
                         </div>
                     </div>
@@ -605,7 +765,7 @@
                         <p class="text-xs md:text-xs text-purple-500 mt-2 font-medium relative z-10"><i class="fas fa-info-circle mr-1"></i> Escribe unas palabras y la Inteligencia Artificial creará la historia.</p>
                         
                         <div class="mt-5 relative z-10">
-                            <label class="input-label">Historia de Vida Final*</label>
+                            <label class="input-label" for="n_bio">Historia de Vida Final*</label>
                             <textarea id="n_bio" required rows="5" placeholder="Aquí aparecerá el texto mágico, o puedes escribirlo tú mismo a mano..." class="input-pro text-sm border-purple-200"></textarea>
                             
                             <div class="flex flex-wrap gap-2 mt-3 justify-end">
@@ -624,18 +784,18 @@
                         <p class="text-xs md:text-xs text-slate-400 mb-4"><i class="fas fa-eye-slash mr-1"></i> Esta información es solo para ti. Nunca aparece en la página del memorial.</p>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
-                            <div><label class="input-label">Responsable de la Familia</label><input type="text" id="n_contacto_nombre" placeholder="Ej: María Galvis (hija)" class="input-pro"></div>
+                            <div><label class="input-label" for="n_contacto_nombre">Responsable de la Familia</label><input type="text" id="n_contacto_nombre" placeholder="Ej: María Galvis (hija)" class="input-pro"></div>
                             <div>
-                                <label class="input-label">Estado del Pago</label>
+                                <label class="input-label" for="n_estado_pago">Estado del Pago</label>
                                 <select id="n_estado_pago" class="input-pro">
                                     <option value="pendiente">Pendiente de pago</option>
                                     <option value="pagado">Pagado</option>
                                     <option value="cortesia">Cortesía</option>
                                 </select>
                             </div>
-                            <div><label class="input-label"><i class="fas fa-phone mr-1"></i> Teléfono</label><input type="tel" id="n_contacto_telefono" placeholder="Ej: 320 357 4674" class="input-pro"></div>
-                            <div><label class="input-label"><i class="fas fa-envelope mr-1"></i> Correo</label><input type="email" id="n_contacto_email" placeholder="familia@correo.com" class="input-pro"></div>
-                            <div class="md:col-span-2"><label class="input-label">Notas Internas</label><textarea id="n_notas" rows="2" placeholder="Ej: entregado en placa dorada, pendiente segunda cuota..." class="input-pro text-sm"></textarea></div>
+                            <div><label class="input-label" for="n_contacto_telefono"><i class="fas fa-phone mr-1"></i> Teléfono</label><input type="tel" id="n_contacto_telefono" placeholder="Ej: 320 357 4674" class="input-pro"></div>
+                            <div><label class="input-label" for="n_contacto_email"><i class="fas fa-envelope mr-1"></i> Correo</label><input type="email" id="n_contacto_email" placeholder="familia@correo.com" class="input-pro"></div>
+                            <div class="md:col-span-2"><label class="input-label" for="n_notas">Notas Internas</label><textarea id="n_notas" rows="2" placeholder="Ej: entregado en placa dorada, pendiente segunda cuota..." class="input-pro text-sm"></textarea></div>
                         </div>
                     </div>
 
@@ -654,7 +814,7 @@
         <div class="modal-content bg-white w-full max-w-sm rounded-3xl shadow-2xl p-6 md:p-8 text-center border border-red-100">
             <div class="w-14 h-14 bg-red-100 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl"><i class="fas fa-exclamation-triangle"></i></div>
             <p id="confirmGenericoTexto" class="text-slate-500 mb-6 text-sm leading-relaxed">¿Confirmas esta acción?</p>
-            <div class="flex gap-3">
+            <div class="flex flex-wrap gap-3">
                 <button onclick="cerrarConfirmGenerico()" class="flex-1 px-4 py-3 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancelar</button>
                 <button id="btnConfirmGenerico" class="flex-1 px-4 py-3 rounded-xl font-bold text-white bg-red-500 hover:bg-red-600 shadow-lg">Eliminar</button>
             </div>
@@ -666,6 +826,49 @@
         function escapeHtml(text) {
             if (typeof text !== 'string') return text;
             return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+        }
+
+        // === LO QUE COMPARTEN LAS PANTALLAS NUEVAS ===
+        // Lo que escribe la gente entra siempre por aquí, como texto y nunca como código.
+        function nodo(etiqueta, clase = '', texto = '') {
+            const n = document.createElement(etiqueta);
+            if (clase) n.className = clase;
+            if (texto) n.textContent = texto;
+            return n;
+        }
+        function botonDe(texto, clase, alTocar) {
+            const b = nodo('button', 'btn-suave ' + clase, texto);
+            b.type = 'button';
+            b.addEventListener('click', alTocar);
+            return b;
+        }
+
+        // Habla con el servidor. Si algo falla, el motivo que él da es el que se muestra.
+        async function pedir(direccion, metodo = 'GET', datos) {
+            let res;
+            try {
+                res = await fetch(direccion, {
+                    method: metodo,
+                    headers: datos ? {'Content-Type': 'application/json'} : {},
+                    body: datos ? JSON.stringify(datos) : undefined
+                });
+            } catch (e) { throw new Error('No hay señal. Inténtalo en un momento.'); }
+            const d = await res.json().catch(() => ({}));
+            if (res.ok) return d;
+            const error = new Error(typeof d.detail === 'string' ? d.detail : 'No alcanzó a guardarse. Inténtalo otra vez.');
+            error.codigo = res.status;
+            if (res.status === 401) pedirContrasena();
+            throw error;
+        }
+
+        // La sesión se vence sola. Se pide la contraseña encima, sin perder lo que estaba abierto.
+        function pedirContrasena() {
+            const campo = document.getElementById('passwordInput');
+            document.getElementById('login-screen').classList.remove('hide-login');
+            document.getElementById('errorMsg').classList.add('hidden');
+            campo.value = '';
+            soloLaDeArriba();
+            campo.focus();
         }
 
         // === TOASTS (feedback elegante en vez de alert nativo) ===
@@ -685,10 +888,13 @@
 
         // === CONFIRMACIÓN GENÉRICA (en vez de confirm nativo) ===
         let _accionConfirmada = null;
-        function confirmarAccion(mensaje, callback) {
+        function confirmarAccion(mensaje, callback, { boton = 'Eliminar', peligro = true } = {}) {
+            const ventana = document.getElementById('modalConfirmGenerico');
             document.getElementById('confirmGenericoTexto').textContent = mensaje;
+            document.getElementById('btnConfirmGenerico').textContent = boton;
+            ventana.classList.toggle('sin-peligro', !peligro);
             _accionConfirmada = callback;
-            document.getElementById('modalConfirmGenerico').classList.add('active');
+            ventana.classList.add('active');
         }
         function cerrarConfirmGenerico() {
             _accionConfirmada = null;
@@ -706,11 +912,20 @@
             if (e.target.classList && e.target.classList.contains('modal-overlay')) e.target.classList.remove('active');
         });
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+            const abiertas = document.querySelectorAll('.modal-overlay.active');
+            if (e.key === 'Escape' && abiertas.length) abiertas[abiertas.length - 1].classList.remove('active');
         });
 
         // El teclado entra a la ventana que se abre y, al cerrarla, vuelve a donde estaba.
         const fondoPanel = [document.getElementById('dashboard-content'), document.getElementById('barra-movil')];
+        // Si se pregunta algo encima de una ventana, la de abajo espera. Con la contraseña esperan todas.
+        function soloLaDeArriba() {
+            const conClave = !document.getElementById('login-screen').classList.contains('hide-login');
+            const abiertas = Array.from(document.querySelectorAll('.modal-overlay.active'));
+            fondoPanel.forEach(f => { f.inert = conClave || abiertas.length > 0; });
+            document.querySelectorAll('.modal-overlay').forEach(v => { v.inert = conClave || abiertas.slice(0, -1).includes(v); });
+            return abiertas[abiertas.length - 1];
+        }
         document.querySelectorAll('.modal-overlay').forEach(m => {
             const caja = m.querySelector('.modal-content');
             caja.setAttribute('role', 'dialog');
@@ -725,7 +940,7 @@
                 if (activa === abierta) return;
                 abierta = activa;
                 if (activa) { origen = document.activeElement; caja.focus({ preventScroll: true }); }
-                fondoPanel.forEach(f => { f.inert = !!document.querySelector('.modal-overlay.active'); });
+                soloLaDeArriba();
                 if (!activa && origen && origen.isConnected) origen.focus({ preventScroll: true });
             }).observe(m, { attributes: true, attributeFilter: ['class'] });
         });
@@ -772,15 +987,17 @@
         function mostrarDashboard() {
             document.getElementById('login-screen').classList.add('hide-login');
             document.getElementById('dashboard-content').classList.remove('hidden');
+            const pendiente = soloLaDeArriba();
+            if (pendiente) pendiente.querySelector('.modal-content').focus({ preventScroll: true });
             cargarDatos(); 
         }
 
         // === NAVEGACIÓN ENTRE DASHBOARD Y MODERACIÓN ===
         function switchSection(sectionId, btnElement) {
-            document.getElementById('sec-dashboard').classList.add('hidden');
-            document.getElementById('sec-dashboard').classList.remove('block');
-            document.getElementById('sec-moderacion').classList.add('hidden');
-            document.getElementById('sec-moderacion').classList.remove('block');
+            ['dashboard', 'avisos', 'moderacion'].forEach(cual => {
+                document.getElementById('sec-' + cual).classList.add('hidden');
+                document.getElementById('sec-' + cual).classList.remove('block');
+            });
             
             document.getElementById('sec-' + sectionId).classList.remove('hidden');
             document.getElementById('sec-' + sectionId).classList.add('block');
@@ -796,6 +1013,9 @@
 
             if (sectionId === 'dashboard') cargarDatos();
             if (sectionId === 'moderacion') cargarModeracion();
+            if (sectionId === 'avisos') cargarAvisos();
+            // Al llegar desde abajo del directorio, la sección nueva empieza por su título.
+            document.querySelector('main').scrollTop = 0;
         }
 
         function switchModTab(tabId, btnElement) {
@@ -818,7 +1038,9 @@
         // === EL NUEVO BOTÓN MAGICO DE WHATSAPP ===
         function enviarWhatsApp(nombre, identificador) {
             const urlCompleta = window.location.protocol + "//" + window.location.host + "/perfil/" + identificador;
-            const mensaje = `🕊️ *MEMORIAL DIGITAL*\n\nHola, hacemos entrega oficial del espacio de recuerdos en memoria de *${nombre}*.\n\n🔗 *Visítalo aquí:*\n${urlCompleta}\n\n_El PIN de seguridad se entregará por separado._`;
+            const mensaje = esDeFamilia(perfilesCargados[identificador])
+                ? `Hola, este es el homenaje de *${nombre}*:\n${urlCompleta}`
+                : `🕊️ *MEMORIAL DIGITAL*\n\nHola, hacemos entrega oficial del espacio de recuerdos en memoria de *${nombre}*.\n\n🔗 *Visítalo aquí:*\n${urlCompleta}\n\n_El PIN de seguridad se entregará por separado._`;
             window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(mensaje)}`, '_blank');
         }
 
@@ -867,69 +1089,289 @@
             return `<span class="badge-pago ${e}"><i class="fas ${ICONOS_PAGO[e]}"></i> ${ETIQUETAS_PAGO[e]}</span>`;
         }
 
+        // === HOMENAJES DE LAS FAMILIAS ===
+        const esDeFamilia = (perfil) => !!perfil && perfil.creado_por === 'familia';
+        const NOMBRES_PLAN = { basico: 'Básico', premium: 'Premium' };
+        const pesos = (valor) => '$' + String(valor).replace(/\B(?=(\d{3})+$)/g, '.');
+
+        function badgeEstado(perfil) {
+            if (!perfil.estado && perfil.estado !== '') return '';
+            if (perfil.estado === 'retirado') return `<span class="badge-pago revision"><i class="fas fa-ban"></i> En revisión</span>`;
+            if (perfil.estado === 'guardado' || perfil.a_la_vista === false) return `<span class="badge-pago sobrio"><i class="fas fa-eye-slash"></i> Solo para la familia</span>`;
+            return `<span class="badge-pago sobrio"><i class="fas fa-eye"></i> Publicado</span>`;
+        }
+        function badgePlan(perfil) {
+            const plan = esDeFamilia(perfil) && NOMBRES_PLAN[perfil.plan];
+            return plan ? `<span class="badge-pago sobrio">${plan}${perfil.precio > 0 ? ' · ' + pesos(perfil.precio) : ''}</span>` : '';
+        }
+        function badgeAvisos(perfil) {
+            const n = Number(perfil.reportes) || 0;
+            return n ? `<span class="badge-pago avisos"><i class="fas fa-flag"></i> ${n === 1 ? '1 aviso' : n + ' avisos'}</span>` : '';
+        }
+
+        // Los días se cuentan en Colombia, igual que en el servidor, sin importar la hora del aparato.
+        const UN_DIA = 86400000;
+        const hoyEnColombia = () => Math.floor((Date.now() - 5 * 3600000) / UN_DIA);
+        const diaDe = (anio, mes, dia) => Date.UTC(anio, mes - 1, dia) / UN_DIA;
+        const diaIso = (fecha) => diaDe(...String(fecha).split('-').map(Number));
+        const diaPanel = (fecha) => diaDe(...String(fecha).split('/').map(Number).reverse());
+
+        function diasParaPagar(perfil) {
+            return esDeFamilia(perfil) && perfil.pagar_hasta ? diaIso(perfil.pagar_hasta) - hoyEnColombia() : null;
+        }
+        function textoPlazo(dias) {
+            if (dias < 0) return `Plazo vencido hace ${-dias} ${dias === -1 ? 'día' : 'días'}: solo lo ve la familia`;
+            if (dias === 0) return 'Hoy es el último día para pagar';
+            return dias === 1 ? 'Le queda 1 día para pagar' : `Le quedan ${dias} días para pagar`;
+        }
+
+        // De uno ya pago el servidor no dice la fecha límite. Se saca de cuándo se publicó y de los días
+        // que da otro que sí la trae; si no hay ninguno, los quince de siempre.
+        function yaPasoSuFecha(perfil) {
+            if (!esDeFamilia(perfil) || !perfil.publicado_en || !perfil.precio || perfil.a_la_vista === false) return false;
+            const otro = listaPerfiles.find(p => p.pagar_hasta && p.publicado_en);
+            const dias = otro ? diaIso(otro.pagar_hasta) - diaPanel(otro.publicado_en) : 15;
+            return hoyEnColombia() > diaPanel(perfil.publicado_en) + dias;
+        }
+
+        // El número para WhatsApp, o vacío si no es seguro: WhatsApp lee las primeras cifras como el país,
+        // y un fijo o un número de otro país sin su indicativo abriría la conversación con un desconocido.
+        function numeroWhatsApp(telefono) {
+            const crudo = String(telefono || '').trim();
+            let cifras = crudo.replace(/\D/g, '');
+            let conPais = crudo.startsWith('+');
+            if (crudo.startsWith('00')) { cifras = cifras.slice(2); conPais = true; }
+            else if (cifras.length === 10 && cifras[0] === '3') cifras = '57' + cifras;
+            const celular = cifras.length === 12 && cifras.startsWith('573');
+            const deAfuera = conPais && !cifras.startsWith('57') && cifras.length >= 8 && cifras.length <= 15;
+            return celular || deAfuera ? cifras : '';
+        }
+
+        // Nada se manda solo: se abre WhatsApp con el mensaje escrito y el dueño decide.
+        function recordatorioPago(perfil) {
+            const numero = numeroWhatsApp(perfil.contacto_telefono);
+            if (!numero || !perfil.precio) return '';
+            const nombre = (perfil.contacto_nombre || '').trim().replace(/\s+/g, ' ');
+            const mensaje = `${nombre ? 'Hola, ' + nombre : 'Hola'}. Le escribo de Legados Angels por el homenaje de ${perfil.nombre}. `
+                + `Falta el pago, son ${pesos(perfil.precio)}, y se hace por Nequi. ¿Le paso los datos por aquí?`;
+            return `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`;
+        }
+
+        function lineaDato(icono, texto, clase = '') {
+            const linea = nodo('span', ('dato-contacto ' + clase).trim());
+            linea.append(nodo('i', 'fas ' + icono), texto);
+            linea.title = texto;
+            return linea;
+        }
+
         function lineasContacto(perfil) {
-            let html = '';
-            if (perfil.contacto_nombre) html += `<span class="dato-contacto" title="${escapeHtml(perfil.contacto_nombre)}"><i class="fas fa-user"></i>${escapeHtml(perfil.contacto_nombre)}</span>`;
-            if (perfil.contacto_telefono) html += `<span class="dato-contacto"><i class="fas fa-phone"></i>${escapeHtml(perfil.contacto_telefono)}</span>`;
-            if (!html) html = `<span class="dato-contacto sin-dato"><i class="fas fa-user-slash"></i>Sin datos de contacto</span>`;
-            return html;
+            const lineas = [];
+            if (perfil.contacto_nombre) lineas.push(lineaDato('fa-user', perfil.contacto_nombre));
+            if (perfil.contacto_telefono) {
+                const linea = lineaDato('fa-phone', perfil.contacto_telefono);
+                if (esDeFamilia(perfil) && perfil.contacto_confirmado === false) {
+                    linea.classList.add('con-nota');
+                    linea.append(' ', nodo('span', 'por-confirmar', '· sin confirmar'));
+                }
+                lineas.push(linea);
+            }
+            if (!lineas.length) lineas.push(lineaDato('fa-user-slash', 'Sin datos de contacto', 'sin-dato'));
+            if (perfil.reconocido && !esDeFamilia(perfil)) lineas.push(lineaDato('fa-mobile-alt', 'Reconocido en un celular'));
+            return lineas;
+        }
+
+        function cuandoSeHizo(perfil) {
+            if (esDeFamilia(perfil)) return perfil.publicado_en ? `Lo publicó la familia el ${perfil.publicado_en}` : 'Lo hizo la familia';
+            return perfil.fecha_creacion ? 'Creado el ' + perfil.fecha_creacion : 'Creado antes del registro de fechas';
         }
 
         // Guardamos los perfiles tal cual llegan para abrir el modal de gestión sin
         // volver a pedirlos (y sin meter notas internas dentro del HTML de la tabla).
         let perfilesCargados = {};
+        let listaPerfiles = [], listaBorradores = [];
+
+        // El molde solo lleva lo fijo y la dirección escapada. Los nombres y el contacto los
+        // escriben las familias: entran después, como texto.
+        function filaDe(perfil) {
+            const id = escapeHtml(perfil.identificador);
+            const conEstado = perfil.estado !== undefined;
+            const retirado = perfil.estado === 'retirado';
+            const molde = document.createElement('template');
+            molde.innerHTML = `
+                            <tr class="table-row-anim">
+                                <td class="c-nombre">
+                                    <div class="flex items-center gap-3">
+                                        <div data-dato="inicial" class="w-10 h-10 rounded-full bg-blue-100 text-blue-500 flex justify-center items-center font-bold shrink-0"></div>
+                                        <div class="min-w-0">
+                                            <div data-dato="nombre" class="font-semibold text-slate-800"></div>
+                                            <span data-dato="cuando" class="dato-contacto" style="margin-top: 2px;"></span>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="c-enlace"><span class="ruta">/${id}</span></td>
+                                <td class="c-pago">
+                                    <div class="insignias${conEstado ? ' anchas' : ''}">${badgeEstado(perfil)}${badgePago(perfil.estado_pago)}${badgePlan(perfil)}${badgePin(perfil)}${badgeAvisos(perfil)}</div>
+                                </td>
+                                <td class="c-metrica">
+                                    <strong><span data-dato="visitas"></span><span class="solo-ficha"> visitas</span></strong>
+                                    <small data-dato="ultima"></small>
+                                </td>
+                                <td class="c-acciones">
+                                    <div class="acciones${conEstado ? ' con-rotulo' : ''}">
+                                        <a href="/perfil/${id}" target="_blank" title="Ver memorial" aria-label="Ver memorial" data-rotulo="Ver" class="accion"><i class="fas fa-external-link-alt"></i></a>
+                                        <button onclick="enviarWhatsApp(this.getAttribute('data-nombre'), this.getAttribute('data-id'))" data-nombre="" data-id="${id}" title="Entregar por WhatsApp" aria-label="Entregar por WhatsApp" data-rotulo="WhatsApp" class="accion verde"><i class="fab fa-whatsapp"></i></button>
+                                        <button onclick="abrirModalGestion(this.getAttribute('data-id'))" data-id="${id}" title="Pago y datos de contacto" aria-label="Pago y datos de contacto" data-rotulo="Pago" class="accion"><i class="fas fa-file-invoice-dollar"></i></button>
+                                        <button onclick="abrirModalResetPin(this.getAttribute('data-id'), this.getAttribute('data-nombre'))" data-nombre="" data-id="${id}" title="Restablecer PIN" aria-label="Restablecer PIN" data-rotulo="Clave" class="accion"><i class="fas fa-key"></i></button>
+                                        ${conEstado ? `<button onclick="abrirModalEnlace(this.getAttribute('data-id'))" data-id="${id}" title="Dar un enlace nuevo" aria-label="Dar un enlace nuevo" data-rotulo="Enlace" class="accion"><i class="fas fa-link"></i></button>` : ''}
+                                        <a href="/generar_qr/${id}" target="_blank" title="Descargar QR" aria-label="Descargar QR" class="accion"><i class="fas fa-qrcode"></i></a>
+                                        ${conEstado ? `<button onclick="cambiarEstado(this.getAttribute('data-id'), ${!retirado})" data-id="${id}" title="${retirado ? 'Volver a mostrar' : 'Retirar'}" aria-label="${retirado ? 'Volver a mostrar' : 'Retirar'}" data-rotulo="${retirado ? 'Mostrar' : 'Retirar'}" class="accion${retirado ? ' verde' : ''}"><i class="fas ${retirado ? 'fa-eye' : 'fa-eye-slash'}"></i></button>` : ''}
+                                        <button onclick="abrirModalDelete(this.getAttribute('data-id'), this.getAttribute('data-nombre'))" data-nombre="" data-id="${id}" title="Eliminar memorial" aria-label="Eliminar memorial" data-rotulo="Eliminar" class="accion rojo"><i class="fas fa-trash-alt"></i></button>
+                                    </div>
+                                </td>
+                            </tr>`;
+            const fila = molde.content.querySelector('tr');
+            const pon = (dato, texto) => { fila.querySelector(`[data-dato="${dato}"]`).textContent = texto; };
+            const nombre = String(perfil.nombre || '');
+            pon('inicial', nombre.trim().charAt(0).toUpperCase());
+            pon('nombre', nombre);
+            pon('cuando', cuandoSeHizo(perfil));
+            pon('visitas', perfil.visitas);
+            pon('ultima', perfil.ultima_visita);
+            fila.querySelectorAll('[data-nombre]').forEach(b => b.setAttribute('data-nombre', nombre));
+
+            if (perfil.codigo) fila.querySelector('.c-enlace').append(lineaDato('fa-hashtag', 'Código ' + perfil.codigo));
+
+            const pago = fila.querySelector('.c-pago');
+            const dias = diasParaPagar(perfil);
+            if (dias !== null && perfil.estado === 'publicado') {
+                const plazo = nodo('div', dias < 0 ? 'plazo vencido' : 'plazo');
+                plazo.append(nodo('p', '', textoPlazo(dias)));
+                const direccion = recordatorioPago(perfil);
+                if (direccion) {
+                    const a = nodo('a', 'btn-suave verde');
+                    a.href = direccion; a.target = '_blank'; a.rel = 'noopener';
+                    a.append(nodo('i', 'fab fa-whatsapp'), 'Recordarle el pago');
+                    plazo.append(a);
+                }
+                pago.append(plazo);
+            }
+            pago.append(...lineasContacto(perfil));
+            return fila;
+        }
+
+        // === BUSCAR Y ESCOGER QUÉ VER ===
+        const FILTROS = {
+            todos: { nombre: 'Todos', deja: () => true },
+            cobrar: { nombre: 'Por cobrar', deja: p => p.estado_pago !== 'pagado' && p.estado_pago !== 'cortesia' },
+            avisos: { nombre: 'Con avisos', deja: p => p.reportes > 0 },
+            borradores: { nombre: 'Sin publicar' },
+            familias: { nombre: 'De familias', deja: esDeFamilia },
+        };
+        let filtroPuesto = 'todos';
+
+        function pintarFiltros() {
+            const caja = document.getElementById('filtros-directorio');
+            caja.textContent = '';
+            Object.keys(FILTROS).forEach(cual => {
+                const b = nodo('button', 'filtro', FILTROS[cual].nombre);
+                b.type = 'button';
+                b.append(nodo('b', '', String(cual === 'borradores' ? listaBorradores.length : listaPerfiles.filter(FILTROS[cual].deja).length)));
+                b.setAttribute('aria-pressed', String(cual === filtroPuesto));
+                b.addEventListener('click', () => {
+                    filtroPuesto = cual;
+                    caja.querySelectorAll('.filtro').forEach(otro => otro.setAttribute('aria-pressed', String(otro === b)));
+                    pintarDirectorio();
+                });
+                caja.append(b);
+            });
+        }
+
+        // Compara sin tildes ni signos: sirve pegar «Código k7m3xw.» tal como llega por WhatsApp.
+        const enPlano = (texto) => String(texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+        function coincide(perfil, buscado) {
+            if (!buscado) return true;
+            const cifras = buscado.replace(/ /g, '');
+            if (/^\d{4,}$/.test(cifras) && String(perfil.contacto_telefono || '').replace(/\D/g, '').includes(cifras.slice(-10))) return true;
+            const texto = enPlano(`${perfil.nombre} ${perfil.contacto_nombre} ${perfil.identificador} codigo ${perfil.codigo || ''}`);
+            return buscado.split(' ').every(palabra => texto.includes(palabra));
+        }
+
+        function pintarDirectorio() {
+            const buscado = enPlano(document.getElementById('buscar-legado').value);
+            const enBorradores = filtroPuesto === 'borradores';
+            document.getElementById('caja-borradores').hidden = !enBorradores;
+            document.getElementById('caja-directorio').hidden = enBorradores;
+            const cuantos = document.getElementById('directorio-cuantos');
+
+            if (enBorradores) {
+                const quedan = listaBorradores.filter(b => !buscado || enPlano(b.final).includes(buscado));
+                const lista = document.getElementById('lista-borradores');
+                lista.textContent = '';
+                quedan.forEach(b => lista.append(filaBorrador(b)));
+                if (!quedan.length) lista.append(nodo('li', 'px-3 py-8 text-center text-slate-400', buscado ? 'Ninguno termina así.' : 'No hay ninguno sin publicar.'));
+                cuantos.textContent = `${quedan.length} sin publicar`;
+                return;
+            }
+
+            const tabla = document.getElementById('tabla-perfiles');
+            // Al guardar algo se vuelve a pintar todo: el teclado se queda en el botón donde estaba.
+            const conFoco = document.activeElement, suId = tabla.contains(conFoco) ? conFoco.getAttribute('data-id') : null;
+            const lasDeEsaFila = () => Array.from(tabla.querySelectorAll('.accion')).filter(b => b.getAttribute('data-id') === suId);
+            const lugar = suId ? lasDeEsaFila().indexOf(conFoco) : -1;
+            const quedan = listaPerfiles.filter(p => FILTROS[filtroPuesto].deja(p) && coincide(p, buscado));
+            // Por cobrar: primero al que menos días le quedan. Los de antes no tienen fecha y van al final.
+            if (filtroPuesto === 'cobrar') quedan.sort((a, b) => String(a.pagar_hasta || '9').localeCompare(String(b.pagar_hasta || '9')));
+
+            tabla.textContent = '';
+            quedan.forEach(perfil => tabla.append(filaDe(perfil)));
+            if (!quedan.length) {
+                const fila = nodo('tr'), celda = nodo('td', 'px-6 py-10 text-center text-slate-400',
+                    !listaPerfiles.length ? 'No hay legados registrados en el sistema.' : buscado ? 'No encontramos ninguno con eso.' : 'No hay ninguno por ahora.');
+                celda.colSpan = 5;
+                fila.append(celda);
+                tabla.append(fila);
+            }
+            cuantos.textContent = quedan.length === 1 ? '1 homenaje' : `${quedan.length} homenajes`;
+            if (lugar >= 0 && lasDeEsaFila()[lugar]) lasDeEsaFila()[lugar].focus({ preventScroll: true });
+        }
+
+        function filaBorrador(b) {
+            const fila = nodo('li', 'borrador');
+            const datos = nodo('div', 'min-w-0');
+            const fotos = b.fotos === 1 ? '1 foto' : `${b.fotos || 0} fotos`;
+            const quedan = b.dias_restantes > 1 ? `Le quedan ${b.dias_restantes} días` : b.dias_restantes === 1 ? 'Le queda 1 día' : 'Se borra hoy';
+            datos.append(nodo('strong', 'ruta', '…' + b.final), nodo('span', 'dato-contacto', `Empezado el ${b.fecha_creacion} · ${fotos} · ${quedan}`));
+            const botones = nodo('div', 'botones');
+            const enlace = botonDe('Enlace nuevo', 'oro', () => abrirModalEnlace(b.final, true));
+            const borrar = botonDe('Eliminar', 'rojo', () => abrirModalDelete(b.final, 'sin publicar que termina en ' + b.final));
+            enlace.setAttribute('aria-label', 'Enlace nuevo para el que termina en ' + b.final);
+            borrar.setAttribute('aria-label', 'Eliminar el que termina en ' + b.final);
+            botones.append(enlace, borrar);
+            fila.append(datos, botones);
+            return fila;
+        }
 
         function cargarDatos() {
             fetch('/api/admin/estadisticas')
-                .then(response => { if (!response.ok) throw new Error('HTTP ' + response.status); return response.json(); })
+                .then(response => { if (response.status === 401) pedirContrasena(); if (!response.ok) throw new Error('HTTP ' + response.status); return response.json(); })
                 .then(data => {
                     actualizarEstadoNube(true);
                     animarContador('stat-perfiles', data.total_perfiles, 500);
                     animarContador('stat-visitas', data.total_visitas, 500);
                     animarContador('stat-pendientes', data.total_pendientes, 500);
 
-                    const tabla = document.getElementById('tabla-perfiles');
-                    tabla.innerHTML = "";
+                    listaPerfiles = data.perfiles;
+                    listaBorradores = data.borradores || [];
                     perfilesCargados = {};
+                    listaPerfiles.forEach(perfil => { perfilesCargados[perfil.identificador] = perfil; });
 
-                    if (data.perfiles.length === 0) { tabla.innerHTML = `<tr><td colspan="5" class="px-6 py-10 text-center text-slate-400">No hay legados registrados en el sistema.</td></tr>`; return; }
-
-                    data.perfiles.forEach((perfil) => {
-                        perfilesCargados[perfil.identificador] = perfil;
-                        const fila = `
-                            <tr class="table-row-anim">
-                                <td class="c-nombre">
-                                    <div class="flex items-center gap-3">
-                                        <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-500 flex justify-center items-center font-bold shrink-0">${escapeHtml(perfil.nombre).charAt(0).toUpperCase()}</div>
-                                        <div class="min-w-0">
-                                            <div class="font-semibold text-slate-800">${escapeHtml(perfil.nombre)}</div>
-                                            <span class="dato-contacto" style="margin-top: 2px;">${perfil.fecha_creacion ? 'Creado el ' + escapeHtml(perfil.fecha_creacion) : 'Creado antes del registro de fechas'}</span>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td class="c-enlace"><span class="ruta">/${perfil.identificador}</span></td>
-                                <td class="c-pago">
-                                    ${badgePago(perfil.estado_pago)}${badgePin(perfil)}
-                                    ${lineasContacto(perfil)}
-                                </td>
-                                <td class="c-metrica">
-                                    <strong>${perfil.visitas}<span class="solo-ficha"> visitas</span></strong>
-                                    <small>${perfil.ultima_visita}</small>
-                                </td>
-                                <td class="c-acciones">
-                                    <div class="acciones">
-                                        <a href="/perfil/${perfil.identificador}" target="_blank" title="Ver memorial" aria-label="Ver memorial" class="accion"><i class="fas fa-external-link-alt"></i></a>
-                                        <button onclick="enviarWhatsApp(this.getAttribute('data-nombre'), this.getAttribute('data-id'))" data-nombre="${escapeHtml(perfil.nombre)}" data-id="${escapeHtml(perfil.identificador)}" title="Entregar por WhatsApp" aria-label="Entregar por WhatsApp" class="accion verde"><i class="fab fa-whatsapp"></i></button>
-                                        <button onclick="abrirModalGestion(this.getAttribute('data-id'))" data-id="${escapeHtml(perfil.identificador)}" title="Pago y datos de contacto" aria-label="Pago y datos de contacto" class="accion"><i class="fas fa-file-invoice-dollar"></i></button>
-                                        <button onclick="abrirModalResetPin(this.getAttribute('data-id'), this.getAttribute('data-nombre'))" data-nombre="${escapeHtml(perfil.nombre)}" data-id="${escapeHtml(perfil.identificador)}" title="Restablecer PIN" aria-label="Restablecer PIN" class="accion"><i class="fas fa-key"></i></button>
-                                        <a href="/generar_qr/${perfil.identificador}" target="_blank" title="Descargar QR" aria-label="Descargar QR" class="accion"><i class="fas fa-qrcode"></i></a>
-                                        <button onclick="abrirModalDelete(this.getAttribute('data-id'), this.getAttribute('data-nombre'))" data-nombre="${escapeHtml(perfil.nombre)}" data-id="${escapeHtml(perfil.identificador)}" title="Eliminar memorial" aria-label="Eliminar memorial" class="accion rojo"><i class="fas fa-trash-alt"></i></button>
-                                    </div>
-                                </td>
-                            </tr>
-                        `;
-                        tabla.innerHTML += fila;
-                    });
+                    // Con un servidor que todavía no manda lo de las familias, el panel queda como siempre.
+                    const conFamilias = Array.isArray(data.borradores);
+                    document.getElementById('filtros-directorio').hidden = !conFamilias;
+                    document.querySelectorAll('.sidebar-item[data-section="avisos"]').forEach(m => { m.hidden = !conFamilias; });
+                    if (conFamilias) pintarFiltros(); else filtroPuesto = 'todos';
+                    pintarCuentaAvisos(listaPerfiles.reduce((suma, p) => suma + (Number(p.reportes) || 0), 0));
+                    pintarDirectorio();
                 })
                 .catch(() => {
                     actualizarEstadoNube(false);
@@ -939,7 +1381,198 @@
                         No se pudieron cargar los datos.<br>
                         <button onclick="cargarDatos()" class="mt-4 btn-premium text-sm font-bold"><i class="fas fa-rotate-right mr-1"></i> Reintentar</button>
                     </td></tr>`;
+                    document.getElementById('caja-borradores').hidden = true;
+                    document.getElementById('caja-directorio').hidden = false;
                 });
+        }
+
+        // === RETIRAR Y VOLVER A MOSTRAR ===
+        function cambiarEstado(id, retirar, nombre = (perfilesCargados[id] || {}).nombre) {
+            const pregunta = retirar
+                ? `¿Retirar el homenaje de ${nombre}? Las visitas dejan de verlo. No se borra nada y lo puedes volver a mostrar.`
+                : `¿Volver a mostrar el homenaje de ${nombre}? Queda como estaba antes de retirarlo.`;
+            confirmarAccion(pregunta, async () => {
+                try {
+                    const d = await pedir(`/api/admin/estado/${encodeURIComponent(id)}`, 'PUT', { retirado: retirar });
+                    let listo = 'Se vuelve a mostrar.';
+                    if (d.estado === 'retirado') listo = 'Retirado. Las visitas ya no lo ven.';
+                    else if (d.se_borra_el) listo = `Volvió a como lo dejó la familia, que lo había quitado. Se borra el ${d.se_borra_el.split('-').reverse().join('/')}.`;
+                    else if (d.estado === 'guardado') listo = 'Volvió a como lo dejó la familia: solo lo ve ella.';
+                    mostrarToast(listo, 'exito', 7000);
+                    refrescar();
+                } catch (e) {
+                    mostrarToast(e.message, 'error', 7000);
+                    if (e.codigo === 409 || e.codigo === 404) refrescar();
+                }
+            }, { boton: retirar ? 'Retirar' : 'Volver a mostrar', peligro: false });
+        }
+        function refrescar() {
+            cargarDatos();
+            if (!document.getElementById('sec-avisos').classList.contains('hidden')) cargarAvisos();
+        }
+
+        // === AVISOS DE LA GENTE ===
+        const MOTIVOS = {
+            viva: 'La persona está viva', burla: 'Es una burla', datos: 'Muestra datos míos',
+            aparezco: 'Aparezco aquí y quiero que me quiten', otro: 'Otra cosa',
+        };
+
+        function pintarCuentaAvisos(n) {
+            document.querySelectorAll('.cuenta-avisos').forEach(c => { c.textContent = n; c.hidden = !n; });
+            document.getElementById('hay-avisos').hidden = !n;
+            document.getElementById('hay-avisos-texto').textContent = n === 1 ? 'Hay 1 aviso por atender' : `Hay ${n} avisos por atender`;
+        }
+
+        async function cargarAvisos() {
+            const lista = document.getElementById('lista-avisos');
+            if (!lista.children.length) lista.append(nodo('p', 'text-slate-500', 'Cargando avisos…'));
+            try {
+                const d = await pedir('/api/admin/reportes');
+                const faltan = d.reportes.filter(r => !r.atendido), atendidos = d.reportes.filter(r => r.atendido);
+                pintarCuentaAvisos(d.pendientes);
+                lista.textContent = '';
+                if (!d.reportes.length) lista.append(nodo('p', 'text-slate-500', 'No hay avisos.'));
+                if (faltan.length) lista.append(nodo('h2', '', 'Por atender'), ...faltan.map(tarjetaAviso));
+                else if (atendidos.length) lista.append(nodo('p', 'text-slate-500', 'No falta ninguno por atender.'));
+                if (atendidos.length) lista.append(nodo('h2', '', 'Atendidos'), ...atendidos.map(tarjetaAviso));
+            } catch (e) {
+                lista.textContent = '';
+                const otra = botonDe('Reintentar', 'oro mt-4', cargarAvisos);
+                lista.append(nodo('p', 'text-slate-500', e.codigo === 401 ? e.message : 'No se pudieron cargar los avisos.'), otra);
+            }
+        }
+
+        function tarjetaAviso(r) {
+            const caja = nodo('article', 'glass-card aviso' + (r.atendido ? ' atendido' : ''));
+            const nombre = r.nombre || 'sin nombre';
+            const de = nodo('p', '', 'Homenaje de ');
+            de.append(nodo('strong', '', nombre));
+            const estado = r.estado === 'retirado' ? ' · En revisión' : r.estado === 'guardado' ? ' · Solo para la familia' : '';
+            caja.append(nodo('h3', '', MOTIVOS[r.motivo] || MOTIVOS.otro), de, nodo('p', '', `Avisaron el ${r.creado_en}${estado}`));
+            if (r.texto) caja.append(nodo('p', 'aviso-texto', r.texto));
+            if (r.telefono) {
+                const dejo = nodo('p', '', 'Dejó este teléfono: '), llamar = nodo('a', '', r.telefono);
+                llamar.href = 'tel:' + r.telefono.replace(/[^\d+]/g, '');
+                dejo.append(llamar);
+                caja.append(dejo);
+            }
+
+            const botones = nodo('div', 'botones');
+            const ver = nodo('a', 'btn-suave', 'Ver el homenaje');
+            ver.href = '/perfil/' + encodeURIComponent(r.identificador); ver.target = '_blank'; ver.rel = 'noopener';
+            botones.append(ver);
+            const numero = numeroWhatsApp(r.telefono);
+            if (numero) {
+                const a = nodo('a', 'btn-suave verde', 'Escribirle');
+                a.href = 'https://wa.me/' + numero; a.target = '_blank'; a.rel = 'noopener';
+                botones.append(a);
+            }
+            const retirado = r.estado === 'retirado';
+            botones.append(
+                botonDe(retirado ? 'Volver a mostrar' : 'Retirar', '', () => cambiarEstado(r.identificador, !retirado, nombre)),
+                botonDe(r.atendido ? 'Dejar por atender' : 'Marcar atendido', r.atendido ? '' : 'oro', (e) => atenderAviso(e.currentTarget, r)));
+            caja.append(botones);
+            return caja;
+        }
+
+        async function atenderAviso(boton, r) {
+            boton.disabled = true;
+            try {
+                await pedir(`/api/admin/reporte/${r.id}`, 'PUT', { atendido: !r.atendido });
+                mostrarToast(r.atendido ? 'Volvió a los que faltan.' : 'Aviso atendido.', 'exito');
+            } catch (e) {
+                mostrarToast(e.message, 'error', 6000);
+                boton.disabled = false;
+                if (e.codigo !== 404) return;
+            }
+            await cargarAvisos();
+            // El botón que se tocó ya no está: el teclado queda al comienzo de la lista.
+            const lista = document.getElementById('lista-avisos');
+            lista.tabIndex = -1;
+            lista.focus({ preventScroll: true });
+        }
+
+        // === DAR UN ENLACE NUEVO ===
+        // Quien llama puede no ser de la familia: antes de dar una entrada se recuerda con quién confirmar.
+        function pintarRecordatorio(destino, perfil, antes) {
+            const telefono = ((perfil && perfil.contacto_telefono) || '').trim();
+            const quien = ((perfil && perfil.contacto_nombre) || '').trim();
+            destino.textContent = `Confirma con quién hablas antes de ${antes}. `;
+            if (!telefono) { destino.append('Pregunta algo que no se vea en el homenaje.'); return; }
+            const llamar = nodo('a', '', telefono);
+            llamar.href = 'tel:' + telefono.replace(/[^\d+]/g, '');
+            destino.append(`La persona responsable es ${quien ? quien + ', ' : ''}`, llamar, '. Si te escriben de otro número, llama primero a ese.');
+        }
+
+        let enlaceDe = null;
+        function abrirModalEnlace(id, sinPublicar = false) {
+            const perfil = sinPublicar ? null : perfilesCargados[id];
+            enlaceDe = { id, perfil };
+            document.getElementById('enlace-de').textContent = perfil ? `Para el homenaje de ${perfil.nombre}.` : `Para el homenaje sin publicar que termina en ${id}.`;
+            pintarRecordatorio(document.getElementById('enlace-recordatorio'), perfil, 'darlo');
+            // Un memorial de antes al que nunca se le dio enlace no tiene nada que apagar.
+            document.getElementById('enlace-apaga').hidden = !!perfil && !esDeFamilia(perfil) && !perfil.reconocido;
+            document.getElementById('enlace-antes').hidden = false;
+            document.getElementById('enlace-listo').hidden = true;
+            document.getElementById('modalEnlace').classList.add('active');
+        }
+        function cerrarModalEnlace() {
+            document.getElementById('modalEnlace').classList.remove('active');
+        }
+
+        async function hacerEnlace() {
+            const { id, perfil } = enlaceDe;
+            const btn = document.getElementById('btnHacerEnlace');
+            btn.disabled = true;
+            btn.textContent = 'Haciendo el enlace…';
+            try {
+                const d = await pedir(`/api/admin/enlace/${encodeURIComponent(id)}`, 'POST');
+                const mensaje = document.getElementById('enlace-mensaje');
+                mensaje.textContent = `PRIVADO. Quien abra esto puede cambiar el homenaje${perfil ? ' de ' + perfil.nombre : ''}. No lo reenvíes.\n${d.enlace}`;
+                document.getElementById('enlace-antes').hidden = true;
+                document.getElementById('enlace-listo').hidden = false;
+
+                const enviar = document.getElementById('btnEnviarEnlace'), copiar = document.getElementById('btnCopiarEnlace');
+                enviar.hidden = !navigator.share;
+                copiar.className = (navigator.share ? 'btn-suave' : 'btn-premium') + ' w-full';
+                // El enlace privado nunca va dentro de una dirección de otro sitio: WhatsApp se abre vacío.
+                const chat = document.getElementById('enlace-chat'), numero = numeroWhatsApp(perfil && perfil.contacto_telefono);
+                chat.hidden = !numero;
+                if (numero) {
+                    chat.href = 'https://wa.me/' + numero;
+                    chat.querySelector('span').textContent = 'Abrir WhatsApp con ' + ((perfil.contacto_nombre || '').trim() || 'la persona responsable');
+                }
+                mensaje.focus({ preventScroll: true });
+                cargarDatos();
+            } catch (e) {
+                mostrarToast(e.message, 'error', 7000);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Hacer el enlace';
+            }
+        }
+
+        function enviarEnlace() {
+            navigator.share({ text: document.getElementById('enlace-mensaje').textContent })
+                .catch(e => { if (e.name !== 'AbortError') copiarEnlace(); });
+        }
+        async function copiarEnlace() {
+            const mensaje = document.getElementById('enlace-mensaje');
+            const texto = document.createRange();
+            texto.selectNodeContents(mensaje);
+            try {
+                if (navigator.clipboard) await navigator.clipboard.writeText(mensaje.textContent);
+                else {
+                    getSelection().removeAllRanges();
+                    getSelection().addRange(texto);
+                    if (!document.execCommand('copy')) throw new Error();
+                }
+                mostrarToast('Mensaje copiado. Ya puedes pegarlo.', 'exito');
+            } catch (e) {
+                getSelection().removeAllRanges();
+                getSelection().addRange(texto);
+                mostrarToast(matchMedia('(pointer: coarse)').matches ? 'Mantén el dedo sobre el texto y escoge Copiar.' : 'El texto ya está señalado. Cópialo con el teclado.', 'info', 7000);
+            }
         }
 
         // === RESPALDO DESCARGABLE ===
@@ -1085,7 +1718,13 @@
         let perfilAResetear = null;
         function abrirModalResetPin(id, nombre) {
             perfilAResetear = id;
+            const deFamilia = esDeFamilia(perfilesCargados[id]);
             document.getElementById('reset-target-name').innerText = nombre;
+            document.getElementById('reset-titulo').textContent = deFamilia ? 'Cambiar la clave' : 'Restablecer PIN';
+            document.getElementById('reset-etiqueta').textContent = deFamilia ? 'Clave nueva (6 a 20 letras o números)' : 'Nuevo PIN (4 a 20 caracteres)';
+            document.getElementById('btnConfirmReset').textContent = deFamilia ? 'Guardar la clave' : 'Guardar PIN';
+            document.getElementById('inputNewPin').placeholder = deFamilia ? 'Palabra y número' : 'Ej: 8421 o una palabra';
+            pintarRecordatorio(document.getElementById('reset-recordatorio'), perfilesCargados[id], 'cambiarla');
             document.getElementById('inputNewPin').value = '';
             document.getElementById('modalResetPin').classList.add('active');
         }
@@ -1107,32 +1746,25 @@
 
         function guardarNuevoPin() {
             const nuevoPin = document.getElementById('inputNewPin').value;
+            const deFamilia = esDeFamilia(perfilesCargados[perfilAResetear]);
+            if (deFamilia && nuevoPin.length < 6) { mostrarToast("A la clave le faltan letras o números. Necesita 6 o más.", 'error'); return; }
             if(nuevoPin.length < 4 || nuevoPin.length > 20) { mostrarToast("El PIN debe tener entre 4 y 20 caracteres.", 'error'); return; }
             
             let btn = document.getElementById('btnConfirmReset');
+            const original = btn.textContent;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando…';
+            btn.disabled = true;
             
-            fetch(`/api/admin/reset_pin/${perfilAResetear}`, {
-                method: 'PUT',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({nuevo_pin: nuevoPin})
-            })
-            .then(async res => {
-                const data = await res.json().catch(() => ({}));
-                if(!res.ok) throw new Error(data.detail || 'Error al actualizar el PIN de seguridad.');
-                return data;
-            })
+            pedir(`/api/admin/reset_pin/${encodeURIComponent(perfilAResetear)}`, 'PUT', {nuevo_pin: nuevoPin})
             .then(data => {
                 const aviso = data.pin_debil ? ' Ojo: ese PIN es muy común; conviene uno menos obvio.' : '';
-                mostrarToast(`PIN actualizado: ${nuevoPin}. Envíalo a la familia con el botón verde de WhatsApp.${aviso}`, data.pin_debil ? 'error' : 'exito', 9000);
+                mostrarToast(deFamilia ? `Clave cambiada: ${nuevoPin}. Dásela solo a la persona responsable.${aviso}`
+                    : `PIN actualizado: ${nuevoPin}. Envíalo a la familia con el botón verde de WhatsApp.${aviso}`, data.pin_debil ? 'error' : 'exito', 9000);
                 cerrarModalResetPin();
                 cargarDatos();
-                btn.innerHTML = 'Guardar PIN';
             })
-            .catch(err => {
-                mostrarToast(err.message || "Error al actualizar el PIN de seguridad.", 'error');
-                btn.innerHTML = 'Guardar PIN';
-            });
+            .catch(err => mostrarToast(err.message, 'error', 7000))
+            .finally(() => { btn.textContent = original; btn.disabled = false; });
         }
 
         // === GESTIÓN: PAGO Y CONTACTO DE LA FAMILIA ===
@@ -1151,6 +1783,18 @@
             document.getElementById('gestion-fecha-alta').innerHTML = perfil.fecha_creacion
                 ? `<i class="fas fa-calendar-plus mr-1"></i> Memorial creado el ${escapeHtml(perfil.fecha_creacion)}.`
                 : `<i class="fas fa-calendar-plus mr-1"></i> Memorial anterior al registro de fechas.`;
+
+            // El plan y el teléfono confirmado son de los homenajes que hacen las familias.
+            const deFamilia = esDeFamilia(perfil);
+            document.getElementById('g_caja_plan').hidden = !deFamilia;
+            document.getElementById('g_caja_confirmado').hidden = !deFamilia;
+            document.getElementById('g_plan').value = NOMBRES_PLAN[perfil.plan] ? perfil.plan : 'basico';
+            document.getElementById('g_precio').textContent = perfil.precio > 0 ? `Hoy son ${pesos(perfil.precio)}, un solo pago.` : '';
+            document.getElementById('g_confirmado').checked = !!perfil.contacto_confirmado;
+            const autorizacion = document.getElementById('gestion-autorizacion');
+            autorizacion.hidden = !perfil.autorizacion_en;
+            autorizacion.textContent = `Autorizó guardar los datos: ${perfil.autorizacion_por}, el ${perfil.autorizacion_en} (texto ${perfil.autorizacion_version}).`;
+
             document.getElementById('modalGestion').classList.add('active');
             mostrarEstadoCanales();
         }
@@ -1206,32 +1850,56 @@
             document.getElementById('modalGestion').classList.remove('active');
         }
 
+        const soloCifras = (telefono) => String(telefono || '').replace(/\D/g, '');
+        // Un número nuevo no está confirmado, aunque el anterior sí lo estuviera.
+        document.getElementById('g_contacto_telefono').addEventListener('input', function() {
+            const perfil = perfilesCargados[perfilEnGestion];
+            if (perfil && soloCifras(this.value) !== soloCifras(perfil.contacto_telefono)) document.getElementById('g_confirmado').checked = false;
+        });
+
         function guardarGestion() {
-            if (!perfilEnGestion) return;
+            const perfil = perfilesCargados[perfilEnGestion];
+            if (!perfil) return;
+            const estabaPago = perfil.estado_pago === 'pagado' || perfil.estado_pago === 'cortesia';
+            if (estabaPago && document.getElementById('g_estado_pago').value === 'pendiente' && yaPasoSuFecha(perfil)) {
+                confirmarAccion('Las visitas dejan de verlo. ¿Seguir?', mandarGestion, { boton: 'Seguir', peligro: false });
+                return;
+            }
+            mandarGestion();
+        }
+
+        async function mandarGestion() {
+            const perfil = perfilesCargados[perfilEnGestion];
+            const id = encodeURIComponent(perfilEnGestion);
             const btn = document.getElementById('btnGuardarGestion');
             const original = btn.innerHTML;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando…';
             btn.disabled = true;
 
-            fetch(`/api/admin/gestion/${perfilEnGestion}`, {
-                method: 'PUT',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({
-                    contacto_nombre: document.getElementById('g_contacto_nombre').value,
-                    contacto_telefono: document.getElementById('g_contacto_telefono').value,
-                    contacto_email: document.getElementById('g_contacto_email').value,
-                    estado_pago: document.getElementById('g_estado_pago').value,
-                    notas_internas: document.getElementById('g_notas').value
-                })
-            })
-            .then(res => { if (!res.ok) throw new Error(); return res.json(); })
-            .then(() => {
-                mostrarToast(`Datos guardados: ${ETIQUETAS_PAGO[document.getElementById('g_estado_pago').value]}.`, 'exito');
+            const datos = {
+                contacto_nombre: document.getElementById('g_contacto_nombre').value,
+                contacto_telefono: document.getElementById('g_contacto_telefono').value,
+                contacto_email: document.getElementById('g_contacto_email').value,
+                estado_pago: document.getElementById('g_estado_pago').value,
+                notas_internas: document.getElementById('g_notas').value
+            };
+            if (esDeFamilia(perfil)) datos.plan = document.getElementById('g_plan').value;
+            const confirmado = document.getElementById('g_confirmado').checked;
+
+            try {
+                await pedir(`/api/admin/gestion/${id}`, 'PUT', datos);
+                if (esDeFamilia(perfil) && (confirmado !== !!perfil.contacto_confirmado || datos.contacto_telefono !== (perfil.contacto_telefono || ''))) {
+                    await pedir(`/api/admin/contacto/${id}`, 'PUT', { confirmado });
+                }
+                mostrarToast(`Datos guardados: ${ETIQUETAS_PAGO[datos.estado_pago]}.`, 'exito');
                 cerrarModalGestion();
                 cargarDatos();
-            })
-            .catch(() => mostrarToast("No se pudieron guardar los datos de gestión.", 'error'))
-            .finally(() => { btn.innerHTML = original; btn.disabled = false; });
+            } catch (e) {
+                mostrarToast(e.message, 'error', 7000);
+            } finally {
+                btn.innerHTML = original;
+                btn.disabled = false;
+            }
         }
 
         // === ELIMINACIÓN DE PERFIL GLOBAL ===
@@ -1245,10 +1913,9 @@
         document.getElementById('btnConfirmDelete').addEventListener('click', function() {
             if(!perfilAEliminar) return;
             this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Borrando…';
-            fetch(`/api/admin/eliminar_perfil/${perfilAEliminar}`, { method: 'DELETE' })
-            .then(res => { if (!res.ok) throw new Error(); return res.json(); })
+            pedir(`/api/admin/eliminar_perfil/${encodeURIComponent(perfilAEliminar)}`, 'DELETE')
             .then(data => { mostrarToast("Memorial eliminado por completo.", 'exito'); cerrarModalDelete(); cargarDatos(); })
-            .catch(error => { mostrarToast("Error al eliminar el perfil.", 'error'); cerrarModalDelete(); });
+            .catch(error => { mostrarToast(error.message, 'error', 7000); cerrarModalDelete(); if (error.codigo === 404) cargarDatos(); });
         });
 
         // === CREACIÓN DE PERFIL CON IA ===
@@ -1316,10 +1983,8 @@
                 notas_internas: document.getElementById('n_notas').value
             };
 
-            fetch('/crear_perfil/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) })
-            .then(async (response) => {
-                let res = await response.json();
-                if (!response.ok) throw new Error(res.detail || "Error desconocido");
+            pedir('/crear_perfil/', 'POST', datos)
+            .then(() => {
                 mostrarToast("Memorial creado con éxito. Ya aparece en el directorio.", 'exito');
                 cerrarModalCrear(); cargarDatos();
                 btn.innerHTML = '<i class="fas fa-save"></i> Guardar Memorial'; btn.disabled = false;
