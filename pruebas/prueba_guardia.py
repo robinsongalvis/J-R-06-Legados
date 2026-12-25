@@ -34,6 +34,7 @@ PUERTA, RECORDAR, RECONOCER = ("/api/verificar_pin/{identificador}", "/api/famil
 REPORTAR, RETIRAR = "/api/reportar/{identificador}", ("PUT", "/api/admin/estado/{identificador}")
 SUBIDAS = {"/cambiar_foto_perfil/{identificador}", "/cambiar_foto_portada/{identificador}", "/subir_fotos/{identificador}",
            "/subir_audio_voz/{identificador}", "/api/familiar/foto/{identificador}"}
+MOMENTO = "/agregar_momento/{identificador}"      # toma el homenaje para que no quede dos veces
 DEL_CUADRO = {"/arbol/{identificador}/cuadro", "/api/cuadro/{identificador}/vista", "/api/cuadro/{identificador}/pdf"}
 # De otro equipo: el QR y el código tienen sus casillas propias y su prueba (66 y 69).
 DEL_QR = {"/q/{codigo}", "/api/qr/{identificador}/imagen", "/api/qr/{identificador}/placa", "/qr/{identificador}"}
@@ -143,7 +144,7 @@ def _esperado(estado, papel, metodo, direccion):
         return 404, NO_ESTA                  # en los de antes se pide por WhatsApp (4.5)
 
     # Mientras se borra no se le puede guardar nada más, ni desde el panel.
-    if estado == "borrando" and not lee and (direccion.startswith(("/api/homenajes/", "/api/familia/")) or direccion in SUBIDAS | {PUERTA}):
+    if estado == "borrando" and not lee and (direccion.startswith(("/api/homenajes/", "/api/familia/")) or direccion in SUBIDAS | {PUERTA, MOMENTO}):
         return 404, NO_ESTA
 
     # La ruta

@@ -42,10 +42,13 @@ jobs:
           sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'x'" -c "SHOW ssl" -c "SELECT version()"
 
       # prueba_de_antes.py compara las respuestas con las del sitio como estaba antes
-      # de que las familias pudieran crear sus homenajes.
+      # de que las familias pudieran crear sus homenajes. Los dos dibujan con las
+      # plantillas de entonces, que se buscan al lado con ese nombre.
       - name: Traer el main.py de antes
         run: |
           git show 15dc8ea:main.py > "$RUNNER_TEMP/main_antes.py"
+          mkdir "$RUNNER_TEMP/plantillas_antes_rutas"
+          git archive 15dc8ea templates | tar -x --strip-components=1 -C "$RUNNER_TEMP/plantillas_antes_rutas"
           echo "MAIN_DE_ANTES=$RUNNER_TEMP/main_antes.py" >> "$GITHUB_ENV"
 
       - name: Todas las pruebas

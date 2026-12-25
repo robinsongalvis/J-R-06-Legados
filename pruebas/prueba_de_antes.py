@@ -180,6 +180,9 @@ def _los_dos(nombre):
     """Lo que contestó cada uno con esa clave: (el de antes, el de hoy)."""
     if not os.path.exists(VIEJO):
         raise base.Omitida("Falta el main.py de antes: dilo en MAIN_DE_ANTES")
+    # Con la página de hoy, el main.py de antes la dibuja a medias y todo sale distinto.
+    if not os.path.isdir(PLANTILLAS):
+        raise base.Omitida("Faltan las plantillas de antes: van al lado, en plantillas_antes_rutas")
     rutas = [r for r in _rutas_de_antes()]
 
     def uno(par):

@@ -5,10 +5,10 @@
 Por cada caso se abre el sitio de verdad (uvicorn, puerto 8852) en un proceso aparte, se le mandan
 las fotos por la red y se le pregunta cuál fue su máximo. Falla si alguno pasa de 420 MB.
 
-Los números dependen del equipo. Los que valen para publicar son los de Linux con 512 MB:
-    docker run --rm --memory=512m --memory-swap=512m ... python pruebas/subidas_memoria.py
-EN LINUX NO SE HA MEDIDO. En el Mac del taller (macOS 12, Python 3.9.6, 24 dic 2026) la que más
-gastó fue la PNG de 24 megapíxeles con paleta: 322 MB, con el sitio solo en 69.
+Los números dependen del equipo. Los que valen para publicar son los de Linux, que es donde corre el
+sitio: los da el trabajo «memoria» de .github/workflows/pruebas.yml. El 25 dic 2026 (Ubuntu 24.04,
+Python 3.11) la que más gastó fue la de ocho de las peores una tras otra: 343 MB, con el sitio solo en
+92. Antes de _devolver_la_memoria() de subidas.py eran 482.
 """
 import io
 import json

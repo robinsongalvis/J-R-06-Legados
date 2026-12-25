@@ -200,14 +200,19 @@ def cambia(objeto, **valores):
 # EL SITIO
 # ==========================================
 
-def sitio():
-    """El módulo main, con la nube y los avisos ya cambiados."""
-    import main
+def nube_para_borrar():
+    """La mitad de la nube que borra carpetas. Se llama después de cargar la parte del sitio que la usa."""
     api = sys.modules.get("cloudinary.api")
-    # Solo si main lo importó: si se cargara desde aquí, taparía que en el sitio falta.
+    # Solo si el sitio ya lo importó: si se cargara desde aquí, taparía que en el sitio falta.
     if api is not None:
         api.delete_resources_by_prefix = nube.por_prefijo
         api.delete_folder = nube.carpeta
+
+
+def sitio():
+    """El módulo main, con la nube y los avisos ya cambiados."""
+    import main
+    nube_para_borrar()
     return main
 
 

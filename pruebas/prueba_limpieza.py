@@ -10,6 +10,9 @@ from sqlalchemy import event, select, text
 
 import creacion
 import database
+import subidas
+
+base.nube_para_borrar()       # la limpieza se prueba sin abrir el sitio
 
 P = database.PerfilDifunto
 EN_POSTGRES = os.environ["DATABASE_URL"].startswith("postgres")
@@ -154,8 +157,9 @@ def borrar(url):
     return True
 creacion.limpiar_una_vuelta(None, borrar)"""
     entre_filas = """
-import os, creacion, database
+import os, creacion, database, subidas
 from sqlalchemy import event
+base.nube_para_borrar()
 @event.listens_for(database.engine, "after_cursor_execute")
 def _(conn, cursor, orden, *resto):
     if "FROM velas_encendidas" in orden: os._exit(9)
@@ -180,7 +184,7 @@ def prueba_61_dos_procesos_limpian_a_la_vez():
     queda = base.siembra("publicado")
     salidas = []
     hilos = [threading.Thread(target=lambda: salidas.append(base.en_otro_proceso(
-        "import creacion; print(creacion.limpiar_una_vuelta(None, lambda url: True))"))) for _ in range(2)]
+        "import creacion, subidas; base.nube_para_borrar(); print(creacion.limpiar_una_vuelta(None, lambda url: True))"))) for _ in range(2)]
     [h.start() for h in hilos]
     [h.join() for h in hilos]
     for s in salidas:
