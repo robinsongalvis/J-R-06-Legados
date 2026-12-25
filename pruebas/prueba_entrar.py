@@ -144,6 +144,20 @@ def prueba_39_un_enlace_nuevo():
     assert dice(otro.get(ver), 200)["permiso"] == "llave" and dice(otro.get(enlace), 200)["enlace"] == nuevo
 
 
+def prueba_39_el_enlace_nuevo_lo_trae_el_celular():
+    """39. Si la respuesta se pierde, el celular ya tiene la llave: entra con ella y no se queda por fuera."""
+    h, otro = _con_huella("publicado"), siembra("publicado", con_todo=False)
+    enlace, ver = f"/api/homenajes/{h.identificador}/enlace", f"/api/homenajes/{h.identificador}"
+    c, suya = con_llave(h), hashlib.md5(h.llave.encode()).hexdigest()
+    for mala in ("abc", suya.upper(), suya + "0", otro.llave):      # mal escrita, o la de otro homenaje
+        dice(c.post(enlace, json={"llave": mala}), 400)
+    assert dice(c.get(enlace), 200)["enlace"].endswith("#" + h.llave), "sigue sirviendo la de antes"
+    dice(con_llave(h).post(enlace, json={"llave": suya}), 200)      # contestó, pero a este celular no le llegó
+    dice(c.get(ver), 403, SIN_PERMISO)
+    dice(c.post("/api/familia/entrar", json={"llave": suya}), 200)
+    assert dice(c.get(ver), 200)["permiso"] == "llave" and dice(c.get(enlace), 200)["enlace"].endswith("#" + suya)
+
+
 def prueba_40_mirar():
     """40. Dice de quién es sin dejar nada en el aparato. Después de 20 enlaces malos no contesta más."""
     limpia_frenos()

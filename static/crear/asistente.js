@@ -603,7 +603,8 @@
     const escena = /^guia-([1-5])$/.exec(que), paso = /^paso-/.test(que) ? que.slice(5) : '';
     const r = (s && s.reg && Registro.busca(s.reg)) || (h && Registro.busca(h)) || null;
     donde = (history.state && history.state.n) || 0;
-    if (!s) reemplazaDirecto({ que: que, reg: r ? r.reg : '', antes: '' });
+    // «¿Cómo funciona?» desde un homenaje: al cerrar la guía se vuelve a él.
+    if (!s) reemplazaDirecto({ que: que, reg: r ? r.reg : '', antes: '', volverA: escena && h ? '/perfil/' + encodeURIComponent(h) : '' });
     if (escena) return ponGuia(+escena[1], {});
     if (que === 'publicado' || (r && r.estado !== 'borrador')) return alPublicado(r, h);
     if (paso && !TRAMO[paso]) return portada();

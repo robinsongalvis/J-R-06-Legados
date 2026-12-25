@@ -2,39 +2,72 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#0a0a0f">
     <title>Legados Angels - Trascendiendo Contigo</title>
     
     <meta property="og:title" content="Legados Angels - Trascendiendo Contigo">
     <meta property="og:description" content="Un espacio donde los recuerdos siguen vivos. Transforma las historias de tus seres queridos en un legado eterno que viaja contigo.">
-    <meta property="og:image" content="https://j-r-legados.onrender.com/static/fotos/portada-compartir.jpg?v=FastAPI"> 
-    <meta property="og:url" content="https://j-r-legados.onrender.com/">
+    <meta property="og:image" content="{{ sitio }}/static/fotos/portada-compartir.jpg?v=FastAPI"> 
+    <meta property="og:url" content="{{ sitio }}/">
     <meta property="og:type" content="website">
 
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Legados Angels - Trascendiendo Contigo">
     <meta name="twitter:description" content="Un espacio donde los recuerdos siguen vivos. Transforma las historias en un legado eterno.">
-    <meta name="twitter:image" content="https://j-r-legados.onrender.com/static/fotos/portada-compartir.jpg?v=FastAPI">
+    <meta name="twitter:image" content="{{ sitio }}/static/fotos/portada-compartir.jpg?v=FastAPI">
 
+    <script>
+        window.LEGADOS = {{ legados|tojson }};
+        /* Qué se ve arriba se decide aquí, antes de pintar y antes de pedir la letra: así nadie ve una portada
+           que enseguida se cambia por otra. Más abajo se vuelve a mirar, ya con la lista completa. */
+        var Portada = {
+            guarda: function (clave) { try { return localStorage.getItem(clave); } catch (e) { return null; } },
+            locales: function () {
+                try { return (JSON.parse(Portada.guarda('legados_borradores_v2') || '{}').lista || []).filter(function (r) { return r.empezado; }); } catch (e) { return []; }
+            },
+            guiaVista: function () { return !!(LEGADOS.guiaVista || Portada.guarda('legados_guia_vista')); },
+            situacion: function (lista) {
+                if (lista.length) return lista.length === 1 && lista[0].estado === 'borrador' ? 'empezado' : 'lista';
+                return LEGADOS.creacionAbierta === false || Portada.guiaVista() ? 'siempre' : 'bienvenida';
+            }
+        };
+        (function (raiz) {
+            var suyos = LEGADOS.misHomenajes || [], lista = suyos.concat(Portada.locales().filter(function (r) {
+                return !suyos.some(function (h) { return h.identificador === r.identificador; }) && (r.estado === 'borrador' || !r.identificador);
+            }));
+            raiz.dataset.hero = Portada.situacion(lista);
+            raiz.classList.add('js-enabled');
+            // Con la letra muy grande los botones van uno debajo del otro. comun.js pone la misma clase, pero llega después.
+            raiz.classList.toggle('letra-grande', raiz.clientWidth / parseFloat(getComputedStyle(raiz).fontSize) < 17.5);
+        })(document.documentElement);
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
-    <script>document.documentElement.classList.add('js-enabled');</script>
 
     <style>
+        /* Mientras llega Playfair se ve la letra del aparato, que es más ancha y dejaba el título en un renglón
+           de más: al cambiar, todo saltaba. Se achica hasta ocupar lo mismo. */
+        @font-face { font-family: 'Espera Georgia'; src: local('Georgia Bold'), local('Georgia'); font-weight: 700; size-adjust: 89%; }
+        @font-face { font-family: 'Espera Noto'; src: local('Noto Serif Bold'), local('Noto Serif'); font-weight: 700; size-adjust: 82%; }
+
         :root {
             --bg-deep: #0a0a0f;
             --bg-elevado: #14141b;
             --gold-bright: #FFD700;
             --gradient-gold-text: linear-gradient(135deg, #FFFFFF 0%, #FFF5CC 30%, var(--gold-bright) 100%);
             --texto: #f5f5f7;
-            --texto-2: rgba(245, 245, 247, 0.72);
-            --texto-3: rgba(245, 245, 247, 0.56);
+            --texto-2: rgba(245, 245, 247, 0.76);
+            --texto-3: rgba(245, 245, 247, 0.62);
             --linea: rgba(255, 255, 255, 0.1);
             --superficie: rgba(255, 255, 255, 0.045);
-            --font-title: 'Playfair Display', serif;
-            --font-body: 'Poppins', sans-serif;
+            --font-title: 'Playfair Display', 'Espera Georgia', 'Espera Noto', Georgia, serif;
+            --font-body: 'Poppins', system-ui, sans-serif;
+            --lado: clamp(16px, 5vw, 20px);
+            /* Con el celular acostado, la muesca de la pantalla se come un lado. */
+            --borde-i: max(var(--lado), env(safe-area-inset-left));
+            --borde-d: max(var(--lado), env(safe-area-inset-right));
 
             /* Movimiento: arranca rápido y se asienta. Un toque se confirma en
                160 ms; algo que se abre, en 250; algo que aparece al leer, en 600. */
@@ -45,22 +78,27 @@
             --t-aparecer: 600ms;
         }
 
+        @media (min-width: 769px) { :root { --lado: 40px; } }
+
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        html { scroll-behavior: smooth; font-size: 16px; overflow-x: hidden; color-scheme: dark; -webkit-text-size-adjust: 100%; }
+        /* 100 % y no 16 px: así manda el tamaño de letra que la persona escogió en su aparato. */
+        html { scroll-behavior: smooth; font-size: 100%; overflow-x: hidden; color-scheme: dark; -webkit-text-size-adjust: 100%; }
         body { background-color: var(--bg-deep); color: var(--texto-2); font-family: var(--font-body); line-height: 1.6; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
         ::-webkit-scrollbar { width: 8px; background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 8px; }
         a { text-decoration: none; color: inherit; }
         a, button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
         ul { list-style: none; }
-        section[id] { scroll-margin-top: 64px; }
+        section[id] { scroll-margin-top: 4rem; }
         /* Foco visible para navegación por teclado (accesibilidad) */
         :focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 3px; }
+        [tabindex="-1"]:focus { outline: none; }
 
-        h1, h2, h3 { font-family: var(--font-title); color: var(--texto); text-wrap: balance; }
-        h2 { font-size: clamp(32px, 4.4vw, 48px); line-height: 1.12; letter-spacing: -0.02em; }
+        h1, h2, h3 { font-family: var(--font-title); color: var(--texto); text-wrap: balance; overflow-wrap: break-word; }
+        h2 { font-size: clamp(2rem, 4.4vw, 3rem); line-height: 1.12; letter-spacing: -0.02em; }
         p { text-wrap: pretty; }
         .junto { white-space: nowrap; }
+        .solo-lector { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
 
         /* Las secciones solo arrancan ocultas si el JS está activo (progressive enhancement).
            Sin JS, el contenido se ve igual y no queda en blanco. */
@@ -73,28 +111,33 @@
            BOTONES
            Todos responden igual: se hunden al tocarlos, sin levantarse.
         ========================================= */
-        .btn, .btn-erp-admin, .btn-whatsapp {
+        .btn {
             display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-            border: 1px solid transparent; border-radius: 999px; cursor: pointer;
-            font-family: var(--font-body); font-weight: 600; white-space: nowrap;
-            transition: transform var(--t-toque) var(--sale), background-color var(--t-toque) var(--sale), border-color var(--t-toque) var(--sale);
+            min-height: 3.5rem; padding: 8px 28px; border: 0; border-radius: 1.75rem; cursor: pointer;
+            font-family: var(--font-body); font-weight: 600; font-size: 1.0625rem; line-height: 1.25; text-align: center; text-wrap: balance; overflow-wrap: anywhere;
+            transition: transform var(--t-toque) var(--sale), background-color var(--t-toque) var(--sale);
         }
-        .btn { min-height: 50px; padding: 0 28px; font-size: 16px; }
-        .btn:active, .btn-erp-admin:active, .btn-whatsapp:active { transform: scale(0.97); }
-
+        .btn:active, .enlace:active { transform: scale(0.97); }
+        .btn[aria-disabled="true"], .enlace[aria-disabled="true"] { opacity: .7; }
         .btn-gold { background-color: var(--gold-bright); color: #17130a; }
-        .btn-secondary { background-color: rgba(255, 255, 255, 0.08); color: var(--texto); }
-        .btn-erp-admin { min-height: 44px; padding: 0 18px; font-size: 14px; font-weight: 400; color: var(--texto-2); }
-        .desktop-buttons .btn { min-height: 44px; padding: 0 20px; font-size: 14px; }
-        .btn-whatsapp { min-height: 54px; padding: 0 30px; font-size: 17px; background-color: #25D366; color: #06210f; }
-        .btn-whatsapp svg { width: 22px; height: 22px; }
+        .btn-secondary { background-color: rgba(255, 255, 255, 0.1); color: var(--texto); }
+        .btn-chico { min-height: 3rem; padding: 6px 20px; font-size: 1rem; }
+
+        /* Lo que se puede hacer pero no es lo principal: subrayado, con el mismo tamaño para el dedo. */
+        .enlace {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 3rem; padding: 4px 12px; border: 0; border-radius: 1.5rem; background: none; cursor: pointer;
+            font: 400 1.0625rem/1.35 var(--font-body); text-align: center; color: var(--texto);
+            text-decoration: underline; text-decoration-color: rgba(255, 215, 0, .6); text-decoration-thickness: 1px; text-underline-offset: .3em;
+            transition: transform var(--t-toque) var(--sale);
+        }
+        .enlace svg { flex: none; width: 1.3em; height: 1.3em; color: var(--gold-bright); }
+        .crear-aviso { text-wrap: balance; }
 
         @media (hover: hover) and (pointer: fine) {
             .btn-gold:hover { background-color: #ffe04d; }
-            .btn-secondary:hover { background-color: rgba(255, 255, 255, 0.14); }
-            .btn-erp-admin:hover { background-color: rgba(255, 255, 255, 0.08); color: var(--texto); }
-            .btn-whatsapp:hover { background-color: #3ddc78; }
-            .nav-links a:hover { color: var(--texto); }
+            .btn-secondary:hover { background-color: rgba(255, 255, 255, 0.16); }
+            .enlace:hover { text-decoration-color: var(--gold-bright); text-decoration-thickness: 2px; }
+            .nav-links a:hover, footer a:hover { color: var(--texto); }
         }
 
         /* =========================================
@@ -104,83 +147,230 @@
         ========================================= */
         header.main-nav {
             position: fixed; top: 0; width: 100%; z-index: 1000;
-            height: calc(64px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) max(40px, env(safe-area-inset-right)) 0 max(40px, env(safe-area-inset-left));
-            display: flex; justify-content: space-between; align-items: center;
+            min-height: calc(4rem + env(safe-area-inset-top)); padding: env(safe-area-inset-top) var(--borde-d) 0 var(--borde-i);
+            display: flex; justify-content: space-between; align-items: center; gap: 12px;
             border-bottom: 1px solid transparent;
             transition: background-color var(--t-abrir) var(--sale), border-color var(--t-abrir) var(--sale);
         }
         header.main-nav.scrolled { background-color: rgba(10, 10, 15, 0.72); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); border-color: var(--linea); }
 
-        /* Logo con Easter Egg */
-        .logo {
-            font-family: var(--font-title); font-size: 22px; color: var(--gold-bright); font-weight: 700; letter-spacing: -0.01em;
-            display: flex; align-items: center; gap: 8px;
-            cursor: default; user-select: none; touch-action: manipulation;
-        }
+        /* El nombre no crece más de lo que cabe al lado del menú, aunque la letra esté muy grande. */
+        .logo { display: inline-flex; align-items: center; gap: .36em; min-height: 3rem; font-family: var(--font-title); font-size: min(1.375rem, 6vw); color: var(--gold-bright); font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
         .logo span { color: var(--texto); }
 
         /* En PC el panel no existe como caja: sus hijos se reparten en la barra. */
         .nav-panel { display: contents; }
-        .nav-links { display: flex; gap: 32px; font-size: 14px; }
-        .nav-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--texto-2); transition: color var(--t-toque) var(--sale); }
-        .desktop-buttons { display: flex; gap: 8px; align-items: center; }
+        .nav-links { display: flex; gap: 32px; margin-left: auto; font-size: 1rem; }
+        .nav-links li { position: relative; }
+        .nav-links a { display: inline-flex; align-items: center; min-height: 3rem; color: var(--texto-2); transition: color var(--t-toque) var(--sale); }
+        .nav-boton { position: relative; margin-left: 20px; }
 
-        .mobile-menu-btn { display: none; position: relative; width: 44px; height: 44px; margin-right: -10px; background: none; border: none; color: var(--texto); cursor: pointer; }
-        .mobile-menu-btn::before, .mobile-menu-btn::after { content: ''; position: absolute; left: 12px; right: 12px; top: 21px; height: 2px; border-radius: 2px; background: currentColor; transition: transform var(--t-abrir) var(--sale); }
-        .mobile-menu-btn::before { transform: translateY(-4px); }
-        .mobile-menu-btn::after { transform: translateY(4px); }
-        .menu-open .mobile-menu-btn::before { transform: rotate(45deg); }
-        .menu-open .mobile-menu-btn::after { transform: rotate(-45deg); }
+        .mobile-menu-btn { display: none; align-items: center; gap: 10px; min-height: 3rem; margin-right: -8px; padding: 0 8px; background: none; border: none; border-radius: 1.5rem; color: var(--texto); font: 400 1.0625rem/1 var(--font-body); cursor: pointer; }
+        .mobile-menu-btn i { position: relative; flex: none; width: 22px; height: 12px; }
+        .mobile-menu-btn i::before, .mobile-menu-btn i::after { content: ''; position: absolute; left: 0; right: 0; top: 5px; height: 2px; border-radius: 2px; background: currentColor; transition: transform var(--t-abrir) var(--sale); }
+        .mobile-menu-btn i::before { transform: translateY(-4px); }
+        .mobile-menu-btn i::after { transform: translateY(4px); }
+        .menu-open .mobile-menu-btn i::before { transform: rotate(45deg); }
+        .menu-open .mobile-menu-btn i::after { transform: rotate(-45deg); }
 
         /* =========================================
            HERO
+           Tiene cuatro formas y solo se ve una: la bienvenida, la portada de siempre,
+           «Tienes un homenaje empezado» y la lista. Manda data-hero, en <html>.
         ========================================= */
         section.hero {
-            min-height: 100svh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
-            position: relative; padding: 96px 20px 140px; overflow: hidden; background: var(--bg-deep);
+            --brillo: rgba(255, 215, 0, .15);
+            position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center;
+            min-height: 100vh; min-height: 100svh; padding: calc(4rem + env(safe-area-inset-top)) var(--borde-d) 0 var(--borde-i); overflow: hidden; background: var(--bg-deep); text-align: center;
         }
+        /* La luz del fondo. Va como degradado y no como desenfoque: se ve igual y un celular modesto la mueve sin esfuerzo. */
         .hero::after {
-            content: ''; position: absolute; width: 600px; height: 600px;
-            background: radial-gradient(circle, rgba(255,215,0,0.25), transparent 70%);
-            top: 50%; left: 50%; transform: translate(-50%, -50%);
-            filter: blur(120px); animation: pulseGlow 6s infinite ease-in-out;
-            z-index: 0; pointer-events: none;
+            content: ''; position: absolute; z-index: 0; top: 50%; left: 50%; width: 900px; height: 900px; margin: -450px 0 0 -450px; pointer-events: none;
+            background: radial-gradient(closest-side, var(--brillo), rgba(255, 215, 0, .05) 52%, transparent); opacity: .7;
         }
+        [data-hero="siempre"] .hero::after { animation: pulseGlow 6s infinite ease-in-out; }
+        [data-hero="bienvenida"] .hero::after { opacity: .35; }
         @keyframes pulseGlow {
-            0%, 100% { opacity: 0.4; transform: translate(-50%, -50%) scale(1); }
-            50% { opacity: 0.7; transform: translate(-50%, -50%) scale(1.12); }
+            0%, 100% { opacity: 0.55; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.12); }
         }
+        #particleCanvas { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; opacity: 0.7; pointer-events: none; }
+        [data-hero="siempre"] #particleCanvas { display: block; }
 
-        #particleCanvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; opacity: 0.7; pointer-events: none; }
-        .hero-content { position: relative; z-index: 3; max-width: 900px; }
+        .ver { display: none; position: relative; z-index: 3; width: 100%; }
+        html:not([data-hero]) .ver-siempre, [data-hero="siempre"] .ver-siempre, [data-hero="empezado"] .ver-empezado, [data-hero="lista"] .ver-lista { display: block; }
+        [data-hero="bienvenida"] .ver-bienvenida { display: grid; }
+
         /* El titular entra una sola vez y se queda quieto: es para leerlo. */
-        .hero-content > * { animation: entrar 700ms var(--sale) both; }
-        .hero-content > :nth-child(2) { animation-delay: 80ms; }
-        .hero-content > :nth-child(3) { animation-delay: 160ms; }
+        .hero.llega .ver > * { animation: entrar 700ms var(--sale) both; }
+        .hero.llega .ver > :nth-child(2) { animation-delay: 80ms; }
+        .hero.llega .ver > :nth-child(3) { animation-delay: 160ms; }
         @keyframes entrar { from { opacity: 0; transform: translateY(14px); } }
+        .hero.cambia .ver { animation: aparece 240ms ease both; }
+        @keyframes aparece { from { opacity: 0; } }
 
-        .hero h1 { font-size: clamp(40px, 7.4vw, 84px); margin-bottom: 24px; line-height: 1.05; letter-spacing: -0.025em; }
-        .hero p { font-size: clamp(17px, 1.6vw, 21px); line-height: 1.5; max-width: 34em; margin: 0 auto 36px; }
-        .hero-cta { display: flex; gap: 12px; justify-content: center; }
+        .hero h1 { line-height: 1.08; letter-spacing: -0.02em; }
+
+        /* ---------- La portada de siempre ---------- */
+        .ver-siempre { max-width: 900px; padding: 2rem 0 8.75rem; }
+        .ver-siempre h1 { font-size: clamp(min(2.5rem, 10.2vw), 7.4vw, 5.25rem); margin-bottom: 24px; line-height: 1.05; letter-spacing: -0.025em; }
+        .ver-siempre > p { font-size: clamp(1.0625rem, 1.6vw, 1.3125rem); line-height: 1.5; max-width: 34em; margin: 0 auto 36px; }
+        .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+        .hero-cta .crear-aviso { flex-basis: 100%; margin: 0; }
+        .ver-siempre .precio { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 4px; margin: 14px auto 0; font-size: 1.0625rem; }
+        .precio .crear-aviso { flex-basis: 100%; margin: 0; }
 
         .scroll-indicator-pulse { position: absolute; bottom: calc(28px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; transition: opacity var(--t-abrir) var(--sale); }
         .mouse-icon { width: 24px; height: 40px; border: 1.5px solid rgba(255,255,255,0.5); border-radius: 14px; display: flex; justify-content: center; }
         .mouse-wheel { width: 3px; height: 8px; background: var(--gold-bright); border-radius: 3px; margin-top: 7px; animation: swipeDown 2s infinite var(--sale); }
         @keyframes swipeDown { 0% { transform: translateY(0); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(14px); opacity: 0; } }
-        .pulse-text-wrap { display: flex; flex-direction: column; font-size: 13px; line-height: 1.45; }
+        .pulse-text-wrap { display: flex; flex-direction: column; font-size: .9375rem; line-height: 1.45; }
         .pulse-text-wrap span { color: var(--texto); font-weight: 600; }
         .pulse-text-wrap small { font-size: inherit; color: var(--texto-3); }
-        /* En pantallas bajas (móvil horizontal) el indicador se solapa con los botones */
-        @media (max-height: 640px) { .scroll-indicator-pulse { display: none; } section.hero { padding-bottom: 40px; } }
+        [data-hero="bienvenida"] .scroll-indicator-pulse, [data-hero="empezado"] .scroll-indicator-pulse, [data-hero="lista"] .scroll-indicator-pulse, .letra-grande .scroll-indicator-pulse { display: none; }
+        .letra-grande .ver-siempre { padding-bottom: 3rem; }
+        /* En pantallas bajas el indicador se monta sobre los botones */
+        @media (max-height: 640px), (max-width: 599px) and (max-height: 719px) { .scroll-indicator-pulse { display: none; } .ver-siempre { padding-bottom: 2.5rem; } }
+
+        /* ---------- La bienvenida ----------
+           En celular la tarjeta va entre el saludo y los botones, y todo cabe sin rodar. */
+        .ver-bienvenida { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: clamp(.75rem, 2.4vh, 1.75rem); max-width: 28rem; padding: .5rem 0 1rem; }
+        .ver-bienvenida h1 { margin-bottom: clamp(.5rem, 1.6vh, 1rem); font-size: clamp(1.75rem, 8vw, 3.5rem); }
+        .ver-bienvenida .saludo p { max-width: 33em; margin: 0 auto; font-size: clamp(1.0625rem, 1.5vw, 1.25rem); line-height: 1.5; }
+        .ver-bienvenida .muestra { order: 1; }
+        .ver-bienvenida .acciones { order: 2; }
+
+        .acciones { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 12px; width: 100%; }
+        .acciones .crear-aviso { flex-basis: 100%; margin: 0; }
+        .ver-bienvenida .btn-gold { flex: 1 0 100%; }
+
+        .muestra { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; width: 100%; }
+        /* La luz que se enciende al final, por detrás de la tarjeta. */
+        .muestra::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 42%; width: 150%; max-width: 720px; aspect-ratio: 1; transform: translate(-50%, -50%) scale(.94); pointer-events: none; background: radial-gradient(closest-side, rgba(255, 196, 70, .26), rgba(255, 196, 70, .08) 55%, transparent); opacity: 0; transition: opacity 1200ms var(--sale), transform 1200ms var(--sale); }
+        .muestra.con-luz::before { opacity: 1; transform: translate(-50%, -50%); }
+
+        .ejemplo {
+            --foto: clamp(4.5rem, 12vh, 6.75rem); --nombre: clamp(1.25rem, 3vh, 1.5rem);
+            position: relative; display: grid; grid-template: "foto" "nombre" "fechas" "historia" / minmax(0, 1fr); justify-items: center; width: min(18.75rem, 100%); padding: clamp(.875rem, 2.4vh, 1.5rem) 1.25rem clamp(1rem, 2.6vh, 1.625rem);
+            border-radius: 1.75rem; background: #14141b; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .13), 0 18px 50px rgba(0, 0, 0, .35); overflow: hidden;
+        }
+        .ejemplo::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 30%, rgba(246, 198, 109, .24), transparent 68%); opacity: 0; transform: scale(.95); transition: opacity 1200ms var(--sale), transform 1200ms var(--sale); }
+        .con-luz .ejemplo::before { opacity: 1; transform: none; }
+        .ejemplo > * { position: relative; }
+        .ejemplo .retrato { grid-area: foto; width: var(--foto); height: var(--foto); border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(255, 215, 0, .42); background: rgba(255, 255, 255, .04); }
+        .ejemplo .retrato svg { display: block; width: 100%; height: 100%; border-radius: 50%; opacity: 0; transform: scale(.95); transition: opacity 600ms var(--sale), transform 600ms var(--sale); }
+        .con-foto .ejemplo .retrato svg { opacity: 1; transform: none; }
+        .ejemplo .nombre { grid-area: nombre; margin-top: .55em; font: 700 var(--nombre)/1.2 var(--font-title); color: var(--texto); }
+        .ejemplo .fechas { grid-area: fechas; font-size: 1rem; line-height: 1.5; color: var(--texto-2); }
+        .ejemplo .nombre, .ejemplo .fechas { opacity: 0; transform: translateY(6px); transition: opacity 420ms var(--sale), transform 420ms var(--sale); }
+        .ejemplo .fechas { transition-delay: 160ms; }
+        .con-nombre .ejemplo .nombre, .con-nombre .ejemplo .fechas { opacity: 1; transform: none; }
+        .ejemplo .historia { grid-area: historia; display: grid; gap: 7px; justify-items: center; width: 100%; margin-top: clamp(.625rem, 1.8vh, 1.125rem); }
+        .ejemplo .historia i { display: block; width: 78%; height: 5px; border-radius: 5px; background: rgba(255, 255, 255, .09); overflow: hidden; }
+        .ejemplo .historia i:nth-child(2) { width: 86%; }
+        .ejemplo .historia i:nth-child(3) { width: 50%; }
+        .ejemplo .historia i::after { content: ''; display: block; height: 100%; border-radius: 5px; background: rgba(245, 245, 247, .64); transform: scaleX(0); transform-origin: left; transition: transform 420ms var(--sale); }
+        .ejemplo .historia i:nth-child(2)::after { transition-delay: 140ms; }
+        .ejemplo .historia i:nth-child(3)::after { transition-delay: 280ms; }
+        .con-historia .ejemplo .historia i::after { transform: none; }
+        .ejemplo .etiqueta { position: absolute; top: .75rem; right: 1.125rem; font-size: .9375rem; line-height: 1.4; color: var(--texto-3); }
+
+        .leyenda { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 1.125rem; margin-top: clamp(.5rem, 1.6vh, 1rem); font-size: 1rem; line-height: 1.5; color: var(--texto); }
+        .leyenda li { display: flex; align-items: center; gap: 8px; opacity: .66; transition: opacity 420ms var(--sale); }
+        .leyenda li::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, .4); transition: background-color 420ms var(--sale); }
+        .con-nombre .leyenda li:nth-child(1), .con-foto .leyenda li:nth-child(2), .con-historia .leyenda li:nth-child(3) { opacity: 1; }
+        .con-nombre .leyenda li:nth-child(1)::before, .con-foto .leyenda li:nth-child(2)::before, .con-historia .leyenda li:nth-child(3)::before { background: var(--gold-bright); }
+        /* Su lugar está guardado desde el comienzo: cuando sale, nada se mueve. */
+        .otra-vez { opacity: 0; visibility: hidden; transition: opacity 300ms var(--sale), transform var(--t-toque) var(--sale); }
+        .muestra.termino .otra-vez { opacity: 1; visibility: visible; }
+        .muestra.de-una * , .muestra.de-una *::before, .muestra.de-una *::after, .muestra.de-una::before { transition-duration: 0s !important; transition-delay: 0s !important; }
+
+        /* Pantalla baja: la misma tarjeta, acostada, para que «Comenzar» se vea sin rodar. */
+        @media (max-height: 659px) {
+            .ver-bienvenida .ejemplo { --foto: 5.25rem; --nombre: 1.375rem; grid-template: "foto nombre" auto "foto fechas" auto "foto historia" auto / auto minmax(0, 1fr); column-gap: 1rem; justify-items: start; align-items: center; width: min(20rem, 100%); padding: 1rem 1.125rem; text-align: left; }
+            .ver-bienvenida .ejemplo::before { background: radial-gradient(circle at 20% 50%, rgba(246, 198, 109, .24), transparent 68%); }
+            .ejemplo .nombre { margin-top: 0; }
+            .ejemplo .historia { justify-items: start; margin-top: .375rem; gap: 6px; }
+            .ejemplo .etiqueta { position: relative; top: auto; right: auto; grid-area: fechas; justify-self: end; }
+            .leyenda { margin-top: .5rem; }
+        }
+        .letra-grande .ejemplo .etiqueta { position: static; order: -1; justify-self: end; }
+        .letra-grande .ver-bienvenida .ejemplo { display: flex; flex-direction: column; align-items: center; text-align: center; }
+        .letra-grande .ejemplo .etiqueta { align-self: flex-end; }
+        .letra-grande .ejemplo .historia { justify-items: center; }
+
+        @media (min-width: 600px) and (min-height: 560px) {
+            .ver-bienvenida { max-width: 36rem; gap: clamp(1.25rem, 3.4vh, 2.5rem); padding-bottom: 2rem; }
+            .ver-bienvenida h1 { font-size: 3rem; }
+            .ver-bienvenida .saludo p { font-size: 1.1875rem; }
+            .ver-bienvenida .muestra { order: 2; }
+            .ver-bienvenida .acciones { order: 1; }
+            .ver-bienvenida .btn-gold { flex: 0 1 auto; min-width: 13rem; }
+        }
+        /* Computador, y celular acostado: el texto a la izquierda y la tarjeta a la derecha. */
+        @media (min-width: 900px), (min-width: 600px) and (max-height: 559px) {
+            .ver-bienvenida { grid-template: ". muestra" 1fr "saludo muestra" auto "acciones muestra" auto ". muestra" 1fr / minmax(0, 1.15fr) minmax(0, .85fr); justify-items: start; gap: 0 clamp(2rem, 5.6vw, 4.5rem); max-width: 70rem; text-align: left; }
+            .ver-bienvenida .saludo { grid-area: saludo; }
+            .ver-bienvenida .saludo p { margin: 0; }
+            .ver-bienvenida .muestra { grid-area: muestra; align-self: center; }
+            .ver-bienvenida .acciones { grid-area: acciones; justify-content: flex-start; margin-top: clamp(1rem, 4.4vh, 2.5rem); }
+            .ver-bienvenida .btn-gold { flex: 0 1 auto; min-width: 10rem; }
+        }
+        @media (min-width: 600px) and (max-height: 559px) {
+            .ver-bienvenida h1 { font-size: 2.5rem; }
+            .ver-siempre { padding: .75rem 0 1.5rem; }
+            .ver-siempre h1 { margin-bottom: 14px; font-size: 3rem; }
+            .ver-siempre > p { margin-bottom: 20px; }
+            .leyenda { gap: 4px .75rem; }
+        }
+        @media (min-width: 900px) and (min-height: 560px) {
+            .ver-bienvenida { padding: 1rem 0 3rem; }
+            .ver-bienvenida h1 { margin-bottom: 1.25rem; font-size: clamp(2.75rem, 4.6vw, 3.75rem); }
+            .ver-bienvenida .saludo p { font-size: 1.25rem; }
+        }
+        @media (min-width: 900px) and (min-height: 660px) {
+            .ejemplo { --foto: 8rem; --nombre: 1.875rem; width: min(23.75rem, 100%); padding: 2.5rem 1.75rem 2rem; }
+            .ejemplo .fechas { font-size: 1.0625rem; }
+        }
+
+        /* ---------- Con un homenaje empezado, y la lista ---------- */
+        .ver-empezado, .ver-lista { max-width: 30rem; padding: 1.5rem 0 3rem; }
+        .ver-empezado h1, .ver-lista h1 { font-size: clamp(1.75rem, 7.4vw, 2.625rem); }
+        /* Sin foto se ve el mismo dibujo de luz que en el homenaje. */
+        .circulo { position: relative; flex: none; display: block; width: var(--foto); height: var(--foto); border-radius: 50%; overflow: hidden; background: #2a1c14 center/cover url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3CradialGradient id='l' cx='.5' cy='.45' r='.72'%3E%3Cstop offset='0' stop-color='%23fff3cf'/%3E%3Cstop offset='.24' stop-color='%23f6c66d'/%3E%3Cstop offset='.58' stop-color='%239a6630'/%3E%3Cstop offset='1' stop-color='%232c1f17'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='url(%23l)' d='M0 0h120v120H0z'/%3E%3Cg fill='%231d120b'%3E%3Cellipse cx='60' cy='50' rx='17.500' ry='20.500'/%3E%3Cpath d='M51 64h18v10c0 5 4 7 10 9 15 5 26 13 29 37H12c3-24 14-32 29-37 6-2 10-4 10-9z'/%3E%3C/g%3E%3Cpath d='M43.900 42A17.500 20.500 0 0 1 76.100 42M22 94.400C27 88.750 33.500 85.500 41 83M98 94.400C93 88.750 86.500 85.500 79 83' fill='none' stroke='%23ffe7b0' stroke-opacity='.7' stroke-width='1.300' stroke-linecap='round'/%3E%3C/svg%3E"); box-shadow: 0 0 0 1.5px rgba(255, 215, 0, .3); }
+        .circulo.con-foto { background: #14141b; }
+        .circulo .foto-puesta { position: absolute; left: 50%; top: 50%; max-width: none; object-fit: fill; transform: translate(-50%, -50%); }
+        .circulo .foto-puesta.entera { left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; transform: none; }
+
+        .ver-empezado .circulo { --foto: clamp(6rem, 17vh, 8.5rem); margin: clamp(1.25rem, 3.6vh, 2rem) auto 1rem; }
+        .ver-empezado .nombre { font: 700 clamp(1.5rem, 6vw, 1.875rem)/1.2 var(--font-title); color: var(--texto); text-wrap: balance; overflow-wrap: anywhere; }
+        .ver-empezado .fechas { margin-top: 4px; font-size: 1.0625rem; }
+        .ver-empezado .renglon { margin: 14px auto clamp(1.25rem, 3.6vh, 2rem); font-size: 1.0625rem; line-height: 1.5; color: var(--texto); }
+        .ver-empezado .fechas:empty { display: none; }
+        .ver-empezado .btn { flex: 1 0 100%; }
+
+        .ver-lista ul { margin: clamp(1.25rem, 3.6vh, 2rem) 0 1.25rem; border-radius: 1.375rem; background: #14141b; box-shadow: inset 0 0 0 1px var(--linea); text-align: left; }
+        .ver-lista li { --foto: 3.5rem; position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 14px; align-items: center; padding: 14px 16px 6px; }
+        .ver-lista li + li { border-top: 1px solid var(--linea); }
+        .ver-lista .quien { display: block; min-width: 0; }
+        .ver-lista .quien b { display: block; font: 700 1.1875rem/1.25 var(--font-title); color: var(--texto); overflow-wrap: anywhere; }
+        .ver-lista .quien small { display: block; margin-top: 2px; font-size: 1rem; line-height: 1.35; }
+        /* Toda la fila se puede tocar, no solo el nombre o el botón. */
+        .ver-lista .abre::after { content: ''; position: absolute; inset: 0; border-radius: 1.375rem; }
+        .ver-lista .flecha { width: 18px; height: 18px; margin-right: 4px; color: var(--texto-3); }
+        .ver-lista .quitar { position: relative; z-index: 1; grid-column: 2 / -1; justify-self: start; text-align: left; min-height: 3rem; margin-left: -8px; padding: 4px 8px; font-size: 1rem; color: var(--texto-2); text-decoration-color: rgba(255, 255, 255, .3); }
+        .ver-lista .crear-aviso { grid-column: 1 / -1; margin: 8px 0 0; }
+        .letra-grande .ver-lista li { grid-template-columns: minmax(0, 1fr); justify-items: start; row-gap: 8px; }
+        .letra-grande .ver-lista .flecha { display: none; }
+        .letra-grande .ver-lista .quitar { grid-column: 1; }
+        .ver-lista .acciones .btn { flex: 1 0 100%; }
+        @media (min-width: 900px) { .ver-lista .acciones .btn { flex: 0 1 auto; } }
+        @media (hover: hover) and (pointer: fine) { .ver-lista a.quien:hover b { text-decoration: underline; text-decoration-color: var(--gold-bright); text-decoration-thickness: 1px; text-underline-offset: .22em; } }
 
         /* =========================================
            CARACTERÍSTICAS
         ========================================= */
-        section.characteristics { padding: 120px 40px; background-color: var(--bg-deep); position: relative; overflow: hidden; /* Para que los orbes no se salgan de la sección */ }
-        section.characteristics::before, section.characteristics::after { content: ''; position: absolute; border-radius: 50%; filter: blur(90px); z-index: 0; animation: floatLiquid 12s infinite alternate ease-in-out; }
-        section.characteristics::before { width: 350px; height: 350px; background: rgba(255, 215, 0, 0.12); top: 10%; left: 15%; }
-        section.characteristics::after { width: 300px; height: 300px; background: rgba(77, 148, 255, 0.08); bottom: 10%; right: 15%; animation-delay: -6s; }
-        @keyframes floatLiquid { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(40px, -40px) scale(1.1); } }
+        section.characteristics { padding: 120px var(--borde-d) 120px var(--borde-i); position: relative; background: radial-gradient(circle 420px at 24% 38%, rgba(255, 215, 0, .08), transparent), radial-gradient(circle 380px at 78% 68%, rgba(77, 148, 255, .05), transparent), var(--bg-deep); }
 
         .section-title { display: block; width: fit-content; margin: 0 auto 56px; text-align: center; position: relative; z-index: 2; }
         .characteristics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; max-width: 1120px; margin: 0 auto; position: relative; z-index: 2; }
@@ -188,79 +378,96 @@
         .characteristic-card { background: var(--superficie); border: 1px solid var(--linea); border-radius: 24px; padding: 32px; }
         .card-icon { width: 48px; height: 48px; margin-bottom: 28px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: rgba(255, 215, 0, 0.12); color: var(--gold-bright); }
         .card-icon svg { width: 24px; height: 24px; }
-        .characteristic-card h3 { font-size: 24px; line-height: 1.2; letter-spacing: -0.01em; margin-bottom: 10px; }
-        .characteristic-card p { font-size: 16px; }
+        .characteristic-card h3 { font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.01em; margin-bottom: 10px; }
+        .characteristic-card p { font-size: 1.0625rem; }
 
         /* =========================================
-           CÓMO FUNCIONA
+           EL CÓDIGO PARA LA PLACA
         ========================================= */
-        section.how-it-works { padding: 120px 40px; border-top: 1px solid var(--linea); }
-        .how-container { display: grid; grid-template-columns: 1.1fr 0.9fr; align-items: center; gap: 72px; max-width: 1120px; margin: 0 auto; }
-        .how-text h2 { margin-bottom: 40px; }
-        .step-list { display: flex; flex-direction: column; gap: 28px; }
-        .step-item { display: flex; gap: 18px; align-items: flex-start; }
-        .step-number { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-weight: 600; font-size: 16px; background: rgba(255, 215, 0, 0.12); color: var(--gold-bright); }
-        .step-content h3 { font-family: var(--font-body); font-weight: 600; font-size: 19px; line-height: 36px; margin-bottom: 4px; }
-        .step-content p { font-size: 16px; max-width: 34em; }
-        .how-image-container { text-align: center; }
+        section.placa { padding: 120px var(--borde-d) 120px var(--borde-i); border-top: 1px solid var(--linea); }
+        .placa-contenedor { display: grid; grid-template-columns: 1.1fr 0.9fr; align-items: center; gap: 72px; max-width: 1120px; margin: 0 auto; }
+        .placa-texto h2 { margin-bottom: 28px; }
+        .placa-texto p { max-width: 30em; font-size: 1.1875rem; }
+        .placa-texto p + p { margin-top: 16px; }
+        .placa-texto .primera { font-size: 1.375rem; line-height: 1.4; color: var(--texto); }
+        .placa-foto { text-align: center; }
         .mockup-img { width: 100%; height: auto; max-width: 460px; border-radius: 24px; border: 1px solid var(--linea); display: block; margin: 0 auto; box-shadow: 0 30px 80px rgba(0,0,0,0.5); }
-        .mockup-pie { margin-top: 16px; font-size: 14px; color: var(--texto-3); }
+        .mockup-pie { margin-top: 16px; font-size: 1rem; color: var(--texto-3); }
 
         /* =========================================
-           BUZÓN A LA ETERNIDAD
+           ¿QUÉ LE DIRÍAS HOY?
         ========================================= */
-        section.memory-box { padding: 120px 20px; text-align: center; border-top: 1px solid var(--linea); }
+        section.memory-box { padding: 120px var(--borde-d) 120px var(--borde-i); text-align: center; border-top: 1px solid var(--linea); }
         .memory-container { max-width: 620px; margin: 0 auto; background: var(--bg-elevado); padding: 44px; border-radius: 28px; border: 1px solid var(--linea); }
-        .memory-container h2 { font-size: clamp(30px, 3.6vw, 38px); margin-bottom: 12px; }
-        .memory-container p { margin-bottom: 28px; }
-        .memory-input { width: 100%; background: rgba(0,0,0,0.28); border: 1px solid var(--linea); color: var(--texto); padding: 18px 20px; border-radius: 16px; font-family: var(--font-body); resize: none; height: 132px; margin-bottom: 16px; font-size: 17px; line-height: 1.5; display: block; transition: border-color var(--t-toque) var(--sale); }
-        .memory-input::placeholder { color: var(--texto-3); }
-        .memory-input:focus { border-color: var(--gold-bright); outline: none; }
+        .memory-container h2 { font-size: clamp(1.875rem, 3.6vw, 2.375rem); margin-bottom: 12px; }
+        .memory-container p { margin-bottom: 28px; font-size: 1.0625rem; }
+        .memory-input { width: 100%; background: rgba(0,0,0,0.28); border: 1px solid rgba(255, 255, 255, .42); color: var(--texto); padding: 16px 20px; border-radius: 16px; font-family: var(--font-body); resize: none; height: 8.5rem; margin-bottom: 16px; font-size: 1.125rem; line-height: 1.5; display: block; transition: border-color var(--t-toque) var(--sale); }
+        .memory-input::placeholder { color: var(--texto-3); opacity: 1; }
+        .memory-input:focus { border-color: var(--gold-bright); outline: 1px solid var(--gold-bright); }
         .memory-container .btn { width: 100%; }
-        .solo-lector { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+        .memory-container .nota { margin: 16px 0 0; font-size: 1rem; }
 
         /* CTA FINAL */
-        section.cta { padding: 130px 40px; background: radial-gradient(ellipse at 50% 0%, rgba(255, 215, 0, 0.07), transparent 62%); border-top: 1px solid var(--linea); text-align: center; }
+        section.cta { padding: 130px var(--borde-d) 130px var(--borde-i); background: radial-gradient(ellipse at 50% 0%, rgba(255, 215, 0, 0.07), transparent 62%); border-top: 1px solid var(--linea); text-align: center; }
         .cta h2 { margin-bottom: 14px; }
-        .cta p { font-size: 18px; margin-bottom: 36px; }
+        .cta > p:not(.crear-aviso) { font-size: 1.1875rem; margin-bottom: 36px; }
+        .cta .btn { min-width: min(20rem, 100%); }
+        .cta .duda { margin-top: 14px; }
 
-        footer { padding: 32px 20px calc(32px + env(safe-area-inset-bottom)); border-top: 1px solid var(--linea); text-align: center; color: var(--texto-3); font-size: 14px; }
+        footer { padding: 28px var(--borde-d) calc(28px + env(safe-area-inset-bottom)) var(--borde-i); border-top: 1px solid var(--linea); text-align: center; color: var(--texto-3); font-size: 1rem; }
+        .pie-enlaces { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 28px; margin-top: 4px; }
+        .pie-enlaces a { display: inline-flex; align-items: center; min-height: 3rem; color: var(--texto-2); text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .3); text-decoration-thickness: 1px; text-underline-offset: .3em; }
 
         @media (max-width: 900px) {
-            .how-container { grid-template-columns: 1fr; gap: 48px; }
-            .characteristics-grid { grid-template-columns: 1fr; gap: 12px; max-width: 560px; }
-            .characteristic-card { display: grid; grid-template-columns: 48px 1fr; column-gap: 18px; padding: 24px; }
+            .placa-contenedor { grid-template-columns: minmax(0, 1fr); gap: 48px; }
+            .characteristics-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: 560px; }
+            .characteristic-card { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 18px; padding: 24px; }
             .card-icon { grid-row: span 2; margin: 0; }
-            .characteristic-card h3 { font-size: 22px; margin-bottom: 6px; }
+            .characteristic-card h3 { font-size: 1.375rem; margin-bottom: 6px; }
         }
 
         @media (max-width: 768px) {
-            header.main-nav { padding-left: 20px; padding-right: 20px; }
-            section.characteristics, section.how-it-works, section.cta { padding: 88px 20px; }
-            section.memory-box { padding: 88px 20px; }
+            section.characteristics, section.placa, section.memory-box, section.cta { padding-top: 88px; padding-bottom: 88px; }
             .section-title { margin-bottom: 36px; }
             .memory-container { padding: 32px 22px; }
+        }
+        @media (max-width: 599px) {
             .hero-cta { flex-direction: column; max-width: 340px; margin: 0 auto; }
         }
 
+        /* Con la letra al doble, las palabras largas de los títulos no caben: se ajustan al ancho en vez de partirse. */
+        .letra-grande .logo { font-size: 4.8vw; }
+        .letra-grande .ver-siempre h1 { font-size: 13.2vw; }
+        .letra-grande .section-title { max-width: 100%; font-size: 11.4vw; }
+        .letra-grande .junto { white-space: normal; }
+        .letra-grande .characteristic-card { display: block; }
+        .letra-grande .card-icon { margin-bottom: 16px; }
+
         /* Hasta tablet, los enlaces no caben junto al logo: se pliegan. */
         @media (max-width: 1023px) {
-            .mobile-menu-btn { display: block; }
+            .mobile-menu-btn { display: inline-flex; }
             /* El menú sale de la barra y vuelve a ella. Entra en 250 ms y se va en 160. */
             .nav-panel {
-                display: block; position: absolute; top: 100%; left: 0; right: 0; padding: 8px 20px 24px;
-                max-height: calc(100vh - 64px); max-height: calc(100dvh - 64px); overflow-y: auto; overscroll-behavior: contain;
+                display: block; position: absolute; top: 100%; left: 0; right: 0; padding: 8px var(--borde-d) 24px var(--borde-i);
+                max-height: calc(100vh - 4rem); max-height: calc(100dvh - 4rem); overflow-y: auto; overscroll-behavior: contain;
                 background: #0f0f15; border-bottom: 1px solid var(--linea); box-shadow: 0 24px 48px rgba(0,0,0,0.5);
                 opacity: 0; transform: translateY(-10px); visibility: hidden;
                 transition: opacity var(--t-toque) var(--sale), transform var(--t-toque) var(--sale), visibility 0s var(--t-toque);
             }
             .menu-open .nav-panel { opacity: 1; transform: none; visibility: visible; transition: opacity var(--t-abrir) var(--sale), transform var(--t-abrir) var(--panel), visibility 0s; }
             header.main-nav.menu-open { background-color: #0f0f15; }
-            .nav-links { flex-direction: column; gap: 0; margin-bottom: 20px; }
-            .nav-links a { display: flex; min-height: 54px; font-size: 19px; color: var(--texto); border-bottom: 1px solid var(--linea); }
+            .nav-links { flex-direction: column; gap: 0; margin: 0 0 20px; }
+            .nav-links li { border-bottom: 1px solid var(--linea); }
+            .nav-links a { display: flex; min-height: 3.5rem; font-size: 1.1875rem; line-height: 1.35; color: var(--texto); }
             .nav-links a:active { color: var(--gold-bright); }
-            .desktop-buttons { flex-direction: column-reverse; align-items: stretch; }
-            .desktop-buttons .btn { min-height: 50px; font-size: 16px; }
+            .nav-links .crear-aviso { margin: 0 0 14px; }
+            .nav-boton { margin: 0; }
+            .nav-boton .btn { width: 100%; }
+        }
+        /* En la barra no hay dónde poner un aviso: sale colgado de ella, debajo de lo que se tocó. */
+        @media (min-width: 1024px) {
+            .nav-boton .btn { min-height: 3rem; padding: 6px 22px; font-size: 1rem; }
+            .main-nav .crear-aviso { position: absolute; top: calc(100% + 6px); right: 0; width: 20rem; padding: 14px 18px; border-radius: 16px; background: #1c1c25; box-shadow: 0 0 0 1px var(--linea), 0 18px 40px rgba(0, 0, 0, .5); }
         }
 
         /* =========================================
@@ -282,48 +489,106 @@
            pero los colores y las opacidades siguen confirmando cada acción. */
         @media (prefers-reduced-motion: reduce) {
             html { scroll-behavior: auto; }
-            .hero::after, .mouse-wheel, section.characteristics::before, section.characteristics::after, .hero-content > * { animation: none; }
+            [data-hero] .hero::after, .mouse-wheel, .hero.llega .ver > * { animation: none; }
+            .muestra::before, .muestra *, .muestra *::before, .muestra *::after { transition: none; }
+            .hero.cambia .ver { animation-duration: 200ms; }
             .mouse-wheel { opacity: 1; }
             .js-enabled .reveal { transform: none; transition-delay: 0s; }
             .nav-panel { transform: none; }
-            .btn:active, .btn-erp-admin:active, .btn-whatsapp:active { transform: none; }
+            .btn:active, .enlace:active { transform: none; }
+            .muestra .otra-vez { display: none; }
         }
     </style>
 </head>
 <body>
 
 <header class="main-nav" id="mainNav">
-        
-       <div class="logo" id="secretLogo" style="cursor: default; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none;" oncontextmenu="return false;">
-            <span>LEGADOS</span> ANGELS
-        </div> 
+        <a class="logo" href="#inicio"><span>LEGADOS</span> ANGELS</a>
 
-        <button type="button" class="mobile-menu-btn" id="menuBtn" aria-label="Abrir menú" aria-expanded="false" aria-controls="navPanel"></button>
+        <button type="button" class="mobile-menu-btn" id="menuBtn" aria-expanded="false" aria-controls="navPanel">Menú<i aria-hidden="true"></i></button>
 
-        <div class="nav-panel" id="navPanel">
+        <nav class="nav-panel" id="navPanel" aria-labelledby="menuBtn">
             <ul class="nav-links" id="navLinks">
-                <li><a href="#inicio">Inicio</a></li>
-                <li><a href="#caracteristicas">Características</a></li>
-                <li><a href="#como-funciona">Cómo Funciona</a></li>
-                <li><a href="#buzon">Buzón Eterno</a></li>
+                <li><a href="/crear#guia-1" onclick="Crear.guia(this);return false">¿Cómo funciona?</a></li>
+                <li><a href="#placa">El código para la placa</a></li>
+                <li><a href="/familia">Ya tengo un homenaje</a></li>
             </ul>
+            <div class="nav-boton">
+                <a href="/crear" class="btn btn-secondary" onclick="Crear.empieza(this);return false">Crear un homenaje</a>
+            </div>
+        </nav>
+    </header>
 
-            <div class="desktop-buttons">
-                <a href="/admin/" class="btn-erp-admin">Portal Admin</a>
-                <a href="#contacto" class="btn btn-gold">Crear Memorial</a>
+    <main>
+    <section class="hero llega" id="inicio">
+        <canvas id="particleCanvas" aria-hidden="true"></canvas>
+
+        <!-- La primera vez -->
+        <div class="ver ver-bienvenida">
+            <div class="saludo">
+                <h1 tabindex="-1">Te damos <span class="junto">la bienvenida</span></h1>
+                <p>Este es un espacio para conservar la memoria de quienes siempre vivirán en nuestros recuerdos. Te acompañamos paso a paso para crear su homenaje.</p>
+            </div>
+            <div class="acciones">
+                <a href="/crear#guia-1" class="btn btn-gold" onclick="Crear.guia(this);return false">Comenzar</a>
+                <button type="button" class="btn btn-secondary btn-chico" id="ahoraNo">Ahora no</button>
+                <a href="/crear#guia-1" class="enlace" onclick="Crear.guia(this);return false">¿Cómo funciona?</a>
+            </div>
+            <div class="muestra" id="muestra">
+                <div class="ejemplo" data-crear-tarjeta aria-hidden="true">
+                    <span class="etiqueta">Ejemplo</span>
+                    <span class="retrato"><svg viewBox="0 0 120 120"><defs><linearGradient id="pt-tarde" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2a1c"/><stop offset=".55" stop-color="#9a6630"/><stop offset="1" stop-color="#dc9f49"/></linearGradient><radialGradient id="pt-sol"><stop offset="0" stop-color="#fff0c4"/><stop offset=".45" stop-color="#f6c66d" stop-opacity=".85"/><stop offset="1" stop-color="#f6c66d" stop-opacity="0"/></radialGradient></defs><rect width="120" height="120" fill="url(#pt-tarde)"/><circle cx="60" cy="50" r="52" fill="url(#pt-sol)"/><g transform="rotate(-5 60 70)"><path d="M10 128c2-26 17-35 34-40 6-2 8-5 8-9v-5c-6-5-9-12-9-21 0-14 6-23 18-23s18 9 18 23c0 9-3 16-9 21v5c0 4 2 7 8 9 17 5 32 14 34 40z" fill="#2a1a10"/><circle cx="73" cy="27" r="10" fill="#2a1a10"/><path d="M42 56c-2-18 5-29 19-29 13 0 20 9 19 25 0 8-2 13-4 16-1-14-6-22-14-25-6 4-14 6-20 13z" fill="#1c100a"/><path d="M42 50c1-14 8-22 19-22M66 20c3-4 9-5 13-2M20 104c5-8 13-12 24-15" fill="none" stroke="#ffe7b0" stroke-opacity=".8" stroke-width="1.6" stroke-linecap="round"/></g></svg></span>
+                    <span class="nombre">Elena Rojas</span>
+                    <span class="fechas">1948 - 2023</span>
+                    <span class="historia"><i></i><i></i><i></i></span>
+                </div>
+                <ul class="leyenda" aria-hidden="true"><li>Su nombre</li><li>Su foto</li><li>Su historia</li></ul>
+                <button type="button" class="enlace otra-vez" id="otraVez"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4v4h4"/></svg>Ver otra vez</button>
             </div>
         </div>
 
-    </header>
-
-    <section class="hero" id="inicio">
-        <canvas id="particleCanvas"></canvas>
-        <div class="hero-content" id="heroContent">
-            <h1>No desaparecen…<br><span class="gradient-text">trascienden contigo</span></h1>
+        <!-- La portada de siempre -->
+        <div class="ver ver-siempre" id="heroContent">
+            <h1 tabindex="-1">No desaparecen…<br><span class="gradient-text">trascienden contigo</span></h1>
             <p>Un espacio donde los recuerdos siguen vivos, donde las historias se transforman en legado eterno.</p>
-            <div class="hero-cta">
-                <a href="#contacto" class="btn btn-gold">Crear Memorial</a>
-                <a href="#como-funciona" class="btn btn-secondary">Cómo Funciona</a>
+            <div>
+                <div class="hero-cta">
+                    <a href="/crear" class="btn btn-gold" onclick="Crear.empieza(this);return false">Crear un homenaje</a>
+                    <a href="/crear#guia-1" class="btn btn-secondary" onclick="Crear.guia(this);return false">¿Cómo funciona?</a>
+                </div>
+                {% if legados.planes %}
+                <div class="precio">
+                    {% if legados.textoPrecio %}<span>{{ legados.textoPrecio }}</span>{% endif %}
+                    <button type="button" class="enlace" onclick="Crear.precio(this)">Cuánto cuesta</button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Con uno empezado: lo llena pinta() -->
+        <div class="ver ver-empezado">
+            <h1 tabindex="-1">Tienes un homenaje empezado</h1>
+            <div>
+                <span class="circulo" aria-hidden="true"></span>
+                <p class="nombre"></p>
+                <p class="fechas"></p>
+                <p class="renglon"></p>
+            </div>
+            <div class="acciones">
+                <a href="/crear" class="btn btn-gold" data-que="seguir"></a>
+                <a href="/crear" class="btn btn-secondary" onclick="Crear.asistente(this);return false">Crear otro homenaje</a>
+                <a href="/crear#guia-1" class="enlace" onclick="Crear.guia(this, 'seguir');return false">¿Cómo funciona?</a>
+                <button type="button" class="enlace" data-que="quitar"></button>
+            </div>
+        </div>
+
+        <!-- La lista: también la llena pinta() -->
+        <div class="ver ver-lista">
+            <h1 tabindex="-1">Tus homenajes <span class="junto" data-aparato></span></h1>
+            <ul></ul>
+            <div class="acciones">
+                <a href="/crear" class="btn btn-secondary" onclick="Crear.asistente(this);return false">Crear otro homenaje</a>
+                <a href="/crear#guia-1" class="enlace" onclick="Crear.guia(this, 'lista');return false">¿Cómo funciona?</a>
             </div>
         </div>
 
@@ -340,9 +605,9 @@
         <h2 class="section-title reveal gradient-text">Un Legado Evolucionado</h2>
         <div class="characteristics-grid">
             <div class="characteristic-card reveal" style="--i: 0">
-                <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12c-1.8-2.6-3.4-4-5.5-4a4 4 0 0 0 0 8c2.1 0 3.7-1.4 5.5-4Zm0 0c1.8 2.6 3.4 4 5.5 4a4 4 0 0 0 0-8c-2.1 0-3.7 1.4-5.5 4Z"/></svg></div>
-                <h3>Memoria Eterna</h3>
-                <p>Protegemos historias y anécdotas en un refugio digital inmutable.</p>
+                <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.8C10 5.300 7.200 4.700 4 5v13c3.200-.3 6 .3 8 1.800 2-1.500 4.800-2.100 8-1.800V5c-3.200-.3-6 .3-8 1.800Zm0 0v13"/></svg></div>
+                <h3>Su historia</h3>
+                <p>Cuéntala con tus palabras. Una sola línea está bien.</p>
             </div>
             <div class="characteristic-card reveal" style="--i: 1">
                 <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m3.5 17 5-4.6 3.4 3 3.6-4 5 5"/></svg></div>
@@ -357,39 +622,16 @@
         </div>
     </section>
 
-    <section class="how-it-works" id="como-funciona">
-        <div class="how-container">
-            <div class="how-text">
-                <h2 class="reveal">¿Cómo acceder a los <span class="junto"><span class="gradient-text">recuerdos</span>?</span></h2>
-                
-                <div class="step-list">
-                    <div class="step-item reveal">
-                        <div class="step-number">1</div>
-                        <div class="step-content">
-                            <h3>Instalación Respetuosa</h3>
-                            <p>Colocamos un código especial, elegante y discreto en la lápida, florero o placa conmemorativa.</p>
-                        </div>
-                    </div>
-
-                    <div class="step-item reveal">
-                        <div class="step-number">2</div>
-                        <div class="step-content">
-                            <h3>Escanear con tu Celular</h3>
-                            <p>Cualquier familiar o amigo que visite el lugar solo necesita abrir la cámara de su celular y apuntar al código. Sin aplicaciones extrañas.</p>
-                        </div>
-                    </div>
-
-                    <div class="step-item reveal">
-                        <div class="step-number">3</div>
-                        <div class="step-content">
-                            <h3>Viajan Contigo</h3>
-                            <p>Al instante, se abre un espacio sagrado con fotos, videos y la música que amaba. Los recuerdos ya no se quedan solo en la tumba, ahora viven en la nube y viajan contigo.</p>
-                        </div>
-                    </div>
-                </div>
+    <section class="placa" id="placa">
+        <div class="placa-contenedor">
+            <div class="placa-texto reveal">
+                <h2>El código para la placa</h2>
+                <p class="primera">Un código que se pone en la lápida</p>
+                <p>Quien lo apunte con la cámara de su celular llega al homenaje.</p>
+                <p>Se baja y se imprime desde el homenaje, cuando ya esté publicado.</p>
             </div>
 
-            <div class="how-image-container reveal">
+            <div class="placa-foto reveal">
                 <picture>
                     <source srcset="/static/fotos/escaner.webp" type="image/webp">
                     <img src="/static/fotos/escaner.png" alt="Escaneando el código de la lápida" class="mockup-img"
@@ -405,23 +647,32 @@
             <h2>¿Qué le dirías hoy?</h2>
             <p>Escribe lo que siente tu corazón. Un espacio seguro para liberar tus emociones y comenzar a honrar su memoria.</p>
             <label for="mensajeBuzon" class="solo-lector">Tu mensaje</label>
-            <textarea id="mensajeBuzon" class="memory-input" placeholder="Escribe tu mensaje al cielo…"></textarea>
-            <button type="button" id="btnEnviarBuzon" class="btn btn-gold">Guardar en su memoria</button>
+            <textarea id="mensajeBuzon" class="memory-input" placeholder="Escribe tu mensaje…"></textarea>
+            <a href="https://wa.me/{{ whatsapp }}?text=Hola%20Legados%20Angels%2C%20quiero%20crear%20un%20memorial." target="_blank" rel="noopener" id="btnEnviarBuzon" class="btn btn-gold">Enviar por WhatsApp</a>
+            <p class="nota">Este mensaje le llega a Legados Angels. No queda publicado.</p>
         </div>
     </section>
 
     <section class="cta reveal" id="contacto">
-        <h2>Empieza hoy a construir un legado</h2>
-        <p>Hablemos directamente por WhatsApp.</p>
-        <a href="https://wa.me/573203574674?text=Hola%20Legados%20Angels,%20quiero%20crear%20un%20memorial" target="_blank" rel="noopener" class="btn-whatsapp">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5 4.7 16a8.5 8.5 0 1 1 3.4 3.3l-4.6 1.2Z"/><path d="M9 8.6c-.3 3.2 3.1 6.6 6.4 6.4.8-.4 1.1-1 1.1-1.7l-2-1-1 1c-1-.4-2.3-1.7-2.7-2.7l1-1-1-2c-.8 0-1.4.3-1.8 1Z"/></svg>
-            Pedir un Memorial
-        </a>
+        <h2>Crea su homenaje</h2>
+        <p>Lo haces tú, a tu ritmo. <span class="junto">Se guarda solo.</span></p>
+        <a href="/crear" class="btn btn-gold" onclick="Crear.empieza(this);return false">Crear un homenaje</a>
+        <div class="duda"><a href="https://wa.me/{{ whatsapp }}?text=Hola%20Legados%20Angels,%20quiero%20crear%20un%20memorial" target="_blank" rel="noopener" class="enlace">¿Tienes una duda? Escríbenos por WhatsApp</a></div>
     </section>
+    </main>
 
-    <footer>&copy; 2026 Legados Angels. Simacota, Santander.</footer>
+    <footer>
+        &copy; 2026 Legados Angels. Simacota, Santander.
+        <div class="pie-enlaces"><a href="/privacidad">Cómo cuidamos tus datos</a><a href="/admin/">Administración</a></div>
+    </footer>
 
     <script>
+        const raiz = document.documentElement;
+        const hero = document.getElementById('inicio');
+        const prefiereMenosMovimiento = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const enCrear = () => raiz.classList.contains('con-crear');
+        const seVe = el => !!(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+
         // Reveal en scroll
         const revealElements = document.querySelectorAll(".reveal");
         function revelarTodo() { revealElements.forEach(el => el.classList.add("active")); }
@@ -446,26 +697,27 @@
         function ponerMenu(abierto) {
             barra.classList.toggle('menu-open', abierto);
             menuBtn.setAttribute('aria-expanded', abierto);
-            menuBtn.setAttribute('aria-label', abierto ? 'Cerrar menú' : 'Abrir menú');
         }
         menuBtn.addEventListener('click', () => ponerMenu(!barra.classList.contains('menu-open')));
-        document.getElementById('navPanel').addEventListener('click', e => { if (e.target.closest('a')) ponerMenu(false); });
+        // Lo que abre la guía o el asistente no cierra el menú: ahí mismo dice «Abriendo…», o que no alcanzó a abrir.
+        document.getElementById('navPanel').addEventListener('click', e => { const a = e.target.closest('a'); if (a && !a.hasAttribute('onclick')) ponerMenu(false); });
         document.addEventListener('click', e => { if (!barra.contains(e.target)) ponerMenu(false); });
         document.addEventListener('keydown', e => {
-            if (e.key === 'Escape' && barra.classList.contains('menu-open')) { ponerMenu(false); menuBtn.focus(); }
+            if (e.key === 'Escape' && barra.classList.contains('menu-open') && !enCrear()) { ponerMenu(false); menuBtn.focus(); }
         });
 
         // Parallax Hero y Nav
+        const heroContent = document.getElementById("heroContent");
         window.addEventListener("scroll", () => {
             const scrollPos = window.pageYOffset;
             if (window.innerWidth > 768 && !prefiereMenosMovimiento) {
-                document.getElementById("heroContent").style.transform = `translateY(${scrollPos * 0.4}px)`;
-                document.getElementById("heroContent").style.opacity = 1 - (scrollPos / 700);
+                heroContent.style.transform = `translateY(${scrollPos * 0.4}px)`;
+                heroContent.style.opacity = 1 - (scrollPos / 700);
                 
                 const indicator = document.querySelector('.scroll-indicator-pulse');
                 if(indicator) { indicator.style.opacity = scrollPos > 100 ? '0' : '1'; }
             }
-            document.getElementById("mainNav").classList.toggle("scrolled", scrollPos > 24);
+            barra.classList.toggle("scrolled", scrollPos > 24);
         }, { passive: true });
 
         // Partículas conectadas
@@ -475,13 +727,11 @@
             // Solo redimensionar si cambió de verdad (evita parpadeo al mostrar/ocultar la barra de direcciones en móvil)
             if (canvas.width !== window.innerWidth || canvas.height !== window.innerHeight) {
                 canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+                if (prefiereMenosMovimiento) dibujaQuietas();
             }
         }
         let resizeTimer;
         window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(resizeCanvas, 200); });
-        resizeCanvas();
-        const prefiereMenosMovimiento = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        window.dispatchEvent(new Event('scroll')); // la barra toma su fondo si ya habían bajado antes de cargar
 
         const particlesArray = [];
         const numberOfParticles = Math.min(Math.floor(window.innerWidth * window.innerHeight / 10000), 80);
@@ -524,8 +774,14 @@
                 }
             }
         }
+        // Dibujo estático (sin animación continua) para quienes prefieren menos movimiento
+        function dibujaQuietas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = 0; i < particlesArray.length; i++) particlesArray[i].draw();
+            connectParticles();
+        }
 
-        let animacionId = null;
+        let animacionId = null, heroALaVista = true;
 
         function animateParticles() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -536,97 +792,238 @@
             animacionId = requestAnimationFrame(animateParticles);
         }
 
+        // Las llama también asistente.js, al abrirse y al cerrarse. Las partículas solo viven en la portada de siempre
+        // y mientras se ve: unir cada una con todas las demás en cada cuadro es lo que hace pesado un celular.
         function arrancarParticulas() {
-            if (animacionId === null) animateParticles();
+            if (animacionId !== null || raiz.dataset.hero !== 'siempre' || !heroALaVista || document.hidden || enCrear()) return;
+            if (!particlesArray.length) { resizeCanvas(); initParticles(); }
+            if (prefiereMenosMovimiento) dibujaQuietas(); else animateParticles();
         }
         function detenerParticulas() {
             if (animacionId !== null) { cancelAnimationFrame(animacionId); animacionId = null; }
         }
+        if ('IntersectionObserver' in window) {
+            new IntersectionObserver((entradas) => {
+                heroALaVista = entradas[entradas.length - 1].isIntersecting;
+                heroALaVista ? arrancarParticulas() : detenerParticulas();
+            }, { threshold: 0 }).observe(hero);
+        }
+        // Tampoco tiene sentido animar con la pestaña en segundo plano
+        document.addEventListener('visibilitychange', () => { document.hidden ? detenerParticulas() : arrancarParticulas(); });
+        arrancarParticulas();
+        window.dispatchEvent(new Event('scroll')); // la barra toma su fondo si ya habían bajado antes de cargar
 
-        initParticles();
-        if (prefiereMenosMovimiento) {
-            // Dibujo estático (sin animación continua) para quienes prefieren menos movimiento
-            for (let i = 0; i < particlesArray.length; i++) particlesArray[i].draw();
-            connectParticles();
-        } else {
-            arrancarParticulas();
+        // Lo que entra al abrir la página entra una sola vez. Sin esto, volvería a entrar cada vez que se cierra el asistente.
+        setTimeout(() => hero.classList.remove('llega'), 1000);
 
-            // Las partículas solo viven en el hero. Mientras el usuario lee más abajo
-            // no hay nada que mostrar, y unir cada partícula con todas las demás en
-            // cada cuadro es justo lo que hace que el scroll se sienta pesado.
-            const hero = document.querySelector('.hero');
-            if (hero && 'IntersectionObserver' in window) {
-                new IntersectionObserver((entradas) => {
-                    entradas[0].isIntersecting ? arrancarParticulas() : detenerParticulas();
-                }, { threshold: 0 }).observe(hero);
+        /* ---------- La tarjeta de la bienvenida ----------
+           Se llena sola una vez, como se va a llenar la de la persona: nombre, foto e historia. */
+        const muestra = document.getElementById('muestra');
+        const PARTES = [[600, 'con-nombre'], [2100, 'con-foto'], [3300, 'con-historia'], [3500, 'con-luz'], [4700, 'termino']];
+        let relojes = [];
+        function terminaMuestra() {
+            relojes.forEach(clearTimeout); relojes = [];
+            PARTES.forEach(p => muestra.classList.add(p[1]));
+        }
+        function cuentaMuestra(espera) {
+            relojes.forEach(clearTimeout);
+            muestra.classList.add('de-una');
+            PARTES.forEach(p => muestra.classList.remove(p[1]));
+            muestra.offsetWidth;                         // que se borre de una vez, sin deshacer el dibujo a la vista
+            muestra.classList.remove('de-una');
+            relojes = PARTES.map(p => setTimeout(() => muestra.classList.add(p[1]), p[0] - (espera || 0)));
+        }
+        const apura = () => { if (relojes.length && !muestra.classList.contains('termino')) terminaMuestra(); };
+        if (prefiereMenosMovimiento) terminaMuestra();
+        else if (raiz.dataset.hero === 'bienvenida' && !enCrear()) {
+            if (document.hidden) document.addEventListener('visibilitychange', () => cuentaMuestra(), { once: true }); else cuentaMuestra();
+        } else terminaMuestra();
+        ['pointerdown', 'touchmove', 'wheel', 'scroll', 'keydown'].forEach(e => window.addEventListener(e, apura, { passive: true }));
+        document.getElementById('otraVez').addEventListener('click', e => {
+            cuentaMuestra(400);
+            if (seVe(muestra.closest('.ver').querySelector('h1'))) muestra.closest('.ver').querySelector('h1').focus({ preventScroll: true });
+        });
+
+        /* ---------- Qué se ve arriba ---------- */
+        const tituloDeAhora = () => hero.querySelector('.ver-' + raiz.dataset.hero + ' h1');
+        function enfocaTitulo() { const t = tituloDeAhora(); if (t) t.focus({ preventScroll: t.getBoundingClientRect().top > 0 }); }
+        function cambiaA(cual, suave) {
+            if (raiz.dataset.hero === cual) return;
+            hero.classList.remove('llega');
+            raiz.dataset.hero = cual;
+            if (cual === 'siempre') arrancarParticulas(); else detenerParticulas();
+            if (!suave || enCrear()) return;
+            hero.classList.add('cambia');
+            setTimeout(() => hero.classList.remove('cambia'), 300);
+        }
+        document.getElementById('ahoraNo').addEventListener('click', e => {
+            // Van las dos marcas: la del aparato, que sirve sin señal, y la del servidor, porque Safari borra la otra a los 7 días.
+            if (window.Registro) Registro.marcaGuia();
+            else {
+                try { localStorage.setItem('legados_guia_vista', '1'); }          // registro.js la manda apenas llega
+                catch (x) { fetch('/api/guia_vista', { method: 'POST' }).catch(() => {}); }
             }
+            LEGADOS.guiaVista = true;                    // de última: marcaGuia() no manda nada si ya la ve puesta
+            cambiaA('siempre', e.detail > 0);
+            window.scrollTo(0, 0);
+            enfocaTitulo();
+        });
 
-            // Tampoco tiene sentido animar con la pestaña en segundo plano
-            document.addEventListener('visibilitychange', () => {
-                document.hidden ? detenerParticulas() : arrancarParticulas();
+        const aparato = window.matchMedia('(pointer: fine)').matches ? 'este computador' : Math.min(screen.width, screen.height) >= 600 ? 'esta tableta' : 'este celular';
+        document.querySelector('[data-aparato]').textContent = 'en ' + aparato;
+        const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+        const LLEGA_A = x => x.identificador || x.reg;
+        const suDireccion = x => '/crear' + (x.identificador ? '?h=' + encodeURIComponent(x.identificador) + (x.paso ? '#paso-' + x.paso : '') : '');
+        function etiqueta(x) {
+            if (x.estado === 'borrador') return 'Sin publicar';
+            if (x.estado === 'retirado') return 'En revisión';
+            const d = /^(\d{4})-(\d\d)-(\d\d)/.exec(x.se_borra_el || '');
+            if (d) return 'Se borra el ' + (+d[3]) + ' de ' + MESES[d[2] - 1] + ' de ' + d[1];
+            return x.estado === 'publicado' && x.a_la_vista !== false ? 'Publicado' : 'Solo para la familia';
+        }
+        function hazNodo(que, clase, texto) {
+            const n = document.createElement(que);
+            if (clase) n.className = clase;
+            if (texto !== undefined) n.textContent = texto;
+            return n;
+        }
+        const registroDe = x => !x.reg ? null : window.Registro ? Registro.busca(x.reg) : Portada.locales().find(r => r.reg === x.reg);
+        /* La del servidor, o la que todavía espera señal en el aparato. Si ninguna abre, queda el dibujo de luz. */
+        function ponFoto(circulo, x) {
+            let foto = x.foto || '', recorte = null;
+            const r = window.Preguntas && registroDe(x);
+            if (r) { const f = Preguntas.fotoDe(r); if (f.foto) { foto = f.foto; recorte = f.recorte; } }
+            circulo.textContent = ''; circulo.classList.remove('con-foto');
+            if (!foto) return;
+            if (typeof foto !== 'string') { Foto.pon(circulo, foto, recorte); return; }
+            const img = hazNodo('img', 'foto-puesta entera');
+            img.alt = '';
+            img.onload = () => circulo.classList.add('con-foto');
+            img.onerror = () => img.remove();
+            img.src = foto;
+            circulo.appendChild(img);
+        }
+        function quitar(boton, x) {
+            Crear.quitar(boton, LLEGA_A(x));
+        }
+        function pintaEmpezado(x) {
+            const caja = hero.querySelector('.ver-empezado'), $ = q => caja.querySelector(q), r = registroDe(x);
+            ponFoto($('.circulo'), x);
+            $('.nombre').textContent = x.nombre || '';
+            const fechas = (r && r.datos && r.datos.fechas) || '';
+            if (window.Fechas) Fechas.pinta($('.fechas'), fechas); else $('.fechas').textContent = fechas;
+            $('.renglon').textContent = x.renglon;
+            const seguir = $('[data-que="seguir"]'), fuera = $('[data-que="quitar"]');
+            if (!seguir.hasAttribute('aria-disabled')) seguir.textContent = 'Seguir con el homenaje de ' + (x.nombres || x.nombre);
+            seguir.href = suDireccion(x);
+            seguir.onclick = () => { Crear.asistente(seguir, x.paso, LLEGA_A(x)); return false; };
+            if (!fuera.hasAttribute('aria-disabled')) fuera.textContent = 'Quitar de ' + aparato;
+            fuera.onclick = () => quitar(fuera, x);
+        }
+        function hazFila(x) {
+            const li = hazNodo('li'), circulo = hazNodo('span', 'circulo'), sinPublicar = x.estado === 'borrador';
+            circulo.setAttribute('aria-hidden', 'true');
+            ponFoto(circulo, x);
+            const quien = hazNodo(sinPublicar ? 'span' : 'a', 'quien' + (sinPublicar ? '' : ' abre'));
+            quien.append(hazNodo('b', '', x.nombre || ''), hazNodo('small', '', etiqueta(x)));
+            const fuera = hazNodo('button', 'enlace quitar', 'Quitar de ' + aparato);
+            fuera.type = 'button'; fuera.dataset.que = 'quitar';
+            fuera.setAttribute('aria-label', 'Quitar de ' + aparato + ' el homenaje de ' + (x.nombre || ''));
+            fuera.onclick = () => quitar(fuera, x);
+            let final;
+            if (sinPublicar) {
+                final = hazNodo('a', 'btn btn-gold btn-chico abre', 'Seguir');
+                final.href = suDireccion(x);
+                final.setAttribute('aria-label', 'Seguir con el homenaje de ' + (x.nombre || ''));
+                final.onclick = () => { Crear.asistente(final, x.paso, LLEGA_A(x)); return false; };
+                final.dataset.que = 'abre';
+            } else {
+                quien.href = x.url; quien.dataset.que = 'abre';
+                final = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                final.setAttribute('class', 'flecha'); final.setAttribute('viewBox', '0 0 24 24'); final.setAttribute('aria-hidden', 'true');
+                final.innerHTML = '<path d="m9.500 5.500 6.500 6.500-6.500 6.500" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>';
+            }
+            li.append(circulo, quien, final, fuera);
+            return li;
+        }
+        /* Cada fila se rehace solo si cambió lo suyo: así no se pierde el foco ni el «Abriendo…» de la que se tocó. */
+        const filas = new Map();
+        function pintaLista(lista) {
+            const ul = hero.querySelector('.ver-lista ul'), quedan = new Set();
+            lista.forEach((x, i) => {
+                const clave = x.reg || x.identificador, r = window.Preguntas && registroDe(x), suya = r && Preguntas.fotoDe(r).foto;
+                const firma = JSON.stringify([x.identificador, x.nombre, x.estado, x.foto, x.url, x.paso, x.se_borra_el, x.a_la_vista, suya ? suya.src || suya : '']);
+                let f = filas.get(clave) || filas.get(x.identificador);
+                if (!f || f.firma !== firma) {
+                    const li = hazFila(x), foco = f && f.li.contains(document.activeElement) && document.activeElement.dataset.que;
+                    if (f) f.li.replaceWith(li);
+                    if (foco) { const n = li.querySelector('[data-que="' + foco + '"]'); if (n) n.focus({ preventScroll: true }); }
+                    f = { li: li, firma: firma };
+                }
+                filas.delete(x.identificador); filas.set(clave, f); quedan.add(f);
+                if (ul.children[i] !== f.li) ul.insertBefore(f.li, ul.children[i] || null);
             });
+            filas.forEach((f, clave) => { if (!quedan.has(f)) { f.li.remove(); filas.delete(clave); } });
+        }
+        function pinta(suave) {
+            const lista = Crear.lista(), cual = Portada.situacion(lista);
+            if (cual === 'empezado') pintaEmpezado(lista[0]);
+            if (cual === 'lista') pintaLista(lista);
+            cambiaA(cual, suave);
         }
 
+        /* Al volver de la guía con atrás, el marco se encoge hasta la tarjeta de donde salió. */
+        let marcoDeGuia = null;
+        window.addEventListener('popstate', () => {
+            const guia = document.querySelector('[data-crear="guia"]');
+            marcoDeGuia = enCrear() && guia && !guia.hidden && window.Guia && window.Tarjeta ? Tarjeta.caja(Guia.marco) : null;
+        });
+        /* Se quitó uno desde una ventana: cuando la ventana se cierra, si su fila ya no está, el foco va al título. */
+        let faltaFoco = false;
+        // La ventana tarda un momento en irse, y su botón todavía tiene el foco: también cuenta como perdido.
+        const siSePerdio = () => { const a = document.activeElement; if (!a || a === document.body || a.closest('.velo') || !seVe(a)) enfocaTitulo(); };
+        new MutationObserver(() => {
+            if (!faltaFoco || raiz.classList.contains('con-ventana')) return;
+            faltaFoco = false; setTimeout(siSePerdio, 0);
+        }).observe(raiz, { attributes: true, attributeFilter: ['class'] });
+
+        Portada.arranca = function () {
+            pinta();
+            window.addEventListener('load', () => pinta());
+            // De un homenaje se puede volver con atrás a la página guardada: lo que cambió allá ya está en el aparato.
+            window.addEventListener('pageshow', e => { if (e.persisted) pinta(); });
+            Crear.alCambiar(e => {
+                pinta();
+                if (e.que === 'quitado' || e.que === 'borrado') faltaFoco = true;
+                if (e.que !== 'cerrado' && e.que !== 'lista') return;
+                if (e.que === 'cerrado') terminaMuestra();
+                const desdeMenu = document.getElementById('navPanel').contains(document.activeElement);
+                ponerMenu(false);
+                if (desdeMenu && seVe(menuBtn)) menuBtn.focus({ preventScroll: true });
+                if (e.que === 'lista') { window.scrollTo(0, 0); return enfocaTitulo(); }
+                if (marcoDeGuia && raiz.dataset.hero === 'bienvenida') Tarjeta.crece(marcoDeGuia, muestra.querySelector('.ejemplo'), 320);
+                marcoDeGuia = null;
+                siSePerdio();
+            });
+        };
+
         // LÓGICA DEL BUZÓN HACIA WHATSAPP
+        // Es un enlace y no una ventana que se abre: dentro de WhatsApp o Facebook las ventanas no abren.
         const btnBuzon = document.getElementById('btnEnviarBuzon');
         const inputBuzon = document.getElementById('mensajeBuzon');
-
-        btnBuzon.addEventListener('click', () => {
+        function ponMensaje() {
             const mensajeUsuario = inputBuzon.value.trim();
-            const numeroWhatsApp = "573203574674"; 
-            
             let mensajeFinal = "Hola Legados Angels, quiero crear un memorial.";
-            
             if (mensajeUsuario !== "") {
                 mensajeFinal = `Hola Legados Angels, quiero comenzar un memorial. Este es un mensaje que escribí para mi ser querido:\n\n"${mensajeUsuario}"\n\n¿Cuáles son los siguientes pasos?`;
             }
+            btnBuzon.href = btnBuzon.href.split('?')[0] + '?text=' + encodeURIComponent(mensajeFinal);
+        }
+        inputBuzon.addEventListener('input', ponMensaje);
+        window.addEventListener('pageshow', ponMensaje);   // el navegador puede devolver lo que ya estaba escrito
+    </script>
 
-            const urlWhatsApp = `https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(mensajeFinal)}`;
-            window.open(urlWhatsApp, '_blank', 'noopener');
-        });
-        // LÓGICA DEL EASTER EGG (Blindado para iPhone y Android)
-        const secretLogo = document.getElementById('secretLogo');
-        let pressTimer;
-
-        const startPress = (e) => {
-            // ¡MAGIA NEGRA!: Esto bloquea la lupa de iOS y el menú de Android
-            if (e.type === 'touchstart') {
-                e.preventDefault(); 
-            }
-            
-            // Feedback Visual: Se hunde
-            secretLogo.style.transform = 'scale(0.92)';
-            secretLogo.style.opacity = '0.6';
-            secretLogo.style.transition = 'transform 1.5s linear, opacity 1.5s linear';
-
-            pressTimer = setTimeout(() => {
-                // Feedback Háptico para Android
-                if (navigator.vibrate) {
-                    navigator.vibrate([50, 100, 50]); 
-                }
-                
-                // Redirección forzada (Usamos 'replace' para evitar fallos de caché)
-                window.location.replace('/admin/');
-            }, 1500); 
-        };
-
-        const cancelPress = () => {
-            clearTimeout(pressTimer);
-            // Vuelve a la normalidad
-            secretLogo.style.transform = 'scale(1)';
-            secretLogo.style.opacity = '1';
-            secretLogo.style.transition = 'transform 0.2s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.2s cubic-bezier(0.23, 1, 0.32, 1)';
-        };
-
-        // Eventos para Celular (El 'passive: false' es VITAL aquí)
-        secretLogo.addEventListener('touchstart', startPress, { passive: false });
-        secretLogo.addEventListener('touchend', cancelPress, { passive: false });
-        secretLogo.addEventListener('touchcancel', cancelPress);
-
-        // Eventos para PC
-        secretLogo.addEventListener('mousedown', startPress);
-        secretLogo.addEventListener('mouseup', cancelPress);
-        secretLogo.addEventListener('mouseleave', cancelPress);
-        </script>
+    {% include 'crear.html' %}
+    <script>Portada.arranca();</script>
 </body>
 </html>

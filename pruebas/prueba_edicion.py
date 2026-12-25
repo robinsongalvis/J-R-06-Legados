@@ -79,6 +79,34 @@ def prueba_64_uno_de_antes_no_la_lleva():
     assert base.fila(h.id).ultima_edicion is None
 
 
+def prueba_el_mismo_momento_dos_veces():
+    """Si la respuesta se pierde, el celular lo manda otra vez: queda uno solo. En los de antes, como hoy."""
+    import database
+    for familia in (True, False):
+        h = siembra("publicado", familia=familia, **p.CON_CLAVE)
+        c = p.con_clave()
+        for anio in ("1981", "1981", "1982"):
+            dice(c.post(f"/agregar_momento/{h.identificador}", json={"titulo": "El viaje", "anio": anio, "descripcion": "En bus."}), 200)
+        with database.SessionLocal() as db:
+            anios = sorted(m.anio for m in db.query(database.MomentoInolvidable).filter_by(perfil_id=h.id, titulo="El viaje"))
+        assert anios == (["1981", "1982"] if familia else ["1981", "1981", "1982"]), anios
+
+
+def prueba_una_foto_de_su_galeria_para_alguien():
+    """El formulario de una persona deja escoger una foto de la galería: se guarda, y ni quitar a la persona ni quitar la foto daña lo otro."""
+    import database
+    h, otro = siembra("publicado"), siembra("publicado")
+    c = p.con_llave(h)
+    with database.SessionLocal() as db:
+        suya, ajena = (db.get(database.FotoGaleria, x.foto_id).url_foto for x in (h, otro))
+    esta = lambda url: any(base.nube.direccion(cual, tipo) == url for tipo, cual in base.nube.archivos)
+    nuevo = dice(c.post(f"/api/familiar/{h.identificador}", json={"nombre": "Luz", "relacion": "Prima", "foto_url": suya}), 200)["id"]
+    dice(c.put(f"/api/familiar/{h.familiar_id}", json={"nombre": "Marta", "relacion": "Hija", "foto_url": suya}), 200)
+    dice(c.post(f"/api/familiar/{h.identificador}", json={"nombre": "Eva", "relacion": "Prima", "foto_url": ajena}), 400)
+    dice(c.delete(f"/api/familiar/{nuevo}"), 200)
+    assert esta(suya), "quitar a la persona se llevó la foto de la galería"
+
+
 def _pariente(memorial, **mas):
     return dict({"nombre": "Pedro Díaz", "relacion": "Hermano", "memorial_id": memorial}, **mas)
 

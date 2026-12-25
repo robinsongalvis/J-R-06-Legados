@@ -1598,6 +1598,9 @@ class ResponsableDatos(DeLaFamilia):
 class LlaveEscrita(DeLaFamilia):
     llave: str
 
+class LlaveNueva(DeLaFamilia):
+    llave: str = ""
+
 class CualHomenaje(DeLaFamilia):
     identificador: str
 
@@ -1987,9 +1990,11 @@ def datos_pagina(request: Request, perfil, db) -> dict:
     datos = _lo_del_homenaje(request, perfil, quien, len(perfil.fotos_galeria))   # la página ya las trajo
     if not quien:
         datos.update(se_borra_el=None, quitado_el=None, plan="")
-    ofrece = quien == "llave" and datos["pago"] is not None and datos["pago"]["estado"] == "pendiente"
-    return {**datos, "planes": planes.para_elegir() if ofrece else [], "ayuda": datos_ayuda(perfil),
-            "topes": topes_de(planes.plan_de(perfil), perfil.creado_por != "familia")}
+    pago = datos["pago"]
+    # Mientras no se haya pagado se puede escoger; con el básico pagado, se ofrece pasar al otro.
+    ofrece = quien == "llave" and pago is not None and (pago["estado"] == "pendiente" or pago["subir"] is not None)
+    return {**datos, "planes": planes.para_elegir() if ofrece else [], "diasParaPagar": planes.DIAS_PARA_PAGAR if ofrece else None,
+            "ayuda": datos_ayuda(perfil), "topes": topes_de(planes.plan_de(perfil), perfil.creado_por != "familia")}
 
 
 @app.post("/api/homenajes", dependencies=DE_LA_FAMILIA)
@@ -2246,10 +2251,13 @@ def ver_enlace(request: Request):
 
 
 @app.post("/api/homenajes/{identificador}/enlace", dependencies=DE_LA_FAMILIA)
-def cambiar_enlace(request: Request, response: Response):
+def cambiar_enlace(request: Request, response: Response, datos: Optional[LlaveNueva] = None):
     perfil = _su_homenaje(request)
     exigir_llave(request, perfil)
-    llave = creacion.enlace_nuevo(perfil.id)
+    try:
+        llave = creacion.enlace_nuevo(perfil.id, datos.llave if datos else "")
+    except ValueError as error:
+        raise _mal(str(error))
     poner_llave(response, request, perfil.id, llave)
     return _enlace_privado(request, llave)
 
@@ -2665,6 +2673,9 @@ def agregar_momento(identificador: str, momento: MomentoNuevo, request: Request,
     if not perfil: raise HTTPException(status_code=404)
     validar_pin_o_admin(request, perfil)
     _revisar_momento(momento, perfil)
+    # Si la respuesta se perdió, el mismo momento llega otra vez: queda uno solo. Los de antes siguen como estaban.
+    if perfil.creado_por == "familia" and db.query(database.MomentoInolvidable).filter_by(perfil_id=perfil.id, anio=momento.anio, titulo=momento.titulo, descripcion=momento.descripcion).first():
+        return {"mensaje": "Momento agregado"}
     nuevo_momento = database.MomentoInolvidable(anio=momento.anio, titulo=momento.titulo, descripcion=momento.descripcion, perfil_id=perfil.id)
     db.add(nuevo_momento)
     db.commit()
@@ -2732,12 +2743,15 @@ def comentar_foto(foto_id: int, comentario: ComentarioNuevo, request: Request, t
     if not foto: raise HTTPException(status_code=404)
     nuevo_comentario = database.ComentarioFoto(texto=comentario.texto[:120], foto_id=foto.id)
     db.add(nuevo_comentario)
+    db.flush()
+    numero = nuevo_comentario.id
     db.commit()
     if foto.perfil:
         # Antes de guardar, por lo mismo que en dejar_mensaje.
         tareas.add_task(notificaciones.avisar_nuevo_recuerdo, foto.perfil.id, "comentario", "Alguien", comentario.texto)
         registrar_interaccion(foto.perfil, db)
-    return {"mensaje": "Comentario agregado"}
+    # Con el número, la familia puede quitar uno que acaba de escribir sin volver a abrir la página.
+    return {"mensaje": "Comentario agregado", "id": numero}
 
 # ==========================================
 # LA GUÍA Y LOS AVISOS DE UN PROBLEMA
@@ -2975,7 +2989,7 @@ def ver_perfil(request: Request, identificador: str, db: Session = Depends(get_d
     for foto in fotos_db:
         corazones = foto.likes or 0
         total_corazones_galeria += corazones
-        comentarios_feed = [{"texto": c.texto or ""} for c in list(foto.comentarios)[-3:]]
+        comentarios_feed = [{"id": c.id, "texto": c.texto or ""} for c in list(foto.comentarios)[-3:]]
         fotos_feed.append({"id": foto.id, "url": foto.url_foto, "likes": corazones, "comentarios": comentarios_feed})
 
     # El bloque se llama "Recuerdo de hoy", así que tiene que ser el de hoy: antes
@@ -3614,9 +3628,9 @@ def _anotar_familiar(db: Session, familiar, datos: FamiliarRequest, perfil):
                                     else "El identificador del memorial es demasiado largo.")
             if campo == "memorial_id":
                 valor = _revisar_enlace(db, familiar.memorial_id or "", valor)
-            # En los de familia, solo una foto que ella subió: con otra dirección cualquiera, cada visita la pediría a un sitio ajeno.
+            # En los de familia, solo una foto que ella subió, para esa persona o a su galería: con otra dirección cualquiera, cada visita la pediría a un sitio ajeno.
             if (campo == "foto_url" and valor and valor != familiar.foto_url and perfil is not None
-                    and perfil.creado_por == "familia" and not subidas.esta_en(valor, subidas.carpeta_de(perfil) + "familiares/")):
+                    and perfil.creado_por == "familia" and not subidas.esta_en(valor, subidas.carpeta_de(perfil))):
                 raise _mal(NO_SE_LEYO)
             setattr(familiar, campo, valor[:largo])
     if "orden" in mandados:

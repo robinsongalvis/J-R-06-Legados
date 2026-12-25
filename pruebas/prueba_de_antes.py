@@ -210,7 +210,8 @@ DISTINTO = {
     "momento sin título": (200, 400), "momento sin año": (422, 200), "un familiar que lleva a nada": (200, 400),
     "un libro entero": (200, 400), "11 mensajes en un minuto": (429, 200), "/docs": (200, 404),
 }
-NUEVOS = {"/api/verificar_pin/{identificador}": {"puede_reconocer"}, "/subir_fotos/{identificador}": {"fallaron"}}
+NUEVOS = {"/api/verificar_pin/{identificador}": {"puede_reconocer"}, "/subir_fotos/{identificador}": {"fallaron"},
+          "/api/comentar_foto/{foto_id}": {"id"}}            # para poder quitar lo que se acaba de escribir
 NO_ESTABA = {"no existe GET /generar_qr/{identificador}": "Perfil no encontrado", "no existe POST /dejar_mensaje/{identificador}": "Not Found"}
 # Los enlaces de compartir ya no salen de la dirección con que se abrió, sino de URL_PUBLICA (3.9).
 _COMPARTIR = re.compile(r'(<meta (?:property="og:|name="twitter:)[^>]*content=")https://(?:testserver|j-r-legados\.onrender\.com)/')

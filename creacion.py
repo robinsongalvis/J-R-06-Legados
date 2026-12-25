@@ -373,12 +373,21 @@ def crear_borrador(llave: str, nombres: str, apellidos: str = "") -> tuple:
     raise NoAhora(NO_ALCANZO, esperar=2)
 
 
-def enlace_nuevo(perfil_id: int) -> str:
-    """Una llave nueva. La anterior deja de abrir en ese momento."""
-    llave = llave_nueva()
-    with database.engine.begin() as conn:
-        hubo = conn.execute(text("UPDATE perfiles SET llave_hash=:huella WHERE id=:id AND coalesce(estado,'')<>'borrando'"),
-                            {"huella": huella_llave(llave), "id": perfil_id}).rowcount
+def enlace_nuevo(perfil_id: int, llave: str = "") -> str:
+    """Una llave nueva. La anterior deja de abrir en ese momento.
+
+    Puede traerla el celular, como al crear: si la respuesta se pierde por la
+    señal, él ya la conoce y no se queda sin permiso.
+    """
+    if llave and not llave_valida(llave):
+        raise ValueError("No pudimos leer lo que enviaste. Inténtalo otra vez.")
+    llave = llave or llave_nueva()
+    try:
+        with database.engine.begin() as conn:
+            hubo = conn.execute(text("UPDATE perfiles SET llave_hash=:huella WHERE id=:id AND coalesce(estado,'')<>'borrando'"),
+                                {"huella": huella_llave(llave), "id": perfil_id}).rowcount
+    except IntegrityError:      # esa llave ya abre otro homenaje
+        raise ValueError("No pudimos leer lo que enviaste. Inténtalo otra vez.")
     if not hubo:
         raise NoEsta()
     return llave

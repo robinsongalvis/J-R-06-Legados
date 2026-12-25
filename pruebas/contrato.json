@@ -10,6 +10,7 @@
     "respuesta en null quiere decir que no es JSON: respuesta_tipo dice qué es.",
     "entrada con entrada_tipo multipart/form-data: las claves son los nombres de los campos y los valores, archivos.",
     "Las rutas de hoy que no están en esta lista no cambian su entrada ni su respuesta, pero la guardia y los errores comunes también valen para ellas. /docs, /redoc y /openapi.json contestan 404.",
+    "POST /api/homenajes/{identificador}/enlace también recibe, si quiere, {\"llave\": 32 hexadecimales}: la llave nueva la pone el celular y, si la respuesta se pierde, ya la tiene.",
     "Un null del ejemplo puede traer un valor en otro momento: ver la tabla de cada objeto en ESPEC_SERVIDOR.md."
   ],
   "errores_comunes": {
@@ -3087,6 +3088,7 @@
         "arbol_pdf": true
       },
       "planes": [],
+      "diasParaPagar": null,
       "a_la_vista": true,
       "pago": {
         "estado": "pagado",
