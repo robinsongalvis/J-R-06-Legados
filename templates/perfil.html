@@ -1025,7 +1025,7 @@
             .gallery-item { break-inside: avoid; }
             .velas-muro-grid { --por-fila: 5; }
             #qr-print { display: block !important; text-align: center; padding: var(--esp-5) var(--esp-4); page-break-before: always; }
-            #qr-print canvas { margin:0 auto; display: block; }
+            #qr-print img { margin: 0 auto; display: block; width: 45mm; }
             #qr-print p { font-size: 12pt; margin-top: var(--esp-2); color: #333; }
             .mapa-section { page-break-inside: avoid; }
             #mapaLeaflet { display: none !important; }
@@ -1855,10 +1855,10 @@
         </div>
 
         <!-- QR visible solo en impresión -->
-        {% if not de_familia or hom.direccion_qr %}<div id="qr-print">
-            <canvas id="qrCanvas"></canvas>
+        {% if codigo_qr %}<div id="qr-print">
+            <img src="{{ codigo_qr }}" alt="Código QR de este homenaje">
             <p>Escanea para visitar el {% if de_familia %}homenaje{% else %}memorial digital{% endif %} de <strong>{{ nombre }}</strong></p>
-            <small style="color:#666;">{{ og_url if og_url is defined else '/perfil/' ~ identificador }}</small>
+            <small style="color:#666;">{{ direccion_qr }}</small>
         </div>{% endif %}
 
         <div style="text-align: center; padding: var(--esp-6) var(--esp-4) var(--esp-4); margin-top: var(--esp-4); border-top: 1px solid var(--border-soft);" data-aos="fade-up">
@@ -4505,10 +4505,7 @@
         // 📄 LIBRO DEL LEGADO (PDF/PRINT)
         // =====================================
         function imprimirLibroLegado() {
-            const espera = [], canvas = document.getElementById('qrCanvas');
-            if (typeof QRCode !== 'undefined' && canvas && !canvas.getAttribute('data-qr-done')) {
-                espera.push(new Promise(sigue => QRCode.toCanvas(canvas, window.location.href, { width: 150, margin:2 }, () => { canvas.setAttribute('data-qr-done', '1'); sigue(); })));
-            }
+            const espera = [];
             const arbol = visorArbol.listoParaPapel(); if (arbol) espera.push(arbol);
             const fotos = galeriaEntera(); if (fotos) espera.push(fotos);
             if (!espera.length) return window.print();
@@ -6370,19 +6367,24 @@
 
         // ──── El código para la placa ────
         const porEntregar = h => LLAVE && !h.direccion_qr && !!h.pago && h.pago.estado === 'pendiente' && !!h.pago.whatsapp;
-        const CUANDO = 'Te lo entregamos cuando se reciba el pago.', LEE = 'Quien lo apunte con la cámara de su celular llega a este homenaje.';
+        const CUANDO = 'Te lo entregamos cuando se reciba el pago.', LEE = 'Quien le apunte con la cámara de su celular llega a este homenaje.';
         function codigo(op) {
             if (!H.direccion_qr) return F.abre('El código para la placa', [
                 n('p', CUANDO), n('p', LEE), F.afuera('Escribirnos por WhatsApp', H.pago.whatsapp, '.btn-gold'), boton('Volver', 'btn-texto', () => Ventana.cierra())
             ], op);
+            {% if codigo_qr is defined and codigo_qr %}
+            const caja = n('div.permiso', { tabindex: -1 });
+            const laPlaca = () => {
+                if (caja.contains(document.activeElement)) caja.focus({ preventScroll: true });      // el botón que se tocó se va
+                caja.replaceChildren(n('img.codigo', { src: '/api/qr/' + ID_PERFIL + '/imagen', alt: 'La placa de este homenaje, con su código', width: 240, height: 320, onerror: () => caja.replaceChildren(
+                    n('p', { role: 'alert' }, 'No pudimos mostrar la placa. Inténtalo en un momento.'), boton('Volver a intentar', 'btn-secondary', laPlaca)) }));
+            };
+            laPlaca();
+            {% endif %}
             F.abre('El código para la placa', [
                 n('p', LEE + (H.a_la_vista ? '' : ' Ahora mismo solo lo ve la familia.')),
-                {% if codigo_qr is defined and codigo_qr %}n('img.codigo', { src: '/api/qr/' + ID_PERFIL + '/imagen', alt: 'El código de este homenaje', width: 240, height: 240 }),{% endif %}
-                F.afuera('Imprimirlo', '/generar_qr/' + ID_PERFIL, '.btn-gold'),
-                {% if codigo_qr is defined and codigo_qr %}
-                n('a.btn.btn-secondary', { href: '/api/qr/' + ID_PERFIL + '/imagen', download: '' }, 'Guardar la imagen'),
-                F.conLlave && n('a.btn.btn-secondary', { href: '/api/qr/' + ID_PERFIL + '/placa', download: '' }, 'El archivo para quien hace la placa'),
-                {% endif %}
+                {% if codigo_qr is defined and codigo_qr %}caja,{% endif %}
+                F.afuera('Escoger la placa', '/generar_qr/' + ID_PERFIL, '.btn-gold')
             ], op);
         }
         // Sin dirección propia no se ofrece: un código impreso que no abre ya no se puede corregir.
@@ -6588,7 +6590,5 @@
     </script>
     {% endif %}
     {% endif %}
-    <!-- QRCode.js (para PDF) -->
-    <script src="https://unpkg.com/qrcode@1.5.1/build/qrcode.js"></script>
 </body>
 </html>

@@ -23,6 +23,7 @@ import traceback
 import ipaddress
 import unicodedata
 from collections import OrderedDict, defaultdict
+from contextlib import contextmanager, nullcontext
 from functools import lru_cache, partial
 from urllib.parse import urljoin, urlsplit
 import httpx
@@ -217,6 +218,8 @@ import creacion
 import cuadro
 import database
 import notificaciones
+import placa
+import placa_codigo
 import planes
 import respaldo
 import subidas
@@ -3106,28 +3109,205 @@ def ver_perfil(request: Request, identificador: str, db: Session = Depends(get_d
         "familiares": _sin_enlaces_cerrados(db, _familiares_en_orden(perfil)),
         "homenaje": datos_pagina(request, perfil, db),
     }
+    # La misma dirección que ve la familia en la página: vacía mientras el código no se entregue.
+    direccion_placa = datos_diccionario["homenaje"]["direccion_qr"]
+    datos_diccionario.update(direccion_qr=direccion_placa, codigo_qr=codigo_para_papel(direccion_placa))
 
     pagina_html = templates.TemplateResponse("perfil.html", {"request": request, **datos_diccionario})
     if es_visita and not request.cookies.get(nombre_cookie): pagina_html.set_cookie(key=nombre_cookie, value="visitado", max_age=86400)
     _renovar_galletas(pagina_html, request, perfil)
     return pagina_html
 
-@app.get("/generar_qr/{identificador}")
-def generar_qr_elegante(identificador: str, request: Request, db: Session = Depends(get_db)):
-    perfil = db.query(database.PerfilDifunto).filter(database.PerfilDifunto.identificador == identificador).first()
-    if not perfil: raise HTTPException(status_code=404, detail="Perfil no encontrado")
-    if creacion.estado_de(perfil) == "borrador":
+# ==========================================
+# LA PLACA Y SU CÓDIGO
+# ==========================================
+EJEMPLOS_FRASE = "Siempre en nuestra memoria.", "Gracias por tu vida.", "Mi historia no termina aquí."
+DEL_TALLER = {"taller": "taller.pdf", "pdf": "placa.pdf", "svg": "placa.svg", "png": "placa.png"}
+_placas_listas, _turno_placas = OrderedDict(), threading.Lock()
+MAX_PLACAS, MAX_PESO_PLACAS, VIDA_PLACA = 24, 6 * 1024 * 1024, 600
+# Quien espera el turno ocupa uno de los cuarenta puestos con que se atiende todo el sitio. Sin este tope, en un rato de
+# muchas placas a la vez no abría ninguna otra página.
+_fila_placas = threading.BoundedSemaphore(6)
+
+
+def _placa_lista(clave: str):
+    with _turno_placas:
+        cuando, hecho = _placas_listas.get(clave, (0, None))
+    return hecho if time.time() - cuando < VIDA_PLACA else None
+
+
+@contextmanager
+def _turno_de_placa():
+    """Lo pesado va de a uno, con las fotos y el árbol para imprimir. Si la fila está llena se dice de una vez."""
+    ocupado = HTTPException(status_code=503, headers={"Retry-After": "10"}, detail="No pudimos prepararlo. Inténtalo en unos minutos.")
+    if not _fila_placas.acquire(blocking=False):
+        raise ocupado
+    try:
+        if not cuadro._de_a_una.acquire(timeout=15):
+            raise ocupado
+        try:
+            yield
+        finally:
+            cuadro._de_a_una.release()
+    finally:
+        _fila_placas.release()
+
+
+def _huella_del_dibujo() -> str:
+    """Un cambio en el dibujo o en las letras estrena archivos solo, sin que nadie borre los de antes."""
+    huella = hashlib.sha256()
+    for camino in (*(m.__file__ for m in (placa, placa_codigo, placa.adornos, placa.letras)), placa.letras.DATOS):
+        with open(camino, "rb") as archivo:
+            huella.update(archivo.read())
+    return huella.hexdigest()
+
+
+_version_placa = _huella_del_dibujo()
+
+
+@app.get("/q/{codigo}")
+@app.get("/Q/{codigo}")
+def abrir_placa(codigo: str, request: Request):
+    """Lo que abre el código. 302 y no 301: el teléfono recordaría para siempre una dirección que puede cambiar."""
+    homenaje = request.scope["homenaje"]
+    if homenaje["estado"] in ("borrador", "borrando"):
         raise _no_esta()
+    return RedirectResponse(f"/perfil/{homenaje['identificador']}", status_code=302, headers={"Cache-Control": "no-store"})
+
+
+def _con_placa(request: Request, db: Session, identificador: str):
+    """El homenaje, si ya puede tener placa. La guardia deja entrar a su familia y al panel a uno que todavía no."""
+    if request.scope["homenaje"]["estado"] in ("borrador", "borrando"):
+        raise _no_esta()
+    return _perfil_o_404(db, identificador)
+
+
+def _para_la_placa(request: Request, db: Session, perfil) -> tuple:
+    """(el nombre con que se le habla, lo que va escrito). Todo sale de la base, nunca de la petición."""
+    nombres, apellidos = creacion.partir_nombre(perfil.nombre, perfil.nombre_corto)
+    return placa.limpia(nombres), {
+        "nombres": nombres, "apellidos": apellidos, "fechas": perfil.fechas or "",
+        # No es _direccion_del_codigo: el panel también la saca antes del pago, y quien llega aquí ya pasó por esa regla.
+        "direccion": creacion.direccion_qr(_con_codigo(perfil, db).codigo_qr, base_publica(request))}
+
+
+@app.get("/generar_qr/{identificador}", response_class=HTMLResponse)
+def ver_placa(identificador: str, request: Request, db: Session = Depends(get_db)):
+    perfil = _con_placa(request, db, identificador)
+    quien = _quien_mira(request, perfil)
     if not planes.entrega_codigo(perfil) and not _es_admin(request):
         # A quien no es de la familia no se le dice ni de quién es ni cómo va el pago.
-        quien = _quien_mira(request, perfil)
         pagina = templates.TemplateResponse("codigo_pendiente.html", {
             "request": request, "nombre": perfil.nombre if quien else "",
             "pago": planes.datos_pago(perfil) if quien == "llave" else None,
             "enlace": f"/perfil/{perfil.identificador}" if quien else ""})
         pagina.headers["Cache-Control"] = "no-store"        # al pagar tiene que salir el código, no esta
         return pagina
-    return templates.TemplateResponse("imprimir_qr.html", {"request": request, "url_perfil": str(request.base_url) + f"perfil/{identificador}", "nombre": perfil.nombre})
+
+    saludo, datos = _para_la_placa(request, db, perfil)
+    completo, avisos, problema = placa.limpia(perfil.nombre or ""), [], ""
+    a_la_vista, estado = request.scope["homenaje"]["a_la_vista"], request.scope["homenaje"]["estado"]
+    try:
+        avisos = [placa.fechas_cortas(datos["fechas"])[1]] + placa.compone(**datos)["avisos"]
+    except placa.Aviso as x:
+        problema = str(x)
+    return templates.TemplateResponse("imprimir_qr.html", {
+        "request": request, "nombre": saludo, "completo": completo, "volver": f"/perfil/{perfil.identificador}",
+        "url_perfil": datos["direccion"], "familia": bool(quien), "problema": problema,
+        "cerrado": not a_la_vista, "en_pausa": not a_la_vista and estado == "publicado",
+        "ayuda": notificaciones.enlace_whatsapp(f"Necesito ayuda con la placa de {completo}.") if problema and completo else "",
+        "avisos": [a for a in avisos if a] if quien else [],         # son para quien puede corregirlo
+        "aspectos": placa.ASPECTOS, "ejemplos": EJEMPLOS_FRASE, "largo_frase": placa.LARGO_FRASE,
+        "para_js": {"id": perfil.identificador, "base": f"/api/qr/{perfil.identificador}/", "mensaje":
+                    f"Este es el homenaje a {completo}. Puedes ver sus fotos y dejarle un mensaje: {datos['direccion']}" if a_la_vista else ""},
+    }, headers={"Cache-Control": "private, no-cache"})
+
+
+def _entrega_placa(request, db, identificador, que, aspecto, tamano, frase):
+    """Un archivo de la placa. que vacío: pidieron uno que no existe. tamano en None: el que le toque a ese aspecto."""
+    perfil = _con_placa(request, db, identificador)
+    if not planes.entrega_codigo(perfil) and not _es_admin(request):
+        quien = _quien_mira(request, perfil)
+        if not quien:
+            request.scope.pop("homenaje", None)      # igual a uno que no existe: a una visita no se le cuenta que falta un pago
+            raise _no_esta()
+        raise HTTPException(status_code=403, detail="Te lo entregamos cuando se reciba el pago." if quien == "llave" else
+                            "El código para la placa todavía no está listo.")
+    if que not in placa.PARA_TODOS:
+        validar_pin_o_admin(request, perfil)
+    elif frase and not permiso(request, perfil):
+        raise HTTPException(status_code=403, detail=SIN_PERMISO)     # que nadie arme una placa ajena con lo que quiera
+    tamanos = placa.ASPECTOS[aspecto].tamanos if aspecto in placa.ASPECTOS else ()
+    if tamano is None and tamanos:
+        tamano = tamanos[0]
+    if que == "hoja.pdf" and tamanos:                # para probar en papel sale siempre en claro, que es lo que imprime bien en casa
+        aspecto = "clara"
+    if not que or tamano not in tamanos:
+        raise HTTPException(status_code=400, detail=NO_SE_LEYO)      # nunca otro tamaño callado: se manda a fabricar
+    saludo, datos = _para_la_placa(request, db, perfil)
+    datos["frase"] = placa.limpia(frase)
+    clave = hashlib.sha256(json.dumps([_version_placa, que, aspecto, tamano, saludo, datos], sort_keys=True).encode()).hexdigest()
+    nombre = placa.nombre_archivo(que, datos["nombres"], datos["apellidos"], aspecto, tamano)
+    encabezados = {"ETag": f'"{clave[:32]}"', "Cache-Control": "private, no-cache", "Content-Disposition": f'inline; filename="{nombre}"'}
+    if clave[:32] in request.headers.get("if-none-match", ""):
+        return Response(status_code=304, headers=encabezados)
+
+    hecho = _placa_lista(clave)
+    if hecho is None:
+        # La vista casi no gasta memoria y no hace fila. Tiene su propio tope, más alto: quien escribe la frase despacio
+        # pide una por pausa, y no puede quedarse por eso sin su imagen.
+        vista = que == "vista.svg"
+        _freno(f"{_ip_cliente(request)}:{'vista_placa' if vista else 'placa'}", 80 if vista else 40)
+        db.close()                     # lo que sigue tarda y ya no necesita la base de datos
+        with nullcontext() if vista else _turno_de_placa():
+            hecho = _placa_lista(clave)          # mientras esperaba, otro pudo pedir lo mismo
+            if hecho is None:
+                try:
+                    hecho = placa.archivo(que, saludo, aspecto, tamano, **datos)
+                except placa.Aviso as x:
+                    raise HTTPException(status_code=422, detail=str(x))
+                with _turno_placas:
+                    _placas_listas[clave] = time.time(), hecho
+                    _placas_listas.move_to_end(clave)
+                    while len(_placas_listas) > MAX_PLACAS or sum(len(h) for _, h in _placas_listas.values()) > MAX_PESO_PLACAS:
+                        _placas_listas.popitem(last=False)
+    return Response(hecho, media_type=placa.TIPOS[que.rsplit(".", 1)[1]], headers=encabezados)
+
+
+@app.get("/api/qr/{identificador}/vista")
+def vista_de_la_placa(identificador: str, request: Request, aspecto: str = "clara", tamano: str = "lapida", frase: str = "",
+                      db: Session = Depends(get_db)):
+    return _entrega_placa(request, db, identificador, "vista.svg", aspecto, tamano, frase)
+
+
+@app.get("/api/qr/{identificador}/imagen")
+def imagen_de_la_placa(identificador: str, request: Request, aspecto: str = "clara", frase: str = "", db: Session = Depends(get_db)):
+    return _entrega_placa(request, db, identificador, "imagen.png", aspecto, None, frase)
+
+
+@app.get("/api/qr/{identificador}/hoja")
+def hoja_de_la_placa(identificador: str, request: Request, aspecto: str = "clara", tamano: str = "lapida", frase: str = "",
+                     db: Session = Depends(get_db)):
+    return _entrega_placa(request, db, identificador, "hoja.pdf", aspecto, tamano, frase)
+
+
+@app.get("/api/qr/{identificador}/placa")
+def archivo_de_la_placa(identificador: str, request: Request, tipo: str = "taller", aspecto: str = "clara", tamano: str = "lapida",
+                        frase: str = "", db: Session = Depends(get_db)):
+    return _entrega_placa(request, db, identificador, DEL_TALLER.get(tipo, ""), aspecto, tamano, frase)
+
+
+@lru_cache(maxsize=64)
+def codigo_para_papel(direccion: str) -> str:
+    """El código solo, para la última hoja del libro del homenaje. Vacío mientras no se entregue: el libro sale sin esa hoja."""
+    if not direccion:
+        return ""
+    try:
+        return "data:image/svg+xml;base64," + base64.b64encode(placa_codigo.a_svg(direccion).encode()).decode()
+    except RuntimeError as x:
+        print(x, flush=True)           # una URL_PUBLICA mal puesta no puede tumbar la página del homenaje
+        return ""
+
 
 @app.get("/admin/", response_class=HTMLResponse)
 def panel_admin(request: Request):

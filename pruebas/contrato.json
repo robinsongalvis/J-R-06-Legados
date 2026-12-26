@@ -1057,7 +1057,85 @@
         "Location": "/perfil/rosalba-diaz-perez-6z38wv",
         "Cache-Control": "no-store"
       },
-      "nota": "También /Q/{codigo}. El código da igual en mayúsculas o en minúsculas."
+      "nota": "El código da igual en mayúsculas o en minúsculas."
+    },
+    {
+      "metodo": "GET",
+      "direccion": "/Q/{codigo}",
+      "nueva": true,
+      "seccion": "4.5",
+      "quien": "cualquiera",
+      "entrada": null,
+      "codigo": 302,
+      "respuesta": null,
+      "errores": [
+        {
+          "codigo": 404,
+          "detail": "Este homenaje no se puede ver en este momento",
+          "cuando": "sale como página, con Entrar con la clave o el enlace privado (3.8)"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera"
+      ],
+      "encabezados": {
+        "Location": "/perfil/rosalba-diaz-perez-6z38wv",
+        "Cache-Control": "no-store"
+      },
+      "nota": "Igual a /q/{codigo}: hay lectores que lo ponen todo en mayúsculas."
+    },
+    {
+      "metodo": "GET",
+      "direccion": "/api/qr/{identificador}/vista",
+      "nueva": true,
+      "seccion": "4.5",
+      "quien": "quien pueda ver el homenaje",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": null,
+      "errores": [
+        {
+          "codigo": 404,
+          "detail": "No encontramos este homenaje.",
+          "cuando": "en borrador o mientras se borra, a todos; sin entregar todavía el código, a una visita"
+        },
+        {
+          "codigo": 403,
+          "detail": "Te lo entregamos cuando se reciba el pago.",
+          "cuando": "sin entregar todavía, con la llave"
+        },
+        {
+          "codigo": 403,
+          "detail": "El código para la placa todavía no está listo.",
+          "cuando": "sin entregar todavía, con la clave"
+        },
+        {
+          "codigo": 400,
+          "detail": "No pudimos leer lo que enviaste. Inténtalo otra vez.",
+          "cuando": "un aspecto, un tamaño o un tipo que no existe, o el aspecto piso en el tamaño lapida"
+        },
+        {
+          "codigo": 422,
+          "detail": "La frase no cabe en la placa. Hazla un poco más corta.",
+          "cuando": "lo que no se puede escribir en la placa, cada cosa con su texto"
+        },
+        {
+          "codigo": 429,
+          "detail": "Vamos muy rápido. Espera un momento.",
+          "cuando": "más de 40 dibujos en un minuto",
+          "retry_after": "1 a 60"
+        },
+        {
+          "codigo": 403,
+          "detail": "No tienes permiso para cambiar este homenaje.",
+          "cuando": "con frase, a una visita"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera"
+      ],
+      "respuesta_tipo": "image/svg+xml",
+      "nota": "El dibujo de la pantalla. Recibe aspecto, tamano (lapida o piso) y frase."
     },
     {
       "metodo": "GET",
@@ -1068,12 +1146,114 @@
       "entrada": null,
       "codigo": 200,
       "respuesta": null,
-      "errores": [],
+      "errores": [
+        {
+          "codigo": 404,
+          "detail": "No encontramos este homenaje.",
+          "cuando": "en borrador o mientras se borra, a todos; sin entregar todavía el código, a una visita"
+        },
+        {
+          "codigo": 403,
+          "detail": "Te lo entregamos cuando se reciba el pago.",
+          "cuando": "sin entregar todavía, con la llave"
+        },
+        {
+          "codigo": 403,
+          "detail": "El código para la placa todavía no está listo.",
+          "cuando": "sin entregar todavía, con la clave"
+        },
+        {
+          "codigo": 400,
+          "detail": "No pudimos leer lo que enviaste. Inténtalo otra vez.",
+          "cuando": "un aspecto, un tamaño o un tipo que no existe, o el aspecto piso en el tamaño lapida"
+        },
+        {
+          "codigo": 422,
+          "detail": "La frase no cabe en la placa. Hazla un poco más corta.",
+          "cuando": "lo que no se puede escribir en la placa, cada cosa con su texto"
+        },
+        {
+          "codigo": 429,
+          "detail": "Vamos muy rápido. Espera un momento.",
+          "cuando": "más de 40 dibujos en un minuto",
+          "retry_after": "1 a 60"
+        },
+        {
+          "codigo": 503,
+          "detail": "No pudimos prepararlo. Inténtalo en unos minutos.",
+          "cuando": "otro archivo pesado se está preparando; la vista no espera",
+          "retry_after": "10"
+        },
+        {
+          "codigo": 403,
+          "detail": "No tienes permiso para cambiar este homenaje.",
+          "cuando": "con frase, a una visita"
+        }
+      ],
       "errores_comunes": [
         "cualquiera"
       ],
       "respuesta_tipo": "image/png",
-      "nota": "Archivo codigo-qr-rosalba-diaz.png. En borrador, 404 a todos."
+      "nota": "Archivo placa-rosalba-diaz-perez-clara.png. Recibe aspecto (clara, oscura, grabar o piso) y frase; no recibe tamaño. Sale en línea, con ETag."
+    },
+    {
+      "metodo": "GET",
+      "direccion": "/api/qr/{identificador}/hoja",
+      "nueva": true,
+      "seccion": "4.5",
+      "quien": "quien pueda ver el homenaje",
+      "entrada": null,
+      "codigo": 200,
+      "respuesta": null,
+      "errores": [
+        {
+          "codigo": 404,
+          "detail": "No encontramos este homenaje.",
+          "cuando": "en borrador o mientras se borra, a todos; sin entregar todavía el código, a una visita"
+        },
+        {
+          "codigo": 403,
+          "detail": "Te lo entregamos cuando se reciba el pago.",
+          "cuando": "sin entregar todavía, con la llave"
+        },
+        {
+          "codigo": 403,
+          "detail": "El código para la placa todavía no está listo.",
+          "cuando": "sin entregar todavía, con la clave"
+        },
+        {
+          "codigo": 400,
+          "detail": "No pudimos leer lo que enviaste. Inténtalo otra vez.",
+          "cuando": "un aspecto, un tamaño o un tipo que no existe, o el aspecto piso en el tamaño lapida"
+        },
+        {
+          "codigo": 422,
+          "detail": "La frase no cabe en la placa. Hazla un poco más corta.",
+          "cuando": "lo que no se puede escribir en la placa, cada cosa con su texto"
+        },
+        {
+          "codigo": 429,
+          "detail": "Vamos muy rápido. Espera un momento.",
+          "cuando": "más de 40 dibujos en un minuto",
+          "retry_after": "1 a 60"
+        },
+        {
+          "codigo": 503,
+          "detail": "No pudimos prepararlo. Inténtalo en unos minutos.",
+          "cuando": "otro archivo pesado se está preparando; la vista no espera",
+          "retry_after": "10"
+        },
+        {
+          "codigo": 403,
+          "detail": "No tienes permiso para cambiar este homenaje.",
+          "cuando": "con frase, a una visita"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera"
+      ],
+      "respuesta_tipo": "application/pdf",
+      "nota": "La hoja para probar en papel, siempre en claro. Archivo placa-rosalba-diaz-perez-9x12-para-imprimir.pdf. Recibe aspecto, tamano y frase."
     },
     {
       "metodo": "GET",
@@ -1084,13 +1264,51 @@
       "entrada": null,
       "codigo": 200,
       "respuesta": null,
-      "errores": [],
+      "errores": [
+        {
+          "codigo": 404,
+          "detail": "No encontramos este homenaje.",
+          "cuando": "en borrador o mientras se borra, a todos; sin entregar todavía el código, a una visita"
+        },
+        {
+          "codigo": 403,
+          "detail": "Te lo entregamos cuando se reciba el pago.",
+          "cuando": "sin entregar todavía, con la llave"
+        },
+        {
+          "codigo": 403,
+          "detail": "El código para la placa todavía no está listo.",
+          "cuando": "sin entregar todavía, con la clave"
+        },
+        {
+          "codigo": 400,
+          "detail": "No pudimos leer lo que enviaste. Inténtalo otra vez.",
+          "cuando": "un aspecto, un tamaño o un tipo que no existe, o el aspecto piso en el tamaño lapida"
+        },
+        {
+          "codigo": 422,
+          "detail": "La frase no cabe en la placa. Hazla un poco más corta.",
+          "cuando": "lo que no se puede escribir en la placa, cada cosa con su texto"
+        },
+        {
+          "codigo": 429,
+          "detail": "Vamos muy rápido. Espera un momento.",
+          "cuando": "más de 40 dibujos en un minuto",
+          "retry_after": "1 a 60"
+        },
+        {
+          "codigo": 503,
+          "detail": "No pudimos prepararlo. Inténtalo en unos minutos.",
+          "cuando": "otro archivo pesado se está preparando; la vista no espera",
+          "retry_after": "10"
+        }
+      ],
       "errores_comunes": [
         "cualquiera",
         "permiso_para_cambiar"
       ],
-      "respuesta_tipo": "lo decide crear/qr/",
-      "nota": "El archivo para el taller. En borrador, 404 a todos."
+      "respuesta_tipo": "application/pdf",
+      "nota": "El archivo para el taller: placa-rosalba-diaz-perez-clara-9x12-taller.pdf. Recibe aspecto, tamano, frase y tipo: taller o pdf (application/pdf), svg (image/svg+xml) o png (image/png)."
     },
     {
       "metodo": "POST",
@@ -1797,7 +2015,7 @@
         {
           "codigo": 404,
           "detail": "No encontramos este homenaje.",
-          "cuando": "en borrador, a todos"
+          "cuando": "en borrador o mientras se borra, a todos"
         }
       ],
       "errores_comunes": [

@@ -1,149 +1,527 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-CO">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Código del homenaje</title>
-    
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f8f7f5">
+<meta name="robots" content="noindex">
+<title>La placa de {{ nombre }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Inter:wght@400..600&display=swap" rel="stylesheet">
+<style>
+/* ===== IDENTIDAD: la misma de cuadro.html ===== */
+:root {
+    --letra-titulo: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+    --letra-texto: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --fondo: #f8f7f5; --texto: #1a1a1a; --texto-2: #57534c; --papel: #ffffff;
+    --acento: #b8962e; --acento-texto: #7d6416; --acento-claro: #f6f0dd; --sobre-acento: #1a1408; --rojo: #a93226;
+    --borde: #8d877c; --linea: rgba(0, 0, 0, 0.1);
+    --rapido: 0.16s; --curva: cubic-bezier(0.23, 1, 0.32, 1);
+    --radio: 15px;
+}
+/* Ninguna letra baja de 1rem (16 px), y todo va en rem: si la persona agranda la letra del celular, crece todo. */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--fondo); color: var(--texto); font: 400 1.0625rem/1.5 var(--letra-texto); -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
+h1, h2, h3, p, fieldset, legend { margin: 0; padding: 0; }
+fieldset { border: 0; min-width: 0; }
+button, textarea { font: inherit; color: inherit; }
+button, a, label, summary { touch-action: manipulation; }
+[hidden] { display: none !important; }
+.solo-lectores { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
-    <style>
-        body {
-            background-color: #e2e8f0;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            margin: 0;
-        }
+/* La respuesta empieza al apoyar el dedo, no al levantarlo */
+.boton, .volver, .cara, .fila-archivo { transition: transform var(--rapido) var(--curva), opacity var(--rapido) ease; }
+.boton:active, .volver:active, .fila-archivo:active, label:active > .cara { transform: scale(0.97); }
+.boton:focus-visible, .volver:focus-visible, .fila-archivo:focus-visible, summary:focus-visible, input:focus-visible + .cara { outline: 3px solid var(--acento-texto); outline-offset: 2px; }
 
-        .placa-container {
-            width: 10cm;
-            height: 12cm;
-            background-color: #F8F6F0; 
-            padding: 8px; 
-            box-sizing: border-box;
-            border: 2px solid #B89758; 
-            box-shadow: 0 20px 50px rgba(0,0,0,0.15);
-        }
+/* ===== ESTRUCTURA: teléfono primero ===== */
+.cabeza { max-width: 640px; margin: 0 auto; padding: max(10px, env(safe-area-inset-top)) 20px 20px; }
+.volver { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; margin-left: -4px; padding-right: 10px; border-radius: 10px; color: var(--acento-texto); font-weight: 600; text-decoration: none; }
+.volver svg { flex: none; width: 1.25rem; height: 1.25rem; }
+h1 { margin-top: 4px; font: 600 clamp(1.875rem, 1.3rem + 3.4vw, 2.5rem)/1.1 var(--letra-titulo); letter-spacing: -0.015em; text-wrap: balance; }
+h2, .grupo > legend { margin-bottom: 12px; font: 600 1.625rem/1.15 var(--letra-titulo); letter-spacing: -0.01em; }
+.cabeza p { margin-top: 10px; max-width: 44ch; font-size: 1.125rem; }
+.nota { margin-top: 14px; padding: 14px 16px; border-radius: 10px; background: var(--acento-claro); }
 
-        .placa-inner {
-            width: 100%;
-            height: 100%;
-            border: 1px solid #B89758;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            box-sizing: border-box;
-            padding: 10px;
-            position: relative; 
-        }
+/* ===== LA PARED Y LA PLACA ===== */
+.pared { display: grid; justify-items: center; padding: 24px 20px 18px; background: linear-gradient(#efebe4, #e6e1d8); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06), 0 -1px 0 rgba(0, 0, 0, 0.04); }
+/* El sitio es del tamaño de la placa grande. La de 9 x 12 ocupa lo que le toca, a la misma escala. */
+.sitio { position: relative; width: min(100%, 330px, 52vh); aspect-ratio: 110 / 150; display: grid; place-items: center; }
+.solo-una .placa { width: 100%; }
+/* Las esquinas son las del dibujo, 4 mm de 90 y 5 de 110: así la sombra sale redonda como la placa. */
+.placa { display: block; width: 81.82%; height: auto; aspect-ratio: 90 / 120; border-radius: 4.444% / 3.333%; background: #f4f1ea; object-fit: fill; box-shadow: 0 1px 2px rgba(58, 44, 16, 0.22), 0 6px 14px rgba(58, 44, 16, 0.12), 0 18px 40px rgba(58, 44, 16, 0.16); transition: width var(--rapido) var(--curva), opacity var(--rapido) ease; }
+.en-piso .placa { width: 100%; aspect-ratio: 110 / 150; border-radius: 4.545% / 3.333%; }
+/* El velo espera un instante: si la vista llega enseguida, no parpadea nada */
+.espera .placa { opacity: 0.5; transition-delay: 0.12s; }
+.pared > p { margin-top: 8px; color: #4b463d; text-align: center; }
+.tarda { position: absolute; margin: 0; padding: 10px 18px; border-radius: 24px; background: rgba(255, 255, 255, 0.96); font-weight: 600; text-align: center; }
+.tarda:empty { display: none; }
+.falla { position: absolute; inset: auto 0 0; display: grid; gap: 12px; justify-items: center; padding: 18px; border-radius: 10px; background: rgba(255, 255, 255, 0.96); text-align: center; }
 
-        /* =========================================
-           ESQUINAS REFORZADAS PARA IMPRESIÓN/LÁSER
-           ========================================= */
-        .corner {
-            position: absolute;
-            width: 12px; /* Más grandes */
-            height: 12px;
-            border: 1.5px solid #B89758; /* Más gruesas para resistir el grabado */
-        }
-        .top-left { top: 6px; left: 6px; border-right: none; border-bottom: none; }
-        .top-right { top: 6px; right: 6px; border-left: none; border-bottom: none; }
-        .bottom-left { bottom: 6px; left: 6px; border-right: none; border-top: none; }
-        .bottom-right { bottom: 6px; right: 6px; border-left: none; border-top: none; }
+/* ===== LA PLACA CHICA: en el celular se queda arriba mientras se escoge y se escribe más abajo ===== */
+.chica { position: fixed; z-index: 2; inset: 0 0 auto; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; padding: max(8px, env(safe-area-inset-top)) 20px 8px; background: #efebe4; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08), 0 6px 18px rgba(58, 44, 16, 0.16); }
+.chica img { display: block; height: clamp(64px, 13vh, 104px); aspect-ratio: 90 / 120; border-radius: 4.444% / 3.333%; box-shadow: 0 1px 4px rgba(58, 44, 16, 0.3); transition: opacity var(--rapido) ease; }
+.chica .en-piso { aspect-ratio: 110 / 150; }
+.chica p { line-height: 1.3; }
+.chica .boton { margin-top: 6px; }
 
-        .qr-wrapper {
-            width: 68%; 
-            margin-top: -15px; /* Balance vertical corregido */
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
+/* ===== AJUSTES ===== */
+.ajustes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px; max-width: 640px; margin: 0 auto; padding: 26px 20px max(44px, env(safe-area-inset-bottom)); }
+.explica { font-size: 1.125rem; }
+label { position: relative; display: block; cursor: pointer; }
+/* De a dos, y una debajo de otra cuando las palabras no caben en media pantalla: la letra que agranda el celular
+   no cuenta en «em», así que manda el ancho de la palabra. */
+.opciones { display: flex; flex-wrap: wrap; gap: 10px; }
+.opciones > label { flex: 1 1 calc(50% - 5px); }
+.para-que { margin-top: 14px; }
+.para-que p + p { margin-top: 6px; }
+#para_que { min-height: 5.4rem; }     /* tres renglones: al cambiar de dibujo no brinca lo de abajo */
+.cara { display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; min-height: 56px; padding: 14px 6px; border-radius: var(--radio); background: var(--papel); box-shadow: inset 0 0 0 1px var(--borde); text-align: center; }
+.cara > svg { flex: none; width: 57px; height: 76px; border-radius: 2.5px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.16); }
+.cara b { display: block; font-weight: 600; line-height: 1.3; }
+.cara small { display: block; margin-top: 2px; font-size: 1rem; line-height: 1.3; color: var(--texto-2); }
+input:checked + .cara { background: var(--acento-claro); box-shadow: inset 0 0 0 3px var(--acento-texto); }
+/* Las dos medidas, a escala entre sí */
+.dibujito { display: grid; place-items: end center; height: 75px; }
+.dibujito i { display: block; width: 45px; height: 60px; border-radius: 4.444% / 3.333%; background: #fff center / 100% 100%; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3); }
+.dibujito.grande i { width: 55px; height: 75px; }
 
-        .qr-wrapper img {
-            width: 100%;
-            height: auto;
-            display: block;
-        }
+textarea { display: block; width: 100%; padding: 14px; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--papel); font-size: 1.125rem; line-height: 1.45; resize: none; }
+textarea:focus-visible { outline: 3px solid var(--acento-texto); outline-offset: -1px; }
+.frase-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; min-height: 48px; margin: 10px 0 12px; color: var(--texto-2); }
+.ejemplos { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.ejemplos .boton { font-weight: 500; text-align: left; }
+.mal { color: var(--rojo); font-weight: 600; }
 
-        .divider {
-            display: flex;
-            align-items: center;
-            width: 60%;
-            margin: 18px 0 18px 0; /* Espaciado ajustado */
-        }
+/* ===== BOTONES ===== */
+.boton { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 8px 18px; border: 1px solid var(--borde); border-radius: 28px; background: var(--papel); font-weight: 600; line-height: 1.25; text-decoration: none; cursor: pointer; }
+.boton svg, .giro { flex: none; width: 1.375rem; height: 1.375rem; }
+.boton-principal { min-height: 56px; border-color: transparent; background: var(--acento); color: var(--sobre-acento); font-size: 1.125rem; }
 
-        .divider::before, .divider::after {
-            content: '';
-            flex: 1;
-            border-bottom: 1px solid rgba(184, 151, 88, 0.4); 
-        }
+/* ===== LO QUE SE HACE CON LA PLACA ===== */
+.acciones { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.tarjeta { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 20px; border-radius: var(--radio); background: var(--papel); box-shadow: inset 0 0 0 1px var(--linea); }
+.tarjeta .boton { width: 100%; }
+.tarjeta h2, .tarjeta .grupo > legend { margin-bottom: 0; }
+.tarjeta .grupo > legend { margin-bottom: 12px; font: 600 1.125rem/1.3 var(--letra-texto); letter-spacing: 0; }
+.tarjeta .nota { margin: 0; }
+.junto { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.estado { font-weight: 600; }
+.estado:empty { display: none; }
+.giro { display: none; border: 3px solid rgba(26, 20, 8, 0.25); border-top-color: currentColor; border-radius: 50%; animation: girar 0.8s linear infinite; }
+.preparando .giro { display: block; }
+.preparando svg { display: none; }
+.ocupada [data-hace]:not(.preparando) { opacity: 0.45; }
+@keyframes girar { to { transform: rotate(1turn); } }
+@keyframes latir { 50% { opacity: 0.35; } }
 
-        .divider-icon {
-            margin: 0 15px;
-            color: #B89758;
-            font-size: 10px; 
-        }
+summary { display: flex; align-items: center; min-height: 48px; border-radius: 6px; color: var(--acento-texto); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+.fila-archivo { display: block; width: 100%; min-height: 56px; padding: 12px 0; border: 0; border-top: 1px solid var(--linea); background: none; text-align: left; font-weight: 600; cursor: pointer; }
+details { margin-bottom: -8px; }
+details p { margin-bottom: 12px; }
+.final { font-size: 1.125rem; }
 
-        .texto-memorial {
-            font-family: 'Playfair Display', serif;
-            color: #1a1a1a; 
-            font-size: 18px; /* Un punto más grande */
-            text-align: center;
-            margin: 0;
-            letter-spacing: 1px;
-            font-style: italic; 
-            font-weight: 600;
-        }
+@media (hover: hover) and (pointer: fine) {
+    .boton:not(.boton-principal):hover { background: #fbf9f5; }
+    .boton-principal:hover { background: #c4a23a; }
+    .volver:hover, .fila-archivo:hover { text-decoration: underline; text-underline-offset: 3px; }
+}
 
-        .btn-imprimir { margin-top: 30px; background: #0A0F18; color: white; border: none; padding: 15px 30px; border-radius: 30px; font-size: 16px; cursor: pointer; transition: 0.3s; display: flex; gap: 10px; align-items: center; }
-        .btn-imprimir:hover { transform: translateY(-3px); background: #B89758; }
+/* ===== DOS COLUMNAS: la placa entera a la izquierda y quieta ===== */
+@media (min-width: 60rem) {
+    .chica { display: none; }
+    .pagina { display: grid; grid-template-columns: minmax(0, 1fr) clamp(26rem, 42vw, 36rem); grid-template-rows: auto 1fr; }
+    .pared { grid-column: 1; grid-row: 1 / 3; position: sticky; top: 0; height: 100vh; align-content: center; }
+    .sitio { width: min(72%, 58vh); }
+    .cabeza { grid-column: 2; width: 100%; margin: 0; padding: 24px 40px 0; }
+    .ajustes { grid-column: 2; width: 100%; margin: 0; padding: 26px 40px 44px; }
+}
 
-        .en-pantalla { margin: 24px 20px; font-family: 'Playfair Display', serif; font-size: 20px; text-align: center; color: #1a1a1a; }
-        .atras { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; margin-top: 8px; font-size: 16px; color: #1a1a1a; }
+/* Que lo que se toca o se escribe no quede debajo de la chica */
+@media (max-width: 59.99rem) { html { scroll-padding-top: 9rem; } }
 
-        @media print {
-            @page { size: A4; margin: 0; }
-            body { background-color: white; padding: 2cm; align-items: flex-start; justify-content: flex-start; }
-            .placa-container { box-shadow: none; }
-            .btn-imprimir, .en-pantalla, .atras { display: none !important; }
-        }
-    </style>
+/* En una pantalla angosta, o con la letra muy grande, las opciones van una debajo de otra con el texto al lado */
+@media (max-width: 22em) {
+    .opciones > label { flex-basis: 100%; }
+    .cara { flex-flow: row wrap; gap: 8px 16px; padding: 12px 16px; text-align: left; }
+    .cara > span:last-child { flex: 1 1 5.5rem; min-width: 0; }
+    .dibujito { width: 57px; }
+    .tarjeta { padding: 16px; }
+    .boton { padding: 8px 12px; }
+}
+
+@media (max-width: 16em) { body { -webkit-hyphens: auto; hyphens: auto; } }
+
+/* Con teclado no se anima nada: quien pasa opciones con las flechas quiere ver el resultado ya */
+html.con-teclado { --rapido: 0.01ms; }
+html.con-teclado .espera .placa { transition-delay: 0s; }
+@media (prefers-reduced-motion: reduce) {
+    .boton, .volver, .cara, .fila-archivo, .placa { transition: opacity var(--rapido) ease; }
+    .boton:active, .volver:active, .fila-archivo:active, label:active > .cara { transform: none; opacity: 0.75; }
+    .giro { animation: latir 1.6s ease-in-out infinite; }
+}
+@media (prefers-contrast: more) { :root { --texto-2: #333; --linea: rgba(0, 0, 0, 0.5); } }
+@media (forced-colors: active) { input:checked + .cara { outline: 3px solid Highlight; outline-offset: -3px; } }
+</style>
 </head>
 <body>
-
-    <p class="en-pantalla">Código del homenaje de {{ nombre }}</p>
-
-    <div class="placa-container">
-        <div class="placa-inner">
-            
-            <div class="corner top-left"></div>
-            <div class="corner top-right"></div>
-            <div class="corner bottom-left"></div>
-            <div class="corner bottom-right"></div>
-            
-            <div class="qr-wrapper">
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=1000x1000&data={{ url_perfil }}&color=1a1a1a&bgcolor=F8F6F0&ecc=H&margin=2" alt="Código del homenaje de {{ nombre }}">
-            </div>
-
-            <div class="divider">
-                <span class="divider-icon">♦</span>
-            </div>
-
-            <p class="texto-memorial">“Mi historia no termina aquí.”</p>
-
+<main class="pagina">
+    <header class="cabeza">
+        <a class="volver" href="{{ volver }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Volver al homenaje</a>
+        <h1>La placa{% if nombre %} de {{ nombre }}{% endif %}</h1>
+{% if problema %}
+        <p>{{ problema }}</p>
+        <p>{% if nombre %}Puedes corregirlo en el homenaje o pedirnos ayuda.{% else %}Escríbelo en el homenaje y vuelve aquí.{% endif %}</p>
+        {% if ayuda %}<p><a class="boton boton-principal" href="{{ ayuda }}" target="_blank" rel="noopener">Pedir ayuda por WhatsApp</a></p>{% endif %}
+{% else %}
+        <p>El cuadro es un código QR. Quien le apunte con la cámara del celular llega a este homenaje.</p>
+        {% if cerrado %}<p class="nota">{% if en_pausa %}Este homenaje está en pausa y por ahora solo lo abre la familia.{% else %}Por ahora este homenaje solo lo abre la familia.{% endif %} El código no va a cambiar, pero los demás no podrán abrirlo hasta que el homenaje vuelva a estar a la vista.</p>{% endif %}
+        {% for a in avisos %}<p class="nota">{{ a }}</p>{% endfor %}
+{% endif %}
+    </header>
+{% if not problema %}
+{# De crear/qr/aprobada/MEDIDAS.md 8. Nada de «lectura rápida» ni de años: eso no está probado. #}
+{% set para_que = {
+    'clara': ['Elegante, sobria y duradera. Ideal para lápidas claras.', 'Se hace en porcelana horneada.'],
+    'oscura': ['Tipo piedra. Ideal para lápidas oscuras.', 'Se hace en porcelana con fondo negro.'],
+    'grabar': ['En acero inoxidable cepillado. Grabado láser en negro.', 'En la pantalla, el gris imita el metal.'],
+    'piso': ['Se lee acercando el celular.', 'Es solo de 11&nbsp;x&nbsp;15&nbsp;cm: con el código más grande hay que agacharse menos.'],
+} %}
+    <section class="pared" aria-label="Así se ve la placa">
+        <div class="sitio{% if not familia %} solo-una{% endif %}" id="sitio">
+            <img class="placa" id="placa" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" alt="La placa de {{ completo }}, con su código">
+            <p class="tarda" id="tarda" role="status"></p>
+            <div class="falla" id="falla" role="alert" hidden><p></p><button class="boton" type="button" id="otra_vez">Volver a intentar</button></div>
         </div>
+        <p id="medida">Mide 9&nbsp;x&nbsp;12&nbsp;cm</p>
+    </section>
+    <div class="chica" id="chica" hidden><img id="placa_chica" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" alt=""><div><p aria-hidden="true"></p><button class="boton" type="button">Ver la placa</button></div></div>
+
+    <div class="ajustes">
+        <p class="explica">{% if familia %}Aquí te damos el dibujo de la placa. La hace un taller que tú escojas y se le paga aparte.{% else %}Este es el dibujo de la placa. La hace un taller que escoja la familia.{% endif %}</p>
+        <fieldset class="grupo">
+            <legend>Escoge el dibujo</legend>
+            <div class="opciones">
+                {% for clave, a in aspectos.items() %}
+                <label><input class="solo-lectores" type="radio" name="aspecto" value="{{ clave }}" data-material="{{ a.material|lower }}" data-tamanos="{{ a.tamanos|join(' ') }}"{% if loop.first %} checked{% endif %}><span class="cara">
+                    {% set papel = a.fondo or a.muestra %}
+                    {# El mismo reparto de la placa, en milímetros. #}
+                    <svg viewBox="0 0 90 120" aria-hidden="true">
+                        <path fill="{{ papel }}" d="M0 0h90v120H0z"/>
+                        {% if a.filete %}<rect x="3.6" y="3.6" width="82.8" height="112.8" rx="3.6" fill="none" stroke="{{ a.filete }}" stroke-width="1.3"/>{% endif %}
+                        <path fill="{{ a.letra }}" d="M28 9.5h34v5.5H28zM22 18.5h46V24H22zM32 30.5h26v2.8H32zM13 98h64v2.4H13zM23 102.5h44v2.4H23zM20 110h50v1.9H20z"/>
+                        <path fill="{{ a.adorno }}" d="M22 39.3h15v1.3H22zM53 39.3h15v1.3H53zM41 43.5c0-5 3-8 8-8 0 5-3 8-8 8z"/>
+                        <rect x="6.3" y="107.5" width="77.4" height="6.9" rx="3.45" fill="none" stroke="{{ a.capsula }}" stroke-width="1.3"/>
+                        {% if a.lamina %}<rect x="20" y="45.5" width="50" height="50" rx="2.5" fill="{{ a.lamina }}"/>{% endif %}
+                        <path transform="translate(-5.4 2.2) scale(2.1)" fill-rule="evenodd" d="M14 23h7v7h-7zm1.2 1.2v4.6h4.6v-4.6zM27 23h7v7h-7zm1.2 1.2v4.6h4.6v-4.6zM14 36h7v7h-7zm1.2 1.2v4.6h4.6v-4.6zM16.3 25.3h2.4v2.4h-2.4zM29.3 25.3h2.4v2.4h-2.4zM16.3 38.3h2.4v2.4h-2.4zM23 25h2v2h-2zM24 30h2v2h-2zM15 32h2v2h-2zM20 32h2v2h-2zM28 32h2v2h-2zM32 33h2v2h-2zM24 36h2v2h-2zM27 37h2v2h-2zM31 38h2v2h-2zM28 41h2v2h-2zM32 41h2v2h-2zM23 41h2v2h-2z"/>
+                    </svg>
+                    <span><b>{{ a.titulo }}</b><small>{{ a.material }}</small></span></span></label>
+                {% endfor %}
+            </div>
+            <div class="para-que" id="para_que" aria-live="polite">
+                {% for clave in aspectos %}<div data-para="{{ clave }}"{% if not loop.first %} hidden{% endif %}>{% for dice in para_que.get(clave, []) %}<p>{{ dice|safe }}</p>{% endfor %}</div>
+                {% endfor %}
+            </div>
+        </fieldset>
+
+        {% if familia %}
+        <div class="grupo">
+            <h2><label for="frase">Una frase, si la quieres</label></h2>
+            <textarea id="frase" rows="2" maxlength="{{ largo_frase }}" aria-describedby="mal_frase" autocomplete="off"></textarea>
+            <p class="mal" id="mal_frase" hidden></p>
+            <div class="frase-pie"><span id="quedan"></span><button class="boton" type="button" id="quitar" hidden>Quitar la frase</button></div>
+            <p>Si te sirve alguna de estas, tócala:</p>
+            <div class="ejemplos">
+                {% for e in ejemplos %}<button class="boton" type="button" data-ejemplo>{{ e }}</button>{% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <section class="acciones" id="acciones" aria-label="Qué hacer con la placa">
+            <div class="tarjeta">
+                <h2>Para la familia y los amigos</h2>
+                <div class="junto">
+                    <button class="boton{% if not cerrado %} boton-principal{% endif %}" type="button" data-hace="imagen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg><i class="giro" aria-hidden="true"></i><span>Compartir la imagen</span></button>
+                    <p>Es una imagen para enviar por WhatsApp.{% if familia %} Para mandar a hacer la placa usa la de abajo.{% endif %}</p>
+                    <p class="estado" role="status"></p>
+                </div>
+            </div>
+            {% if familia %}
+            <div class="tarjeta">
+                <h2>Para mandar a hacer la placa</h2>
+                <p class="nota"><b>Antes de pagarla,</b> pregunta en la administración del cementerio si dejan ponerla y de qué tamaño. Mejor si te contestan por escrito.</p>
+                <fieldset class="grupo">
+                    <legend>¿De qué tamaño?</legend>
+                    <div class="opciones">
+                        <label><input class="solo-lectores" type="radio" name="tamano" value="lapida" checked><span class="cara"><span class="dibujito"><i></i></span><span><b>9&nbsp;x&nbsp;12&nbsp;cm</b><small>Opción compacta</small></span></span></label>
+                        <label><input class="solo-lectores" type="radio" name="tamano" value="piso"><span class="cara"><span class="dibujito grande"><i></i></span><span><b>11&nbsp;x&nbsp;15&nbsp;cm</b><small>Tamaño recomendado</small></span></span></label>
+                    </div>
+                    <p class="para-que" id="sobre_la_medida" aria-live="polite" hidden></p>
+                </fieldset>
+                <div class="junto">
+                    <button class="boton boton-principal" type="button" data-hace="placa?tipo=taller"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg><i class="giro" aria-hidden="true"></i><span>Enviar al taller</span></button>
+                    <p id="lo_que_va"></p>
+                    <p>Pídele primero una de prueba y lee el código con dos celulares, al sol y a la sombra.</p>
+                    <p class="estado" role="status"></p>
+                </div>
+                <details class="junto">
+                    <summary>¿El taller te pidió otro archivo?</summary>
+                    <p>Tócalo solo si el taller te lo pide. No daña nada.</p>
+                    <button class="fila-archivo" type="button" data-hace="placa?tipo=pdf">PDF de la placa sola</button>
+                    <button class="fila-archivo" type="button" data-hace="placa?tipo=svg">Para máquina de grabar (SVG)</button>
+                    <button class="fila-archivo" type="button" data-hace="placa?tipo=png">Imagen grande (PNG)</button>
+                    <p class="estado" role="status"></p>
+                </details>
+            </div>
+            {% endif %}
+            <div class="tarjeta">
+                <h2>Hoja para imprimir</h2>
+                <div class="junto">
+                    <p>La placa en papel, a tamaño real, para imprimirla en casa o en una papelería. Sirve para probar el código antes de mandar a hacer la de verdad. Sale siempre con el dibujo claro.</p>
+                    <button class="boton" type="button" data-hace="hoja"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v6H7z"/></svg><i class="giro" aria-hidden="true"></i><span>Abrir la hoja</span></button>
+                    <p class="estado" role="status"></p>
+                </div>
+            </div>
+        </section>
+
+        <p class="final">El código es siempre el mismo, aunque cambies las fotos o la historia. Funciona mientras el homenaje esté abierto para todos.</p>
     </div>
+{% endif %}
+</main>
+{% if not problema %}
+<script>
+(() => {
+    'use strict';
+    const DATOS = {{ para_js|tojson }};
+    const $ = (s, en = document) => en.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+    const placa = $('#placa'), sitio = $('#sitio'), falla = $('#falla'), frase = $('#frase'), quitar = $('#quitar'), mal = $('#mal_frase'), quedan = $('#quedan');
+    const tarda = $('#tarda'), chica = $('#chica'), otraVez = $('#otra_vez');
+    const esIphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const conDedo = matchMedia('(pointer: coarse)').matches;
+    const comparte = conDedo && !!navigator.canShare;
 
-    <button class="btn-imprimir" onclick="window.print()">
-        <i class="fas fa-print"></i> Imprimir
-    </button>
-    {# Casi siempre se abre en una pestaña nueva: ahí no hay a dónde volver y se va al homenaje. #}
-    <a class="atras" href="{{ url_perfil }}" onclick="if (document.referrer && history.length > 1) { history.back(); return false; }">Atrás</a>
+    addEventListener('keydown', e => { if (e.key === 'Tab' || e.key.startsWith('Arrow')) document.documentElement.classList.add('con-teclado'); }, true);
+    addEventListener('pointerdown', () => document.documentElement.classList.remove('con-teclado'), true);
 
+    /* ===== LO QUE ESCOGIÓ LA FAMILIA ===== */
+    const marcado = nombre => ($('input[name=' + nombre + ']:checked') || {}).value;
+    let quiere = 'lapida';          // la medida que tocó la persona. La del piso no la cambia: al volver a otra, ahí está
+    const laFrase = () => frase ? frase.value.trim().replace(/\s+/g, ' ') : '';
+    /* No todos los aspectos salen en todos los tamaños: el de piso es solo grande. */
+    const deja = () => $('input[name=aspecto]:checked').dataset.tamanos.split(' ');
+    const tamano = () => deja().includes(quiere) ? quiere : deja()[0];
+
+    /* Se recuerda solo en este aparato: el navegador puede no dejar guardar, y no pasa nada. */
+    const cajon = 'placa_' + DATOS.id;
+    const recuerda = texto => { try { localStorage.setItem(cajon, JSON.stringify({ aspecto: marcado('aspecto'), tamano: quiere, frase: texto })); } catch (_) {} };
+    try {
+        const antes = JSON.parse(localStorage.getItem(cajon)) || {};
+        $$('input[name=aspecto]').forEach(i => { if (i.value === antes.aspecto) i.checked = true; });
+        $$('input[name=tamano]').forEach(i => { if (i.value === antes.tamano) quiere = i.value; });
+        if (frase && antes.frase) frase.value = String(antes.frase).slice(0, frase.maxLength);
+    } catch (_) {}
+
+    /* La dirección dice todo lo que cambia el archivo. Por eso sirve también de nombre para guardarlo aquí. */
+    function direccion(que, texto = laFrase()) {
+        const p = new URLSearchParams({ aspecto: marcado('aspecto') });
+        if (texto) p.set('frase', texto);
+        if (que !== 'imagen' && tamano() !== 'lapida') p.set('tamano', tamano());
+        return DATOS.base + que + (que.includes('?') ? '&' : '?') + p;
+    }
+
+    /* ===== TRAER LOS ARCHIVOS ===== */
+    let ocupada = false;            // hay un archivo preparándose porque la persona lo pidió
+    const hechos = new Map();       // dirección -> { promesa, archivo }
+    const SIN_SENAL = 'No hay señal. Inténtalo en un momento.', NO_SE_PUDO = 'No pudimos prepararlo. Inténtalo en unos minutos.';
+    async function baja(url, corte, intentos = 2) {
+        let r;
+        try { r = await fetch(url, { signal: corte }); } catch (x) { throw x.name === 'AbortError' ? x : new Error(SIN_SENAL); }
+        const espera = Number(r.headers.get('Retry-After'));
+        if (!r.ok && espera && intentos) {      // el servidor está ocupado y dijo cuánto: se vuelve a pedir sin molestar
+            await new Promise(sigue => setTimeout(sigue, Math.min(espera, 20) * 1000));
+            if (corte && corte.aborted) throw new DOMException('', 'AbortError');
+            return baja(url, corte, intentos - 1);
+        }
+        if (!r.ok) {
+            let detalle = '';
+            if (r.status < 500) try { detalle = (await r.json()).detail; } catch (_) {}
+            throw Object.assign(new Error(typeof detalle === 'string' && detalle || NO_SE_PUDO), { frase: r.status === 422 });
+        }
+        const nombre = (/filename="([^"]+)"/.exec(r.headers.get('Content-Disposition')) || [])[1] || 'placa';
+        let trozo;
+        try { trozo = await r.blob(); } catch (x) { throw x.name === 'AbortError' ? x : new Error(SIN_SENAL); }
+        return new File([trozo], nombre, { type: trozo.type });
+    }
+    function trae(url, corte) {
+        let h = hechos.get(url);
+        // Uno que se cortó a medias no va a llegar: si se vuelve a pedir enseguida, se pide de nuevo.
+        if (h && (h.archivo || !(h.corte && h.corte.aborted))) return h.promesa;
+        h = { promesa: baja(url, corte), archivo: null, corte };
+        hechos.set(url, h);
+        h.promesa.then(a => { h.archivo = a; }, () => { if (hechos.get(url) === h) hechos.delete(url); });
+        if (hechos.size > 16) hechos.delete(hechos.keys().next().value);
+        return h.promesa;
+    }
+
+    /* ===== LA VISTA ===== */
+    let corteVista = null, corteImagen = null, relojImagen = 0, relojTarda = 0, urlVista = '';
+    let buena = '';                 // la última frase que sí se pudo dibujar
+    /* Se dice sobre la placa y en la chica, que es la que se ve mientras se escoge. */
+    function avisa(texto, sePuedeOtraVez) {
+        $('p', falla).textContent = texto;
+        falla.hidden = !texto;
+        otraVez.hidden = !sePuedeOtraVez;
+        enLaChica(texto);
+    }
+    function enLaChica(texto) {
+        $('p', chica).textContent = texto || $('#medida').textContent;
+        $('button', chica).textContent = texto && !otraVez.hidden && !falla.hidden ? otraVez.textContent : 'Ver la placa';
+    }
+    /* malo: por qué no se pudo con la frase que está escrita. La placa sale entonces con la última buena, y se dice. */
+    async function pinta(malo = '') {
+        if (!malo) { recuerda(laFrase()); prepara(); }
+        if (corteVista) corteVista.abort();
+        const corte = corteVista = new AbortController(), texto = malo ? buena : laFrase(), url = direccion('vista', texto);
+        sitio.classList.add('espera');
+        clearTimeout(relojTarda);
+        relojTarda = setTimeout(() => { avisa(''); tarda.textContent = 'Preparando la placa…'; enLaChica(tarda.textContent); }, 1000);
+        try {
+            const archivo = await trae(url, corte.signal);
+            if (corte.signal.aborted) return;
+            const antes = urlVista;
+            placa.src = $('#placa_chica').src = urlVista = URL.createObjectURL(archivo);
+            placa.style.background = 'none';        // el papel de espera se asomaría por las esquinas de la oscura
+            $$('.dibujito i').forEach(i => { i.style.background = 'url(' + urlVista + ') center / 100% 100%'; });
+            try { await placa.decode(); } catch (_) {}
+            if (antes) URL.revokeObjectURL(antes);
+            if (corte.signal.aborted) return;
+            buena = texto;
+            avisa(malo);
+            if (!malo) diDeLaFrase('');
+        } catch (x) {
+            if (x.name === 'AbortError' || corte.signal.aborted) return;
+            if (x.frase && mal && !malo) {          // se arregla cambiando la frase: se dice también junto a ella
+                diDeLaFrase(x.message);
+                recuerda(buena);
+                return pinta(x.message);
+            }
+            avisa(x.message, true);
+        }
+        clearTimeout(relojTarda);
+        tarda.textContent = '';
+        sitio.classList.remove('espera');
+    }
+    function diDeLaFrase(texto) {
+        if (!mal) return;
+        mal.textContent = texto;
+        mal.hidden = !texto;
+        if (texto) frase.setAttribute('aria-invalid', 'true'); else frase.removeAttribute('aria-invalid');
+    }
+
+    /* La imagen se pide antes de que toquen el botón: el iPhone solo abre la hoja de compartir en el mismo toque. */
+    function prepara() {
+        clearTimeout(relojImagen);
+        if (corteImagen && !ocupada) corteImagen.abort();
+        if (!comparte && !esIphone) return;
+        relojImagen = setTimeout(() => { corteImagen = new AbortController(); trae(direccion('imagen'), corteImagen.signal).catch(() => { /* se dirá al tocar el botón */ }); }, 900);
+    }
+
+    function medida() {
+        const grande = tamano() === 'piso', cm = (grande ? '11 x 15 cm' : '9 x 12 cm').replace(/ /g, '\u00a0'), a = $('input[name=aspecto]:checked');
+        sitio.classList.toggle('en-piso', grande);
+        $('#placa_chica').classList.toggle('en-piso', grande);
+        $('#medida').textContent = 'Mide ' + cm;
+        $$('[data-para]').forEach(p => { p.hidden = p.dataset.para !== a.value; });
+        $$('input[name=tamano]').forEach(i => { i.checked = i.value === tamano(); i.parentElement.hidden = !deja().includes(i.value); });
+        const sobre = $('#sobre_la_medida');
+        if (sobre) {
+            sobre.textContent = a.value === 'piso' ? 'Para el piso es solo esta medida.'
+                : a.value === 'grabar' && !grande ? 'En acero conviene más la grande: el brillo del metal le quita fuerza al código, y en la compacta se nota más.' : '';
+            sobre.hidden = !sobre.textContent;
+        }
+        const va = $('#lo_que_va');
+        if (va) va.textContent = 'Lleva el dibujo a tamaño real, ' + cm + ', ' + a.dataset.material + ', y lo que el taller debe cuidar.';
+    }
+
+    if (frase) {
+        let reloj = 0;
+        const cuenta = () => {
+            const n = frase.maxLength - frase.value.length;
+            quedan.textContent = !frase.value ? 'La placa va sin frase.' : n === 1 ? 'Queda 1 letra.' : 'Quedan ' + n + ' letras.';
+            quitar.hidden = !frase.value;
+        };
+        const cambia = texto => { frase.value = texto; clearTimeout(reloj); cuenta(); pinta(); };
+        frase.addEventListener('input', () => {
+            if (/\n/.test(frase.value)) frase.value = frase.value.replace(/\s*\n\s*/g, ' ');
+            cuenta();
+            // Quien escribe despacio, letra por letra, no alcanza a pedir una placa por cada letra.
+            clearTimeout(reloj);
+            clearTimeout(relojImagen);
+            reloj = setTimeout(pinta, 900);
+        });
+        quitar.addEventListener('click', () => { cambia(''); frase.focus(); });
+        $$('[data-ejemplo]').forEach(b => b.addEventListener('click', () => cambia(b.textContent)));
+        cuenta();
+    }
+    $$('input[name=aspecto]').forEach(i => i.addEventListener('change', () => { medida(); pinta(); }));
+    $$('input[name=tamano]').forEach(i => i.addEventListener('change', () => { quiere = i.value; medida(); pinta(); }));
+    const deNuevo = () => { avisa(''); pinta(); };
+    otraVez.addEventListener('click', deNuevo);
+    addEventListener('online', () => { if (!falla.hidden) deNuevo(); });
+    $('button', chica).addEventListener('click', () => { if (!falla.hidden && !otraVez.hidden) deNuevo(); else sitio.scrollIntoView({ block: 'center' }); });
+    /* La chica sale cuando la grande se va por arriba. */
+    if ('IntersectionObserver' in window) new IntersectionObserver(vistas => { const v = vistas.pop(); chica.hidden = v.intersectionRatio > 0.5 || v.boundingClientRect.top > 0; }, { threshold: [0, 0.5] }).observe(sitio);
+
+    /* ===== ENTREGAR ===== */
+    const DICE = {
+        imagen: { texto: DATOS.mensaje, abre: 'Se abrió la imagen. Déjala oprimida para guardarla o enviarla.', guarda: 'Listo, la imagen quedó en tus descargas.' },
+        hoja: { abre: 'Se abrió la hoja. Toca Compartir para guardarla o imprimirla.', guarda: 'Listo, la hoja quedó en tus descargas. Al imprimirla, escoge tamaño real (100 %).' },
+        placa: { abre: 'Se abrió el archivo. Toca Compartir para guardarlo o enviarlo.', guarda: 'Listo, quedó en tus descargas. Ya puedes enviárselo al taller.' }
+    };
+    const enlace = (href, mas) => { const a = Object.assign(document.createElement('a'), { href }, mas); document.body.append(a); a.click(); a.remove(); };
+    /* true: se envió o la persona cerró la hoja. false: el celular pide otro toque. */
+    async function manda(archivo, texto) {
+        try { await navigator.share(texto ? { files: [archivo], text: texto } : { files: [archivo] }); return true; }
+        catch (x) { if (x.name === 'AbortError') return true; if (x.name === 'NotAllowedError') return false; throw x; }
+    }
+    $$('[data-hace]').forEach(b => b.addEventListener('click', async () => {
+        if (ocupada) return;
+        const que = b.dataset.hace, dice = DICE[que.split('?')[0]], url = direccion(que), estado = $('.estado', b.parentElement);
+        $$('.estado').forEach(p => { p.textContent = ''; p.classList.remove('mal'); });
+        const di = (texto, esMalo) => { estado.textContent = texto; estado.classList.toggle('mal', !!esMalo); };
+        // Un iPhone que no sabe compartir archivos los abre en otra pestaña, donde está su botón de Compartir. Solo si ya
+        // llegó: si falla, en esa pestaña saldría un renglón de programa.
+        const seAbre = esIphone && !comparte;
+        if (seAbre && (hechos.get(url) || {}).archivo) { enlace(url, { target: '_blank', rel: 'noopener' }); di(dice.abre); return; }
+        ocupada = true;
+        const demora = setTimeout(() => { b.classList.add('preparando'); $('#acciones').classList.add('ocupada'); di('Preparando, espera un momento.'); }, 250);
+        try {
+            const hecho = hechos.get(url), archivo = hecho && hecho.archivo || await trae(url);
+            clearTimeout(demora);
+            di('');
+            if (seAbre) di('Ya está lista. Toca otra vez para abrirla.');
+            else if (comparte && navigator.canShare({ files: [archivo] })) {
+                if (!await manda(archivo, dice.texto)) di('Ya está lista. Toca otra vez para enviarla.');
+            } else {
+                const aqui = URL.createObjectURL(archivo);
+                enlace(aqui, { download: archivo.name });
+                setTimeout(() => URL.revokeObjectURL(aqui), 60000);
+                di(dice.guarda);
+            }
+        } catch (x) { di(x.name === 'AbortError' ? NO_SE_PUDO : x.message || NO_SE_PUDO, true); }
+        clearTimeout(demora);
+        b.classList.remove('preparando');
+        $('#acciones').classList.remove('ocupada');
+        ocupada = false;
+    }));
+
+    medida();
+    pinta();
+})();
+</script>
+{% endif %}
 </body>
 </html>

@@ -37,7 +37,7 @@ def _textos(cosa):
 def prueba_esta_bien_escrito():
     """Ninguna ruta repetida; cada error dice su código y su texto; los grupos que se nombran existen."""
     cuales = [(r["metodo"], r["direccion"]) for r in RUTAS]
-    assert len(set(cuales)) == len(cuales) == 72
+    assert len(set(cuales)) == len(cuales) == 75
     fijas = {"metodo", "direccion", "nueva", "seccion", "quien", "entrada", "codigo", "respuesta", "errores", "errores_comunes"}
     for r in RUTAS:
         quien = f"{r['metodo']} {r['direccion']}"
@@ -128,7 +128,7 @@ def prueba_cada_texto_de_creacion_esta_en_el_contrato():
 # ==========================================
 # 3. LO QUE CONTESTA CADA RUTA
 # ==========================================
-DEL_QR = ("/q/", "/api/qr/", "/generar_qr/")          # las hace y las prueba otro equipo (ADENDA 4)
+DEL_QR = ("/q/", "/Q/", "/api/qr/", "/generar_qr/")          # las prueba prueba_placa.py
 # Lo que en el ejemplo trae algo y puede venir vacío, o al revés.
 PUEDE_FALTAR = {"hasta", "subir", "se_borra_el", "quitado_el", "aceptada_el", "pin_debil", "pagar_hasta", "pagado_hasta", "fecha_pago",
                 "publicado_en", "se_borra_en", "quitado_en", "autorizacion_en", "ultima_edicion", "dibujo", "trae"}

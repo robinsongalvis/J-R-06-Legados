@@ -40,8 +40,9 @@ SUBIDAS = {"/cambiar_foto_perfil/{identificador}", "/cambiar_foto_portada/{ident
            "/subir_audio_voz/{identificador}", "/api/familiar/foto/{identificador}"}
 MOMENTO = "/agregar_momento/{identificador}"      # toma el homenaje para que no quede dos veces
 DEL_CUADRO = {"/arbol/{identificador}/cuadro", "/api/cuadro/{identificador}/vista", "/api/cuadro/{identificador}/pdf"}
-# De otro equipo: el QR y el código tienen sus casillas propias y su prueba (66 y 69).
-DEL_QR = {"/q/{codigo}", "/api/qr/{identificador}/imagen", "/api/qr/{identificador}/placa", "/qr/{identificador}"}
+# La placa y su código tienen sus casillas propias en prueba_placa.py (66 y 69).
+DEL_QR = {"/q/{codigo}", "/Q/{codigo}", "/api/qr/{identificador}/vista", "/api/qr/{identificador}/imagen",
+          "/api/qr/{identificador}/hoja", "/api/qr/{identificador}/placa"}
 
 
 def _igual(r):
@@ -149,7 +150,7 @@ def _esperado(estado, papel, metodo, direccion):
     if direccion == REPORTAR and (antes or estado == "borrando"):
         return 404, NO_ESTA                  # en los de antes se pide por WhatsApp (4.5)
 
-    if direccion == CODIGO and estado == "borrador":
+    if direccion == CODIGO and estado in ("borrador", "borrando"):
         return 404, NO_ESTA                  # sin publicar no hay código, ni para quien lo está haciendo
 
     # Mientras se borra no se le puede guardar nada más, ni desde el panel.

@@ -91,8 +91,9 @@ def base_publica(request) -> str:
     casos, URL_BASE: nunca se le cree al Host de la petición, que lo escribe quien la manda.
     """
     try:
-        if request.url.hostname in ("localhost", "127.0.0.1"):
-            return f"{request.url.scheme}://{request.url.netloc}"
+        if request.url.hostname in ("localhost", "127.0.0.1"):       # hostname ya viene en minúsculas y sin usuario
+            puerto = f":{request.url.port}" if request.url.port else ""
+            return f"{request.url.scheme}://{request.url.hostname}{puerto}"
     except ValueError:
         pass   # un Host mal escrito
     return URL_BASE

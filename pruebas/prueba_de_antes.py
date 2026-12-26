@@ -219,6 +219,9 @@ NUEVOS = {"/api/verificar_pin/{identificador}": {"puede_reconocer"}, "/subir_fot
 NO_ESTABA = {"no existe GET /generar_qr/{identificador}": "Perfil no encontrado", "no existe POST /dejar_mensaje/{identificador}": "Not Found"}
 # Los enlaces de compartir ya no salen de la dirección con que se abrió, sino de URL_PUBLICA (3.9).
 _COMPARTIR = re.compile(r'(<meta (?:property="og:|name="twitter:)[^>]*content=")https://(?:testserver|j-r-legados\.onrender\.com)/')
+# El código de la placa llevaba la dirección con que se abrió; ahora lleva la corta de URL_PUBLICA (ESPEC_QR 2).
+_DEL_CODIGO = {True: re.compile(r"(?<=data=)https://testserver/perfil/[\w-]+(?=&)"),
+               False: re.compile(r"(?<=data=)https://[\w.-]+/q/[a-z0-9]{6}(?=&)")}
 _VIVA = re.compile(r"\s*<div class=\"memoria-viva-banner\".*?</div>", re.S)
 
 
@@ -244,6 +247,12 @@ def _sin_lo_acordado(paso, viejo):
     if que == "suelta GET /admin/" and not viejo:           # al dueño le quedó abierta una versión vieja
         paso["encabezados"] = dict(paso["encabezados"])
         assert paso["encabezados"].pop("cache-control") == "no-store"
+    if que.endswith(" GET /generar_qr/{identificador}") and paso["codigo"] == 200:
+        paso["cuerpo"], veces = _DEL_CODIGO[viejo].subn("LA_DIRECCION", paso["cuerpo"])
+        assert veces == 1, (que, paso["cuerpo"][-1500:])
+        if not viejo:                                       # cambia al pagar y al corregir el nombre
+            paso["encabezados"] = dict(paso["encabezados"])
+            assert paso["encabezados"].pop("cache-control") == "private, no-cache"
     if que in NO_ESTABA:
         assert paso["cuerpo"] == {"detail": NO_ESTABA[que] if viejo else "No encontramos este homenaje."}
         paso["cuerpo"] = {}
