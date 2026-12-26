@@ -147,7 +147,7 @@
 
   /* ---------- La cola de textos: una cosa a la vez por homenaje ---------- */
 
-  const pausas = {}, andando = {}, otraVuelta = {}, esperan = {};
+  const pausas = {}, andando = {}, otraVuelta = {}, esperan = {}, anunciado = {};
   let reloj = 0;
 
   const faltaPaso = r => r.empezado && r.identificador && r.estado === 'borrador' && r.paso !== 'nacio' && indice(r.paso) > indice(r.pasoEnviado);   // sin paso, el servidor ya manda a «nacio»
@@ -221,7 +221,7 @@
     if (!r || pausas[reg] || !hayTrabajo(r)) return false;
     let que = 'general', id = '';
     try {
-      if (falta(r)) avisa({ que: 'guardando', reg: reg });
+      if (falta(r)) { anunciado[reg] = true; avisa({ que: 'guardando', reg: reg }); }
       if (!r.identificador) { que = 'nombre'; await crea(r); return true; }
       if (r.llave) { await comprueba(r); return true; }
       const grupo = grupoQueFalta(r), m = recuerdoQueFalta(r);
@@ -270,13 +270,13 @@
     if (andando[reg]) { otraVuelta[reg] = true; return andando[reg]; }
     const r = busca(reg);
     if (!r || !hayTrabajo(r) || pausas[reg]) return Promise.resolve();
-    const teniaTexto = falta(r);
     andando[reg] = conTurno(reg, async () => {
       do { otraVuelta[reg] = false; while (await unPaso(reg)); } while (otraVuelta[reg] && navigator.onLine !== false);
     }).then(() => {
       delete andando[reg];
       const y = busca(reg);
-      if (y && teniaTexto && !falta(y)) avisa({ que: 'guardado', reg: reg });
+      // A quien se le dijo «Guardando…» se le dice que ya quedó, aunque lo escrito haya llegado a mitad de camino.
+      if (y && anunciado[reg] && !falta(y)) { delete anunciado[reg]; avisa({ que: 'guardado', reg: reg }); }
       if (y && hayTrabajo(y) && !pausas[reg]) programa();
     }, e => { delete andando[reg]; programa(); throw e; });
     return andando[reg];
