@@ -86,8 +86,11 @@ def _quien_sube(request: Request, identificador: str, funcion: str = "") -> dict
 def _no_cabe_otra(db, perfil) -> str:
     """El texto de lleno, o vacío si todavía cabe. Los memoriales de antes no tienen tope."""
     caben = planes.plan_de(perfil)["fotos"]
-    if caben is None or db.query(database.FotoGaleria).filter(database.FotoGaleria.perfil_id == perfil.id).count() < caben:
+    tiene = db.query(database.FotoGaleria).filter(database.FotoGaleria.perfil_id == perfil.id).count()
+    if caben is None or tiene < caben:
         return ""
+    if tiene > caben:         # lo bajaron de plan: borrar una no abre lugar
+        return f"Tienes {tiene} fotos y en este plan caben {caben}. No se borra ninguna, pero no se pueden agregar más."
     return f"Este homenaje ya tiene las {caben} fotos que caben. Puedes borrar una para poner otra."
 
 

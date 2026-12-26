@@ -136,7 +136,7 @@ def prueba_12_como_nace_la_fila():
     espera = dict(nombre="Rosalba María Díaz", nombre_corto="Rosalba María", estado="borrador", creado_por="familia",
                   llave_hash=creacion.huella_llave(llave), pin_familia="", pin_hash="sin-clave", pin_debil=0, foto_perfil="",
                   foto_portada="", audio_voz="", fechas="", biografia="", en_memoria_de="", cancion_favorita="", paso="",
-                  estado_pago="pendiente", plan="basico", publicado_en=None, se_borra_en=None, cupo_gastado=0, visitas=0)
+                  estado_pago="pendiente", plan="", publicado_en=None, se_borra_en=None, cupo_gastado=0, visitas=0)
     for campo, valor in espera.items():
         assert getattr(p, campo) == valor, (campo, getattr(p, campo))
     assert p.fecha_creacion == p.ultima_edicion and abs((datetime.datetime.utcnow() - p.fecha_creacion).total_seconds()) < 60

@@ -211,6 +211,7 @@
         "se_borra_el": null,
         "quitado_el": null,
         "plan": "basico",
+        "plan_escogido": false,
         "funciones": {
           "audio": false,
           "mapa": false,
@@ -224,10 +225,18 @@
         "a_la_vista": false,
         "pago": {
           "estado": "pendiente",
+          "plan_nombre": "Básico",
           "valor_texto": "$50.000",
+          "precio_largo": "$50.000 al año",
           "hasta": null,
+          "pagado_hasta": null,
+          "pagado_texto": "",
+          "vencido": false,
+          "al_vencer": "",
           "subir": null,
-          "whatsapp": "https://wa.me/573203574674?text=Hola%2C%20Legados%20Angels.%20Quiero%20pagar%20el%20homenaje%20de%20Rosalba%20D%C3%ADaz%20P%C3%A9rez.%20Plan%20B%C3%A1sico%2C%20%2450.000.%20C%C3%B3digo%20k7m3xw."
+          "whatsapp": "https://wa.me/573203574674?text=Hola%2C%20Legados%20Angels.%20Quiero%20pagar%20el%20homenaje%20de%20Rosalba%20D%C3%ADaz%20P%C3%A9rez.%20Plan%20B%C3%A1sico%2C%20%2450.000%20al%20a%C3%B1o.%20C%C3%B3digo%20k7m3xw.",
+          "renovar": "",
+          "trae": null
         },
         "contacto_nombre": "",
         "contacto_telefono": "",
@@ -374,13 +383,22 @@
         "url": "/perfil/rosalba-diaz-perez-6z38wv",
         "estado": "publicado",
         "enlace_visitas": "https://ejemplo.com/perfil/rosalba-diaz-perez-6z38wv",
-        "direccion_qr": "https://ejemplo.com/q/k7m3xw",
+        "direccion_qr": "",
+        "plan": "basico",
         "pago": {
           "estado": "pendiente",
+          "plan_nombre": "Básico",
           "valor_texto": "$50.000",
+          "precio_largo": "$50.000 al año",
           "hasta": "2027-01-08",
+          "pagado_hasta": null,
+          "pagado_texto": "",
+          "vencido": false,
+          "al_vencer": "",
           "subir": null,
-          "whatsapp": "https://wa.me/573203574674?text=Hola%2C%20Legados%20Angels.%20Quiero%20pagar%20el%20homenaje%20de%20Rosalba%20D%C3%ADaz%20P%C3%A9rez.%20Plan%20B%C3%A1sico%2C%20%2450.000.%20C%C3%B3digo%20k7m3xw."
+          "whatsapp": "https://wa.me/573203574674?text=Hola%2C%20Legados%20Angels.%20Quiero%20pagar%20el%20homenaje%20de%20Rosalba%20D%C3%ADaz%20P%C3%A9rez.%20Plan%20B%C3%A1sico%2C%20%2450.000%20al%20a%C3%B1o.%20C%C3%B3digo%20k7m3xw.",
+          "renovar": "",
+          "trae": null
         }
       },
       "errores": [
@@ -1028,7 +1046,7 @@
       "errores": [
         {
           "codigo": 404,
-          "detail": "No encontramos este homenaje.",
+          "detail": "Este homenaje no se puede ver en este momento",
           "cuando": "sale como página, con Entrar con la clave o el enlace privado (3.8)"
         }
       ],
@@ -1287,7 +1305,9 @@
             "contacto_confirmado": false,
             "reconocido": true,
             "plan": "basico",
+            "plan_escogido": true,
             "precio": 50000,
+            "precio_largo": "$50.000 al año",
             "pagar_hasta": "2027-01-08",
             "a_la_vista": true,
             "codigo": "k7m3xw",
@@ -1295,7 +1315,21 @@
             "autorizacion_en": "24/12/2026",
             "autorizacion_version": "1",
             "plazo_texto": "Le quedan 15 días para pagar",
-            "whatsapp_responsable": "https://wa.me/573001234567?text=Hola%2C%20Marta%20D%C3%ADaz.%20Le%20escribo%20de%20Legados%20Angels%20por%20el%20homenaje%20de%20Rosalba%20D%C3%ADaz%20P%C3%A9rez.%20Falta%20el%20pago%2C%20son%20%2450.000%2C%20y%20se%20hace%20por%20Nequi.%20%C2%BFLe%20paso%20los%20datos%20por%20aqu%C3%AD%3F"
+            "pagado_hasta": null,
+            "vence_texto": "",
+            "por_renovar": false,
+            "renovar_texto": "",
+            "se_esconde": {
+              "basico": [],
+              "premium": []
+            },
+            "sobran_fotos": {
+              "basico": "",
+              "premium": ""
+            },
+            "whatsapp_responsable": "https://wa.me/573001234567?text=Hola%2C%20Marta%20D%C3%ADaz.%20Le%20escribo%20de%20Legados%20Angels%20por%20el%20homenaje%20de%20Rosalba%20D%C3%ADaz%20P%C3%A9rez.%20Falta%20el%20pago%2C%20son%20%2450.000%20al%20a%C3%B1o%2C%20y%20se%20hace%20por%20Nequi.%20Hay%20plazo%20hasta%20el%208%20de%20enero%20de%202027.%20Si%20para%20entonces%20no%20se%20ha%20pagado%2C%20queda%20en%20pausa%20y%20solo%20lo%20ve%20la%20familia.%20No%20se%20borra%20nada.%20%C2%BFLe%20paso%20los%20datos%20por%20aqu%C3%AD%3F",
+            "whatsapp_renovar": "",
+            "whatsapp_recibido": ""
           }
         ],
         "borradores": [
@@ -1312,8 +1346,8 @@
         "cualquiera",
         "panel"
       ],
-      "cambia": "Los borradores y los que están en borrando salen de los totales y de perfiles. Cada fila suma de estado a autorizacion_version (4.6), y plazo_texto y whatsapp_responsable (ADENDA 3). Lista nueva: borradores.",
-      "nota": "pin_debil es null si el memorial no tiene huella de clave. ultima_visita dice Nueva si no hay visitas. plazo_texto también dice «Le queda 1 día para pagar», «Hoy es el último día para pagar» o «Plazo vencido hace 2 días: solo lo ve la familia»; va vacío si no debe nada. whatsapp_responsable va vacío si no debe nada o si el teléfono no es un celular de Colombia: ahí el panel muestra el teléfono."
+      "cambia": "Los borradores y los que están en borrando salen de los totales y de perfiles. Cada fila suma de estado a autorizacion_version (4.6), y plazo_texto y whatsapp_responsable (ADENDA 3). Lista nueva: borradores. Con el plan que se paga cada año: plan_escogido, precio_largo, pagado_hasta, vence_texto, por_renovar, renovar_texto, whatsapp_renovar, whatsapp_recibido, se_esconde y sobran_fotos.",
+      "nota": "pin_debil es null si el memorial no tiene huella de clave. ultima_visita dice Nueva si no hay visitas. plazo_texto también dice «Le queda 1 día para pagar», «Hoy es el último día para pagar» o «Plazo vencido hace 2 días: solo lo ve la familia»; va vacío si no debe nada. whatsapp_responsable va vacío si no debe nada o si el teléfono no es un celular de Colombia: ahí el panel muestra el teléfono. precio y precio_largo son los del plan contratado, aunque se haya vencido. pagado_hasta es null si no vence. renovar_texto es lo que dice el botón, y va vacío si no hay nada que renovar. whatsapp_recibido solo sale en los pagados. a_la_vista es false si solo lo ve la familia: no se pagó a tiempo o no se renovó. Los dos planes se pagan cada año. vence_texto también dice «Se venció el 1 de diciembre de 2026. Quedan 5 días para renovar» o «Se venció hace 16 días: solo lo ve la familia». se_esconde es lo que dejaría de verse si pasa a cada plan, y sobran_fotos la frase si tiene más de las que caben en él: se dicen antes de guardar."
     },
     {
       "metodo": "PUT",
@@ -1332,7 +1366,11 @@
       "codigo": 200,
       "respuesta": {
         "mensaje": "Datos de gestión actualizados",
-        "estado_pago": "pagado"
+        "estado_pago": "pagado",
+        "pagado_hasta": "2027-12-24",
+        "vence_texto": "Pagado hasta el 24 de diciembre de 2027",
+        "por_renovar": false,
+        "whatsapp_recibido": "https://wa.me/573001234567?text=Hola%2C%20Marta%20D%C3%ADaz.%20Le%20escribo%20de%20Legados%20Angels%20por%20el%20homenaje%20de%20Rosalba%20D%C3%ADaz%20P%C3%A9rez.%20Recibimos%20su%20pago%2C%20muchas%20gracias.%20Queda%20pagado%20hasta%20el%2024%20de%20diciembre%20de%202027.%20Si%20despu%C3%A9s%20no%20se%20renueva%2C%20queda%20en%20pausa%20y%20solo%20lo%20ve%20la%20familia.%20No%20se%20borra%20nada%2C%20y%20el%20c%C3%B3digo%20para%20la%20placa%20sigue%20siendo%20el%20mismo.%20Ya%20puede%20abrir%20el%20c%C3%B3digo%20para%20la%20placa%3A%20entre%20al%20homenaje%20con%20la%20clave%20de%20la%20familia%20y%20toque%20%C2%ABEl%20c%C3%B3digo%20para%20la%20placa%C2%BB.%20https%3A%2F%2Fejemplo.com%2Fperfil%2Frosalba-diaz-perez-6z38wv"
       },
       "errores": [
         {
@@ -1347,13 +1385,55 @@
           "codigo": 400,
           "detail": "Ese estado de pago no existe.",
           "cuando": "de familia"
+        },
+        {
+          "codigo": 409,
+          "detail": "Este homenaje cambió hace un momento. Vuelve a abrirlo.",
+          "cuando": "vienen estado_visto o plan_visto y ya no son esos: no se guarda nada"
         }
       ],
       "errores_comunes": [
         "cualquiera",
         "panel"
       ],
-      "cambia": "Acepta plan, y estado_pago pasa a ser opcional: si no vienen, no se tocan."
+      "cambia": "Acepta plan, y lo que no viene no se toca. estado_visto y plan_visto, opcionales, son los que el dueño tenía en pantalla: si ya cambiaron, 409. Al pasar a pagado un plan que se paga cada año pone hasta cuándo queda pagado. Cambiar de plan uno ya pagado o guardar otra vez lo mismo no mueve la fecha."
+    },
+    {
+      "metodo": "PUT",
+      "direccion": "/api/admin/renovar/{identificador}",
+      "nueva": true,
+      "seccion": "ESPEC_PLAN 1 y 4",
+      "quien": "administración",
+      "entrada": {
+        "hasta": "2027-12-24"
+      },
+      "codigo": 200,
+      "respuesta": {
+        "mensaje": "Queda pagado hasta el 24 de diciembre de 2028",
+        "pagado_hasta": "2028-12-24",
+        "vence_texto": "Pagado hasta el 24 de diciembre de 2028",
+        "por_renovar": false,
+        "whatsapp_recibido": "https://wa.me/573001234567?text=Hola%2C%20Marta%20D%C3%ADaz.%20Le%20escribo%20de%20Legados%20Angels%20por%20el%20homenaje%20de%20Rosalba%20D%C3%ADaz%20P%C3%A9rez.%20Recibimos%20su%20pago%2C%20muchas%20gracias.%20Queda%20pagado%20hasta%20el%2024%20de%20diciembre%20de%202028.%20Si%20despu%C3%A9s%20no%20se%20renueva%2C%20queda%20en%20pausa%20y%20solo%20lo%20ve%20la%20familia.%20No%20se%20borra%20nada%2C%20y%20el%20c%C3%B3digo%20para%20la%20placa%20sigue%20siendo%20el%20mismo."
+      },
+      "errores": [
+        {
+          "codigo": 409,
+          "detail": "Este homenaje no se vence: no hay nada que renovar.",
+          "cuando": "no está pagado, es de cortesía o su plan es de un solo pago"
+        },
+        {
+          "codigo": 409,
+          "detail": "Este homenaje cambió hace un momento. Vuelve a abrirlo.",
+          "cuando": "la fecha ya no es la que se veía"
+        }
+      ],
+      "errores_comunes": [
+        "cualquiera",
+        "panel",
+        "lectura"
+      ],
+      "cambia": "hasta es la fecha que el dueño tiene en pantalla: por ella, dos toques suman un solo periodo.",
+      "nota": "Dentro del plazo suma desde la fecha que tenía; ya en pausa, desde hoy en Colombia: el tiempo en pausa no se cobra."
     },
     {
       "metodo": "GET",
@@ -1570,6 +1650,7 @@
             "codigo_qr": "k7m3xw",
             "autorizacion_por": "Marta Díaz, 300 123 4567",
             "autorizacion_version": "1",
+            "pagado_hasta": null,
             "gestion": {
               "contacto_nombre": "Marta Díaz",
               "contacto_telefono": "300 123 4567",
@@ -1660,7 +1741,7 @@
         "cualquiera",
         "panel"
       ],
-      "cambia": "version 2: suma id, las 20 columnas nuevas, el id de cada foto y los reportes. Trae todas las filas, en cualquier estado.",
+      "cambia": "version 2: suma id, las 21 columnas nuevas, el id de cada foto y los reportes. Trae todas las filas, en cualquier estado.",
       "nota": "Archivo que se descarga. Lleva teléfonos de familias: no se guarda en un sitio público."
     },
     {
@@ -1692,7 +1773,7 @@
       "errores": [
         {
           "codigo": 404,
-          "detail": "No encontramos este homenaje.",
+          "detail": "Este homenaje no se puede ver en este momento",
           "cuando": "sale como página, con Entrar con la clave o el enlace privado (3.8)"
         }
       ],
@@ -1712,11 +1793,17 @@
       "entrada": null,
       "codigo": 200,
       "respuesta": null,
-      "errores": [],
+      "errores": [
+        {
+          "codigo": 404,
+          "detail": "No encontramos este homenaje.",
+          "cuando": "en borrador, a todos"
+        }
+      ],
       "errores_comunes": [
         "cualquiera"
       ],
-      "cambia": "Lleva a direccion_qr y el código se dibuja en casa. En borrador, 404 a todos.",
+      "cambia": "Lleva a direccion_qr y el código se dibuja en casa. En borrador, 404 a todos. De familia y sin pagar, codigo_pendiente.html: dice que todavía no está listo; de quién es, solo a quien tiene permiso, y que se entrega con el pago, solo a la llave. La administración siempre ve el código.",
       "nota": "imprimir_qr.html",
       "respuesta_tipo": "text/html"
     },
@@ -1880,6 +1967,11 @@
           "codigo": 400,
           "detail": "Este homenaje ya tiene las {N} fotos que caben. Puedes borrar una para poner otra.",
           "cuando": "de familia"
+        },
+        {
+          "codigo": 400,
+          "detail": "Tienes {TIENE} fotos y en este plan caben {N}. No se borra ninguna, pero no se pueden agregar más.",
+          "cuando": "de familia, si el dueño lo bajó de plan"
         },
         {
           "codigo": 429,
@@ -2973,6 +3065,7 @@
       "se_borra_el": null,
       "quitado_el": null,
       "plan": "basico",
+      "plan_escogido": false,
       "funciones": {
         "audio": false,
         "mapa": false,
@@ -2986,10 +3079,18 @@
       "a_la_vista": false,
       "pago": {
         "estado": "pendiente",
+        "plan_nombre": "Básico",
         "valor_texto": "$50.000",
+        "precio_largo": "$50.000 al año",
         "hasta": null,
+        "pagado_hasta": null,
+        "pagado_texto": "",
+        "vencido": false,
+        "al_vencer": "",
         "subir": null,
-        "whatsapp": "https://wa.me/573203574674?text=Hola%2C%20Legados%20Angels.%20Quiero%20pagar%20el%20homenaje%20de%20Rosalba%20D%C3%ADaz%20P%C3%A9rez.%20Plan%20B%C3%A1sico%2C%20%2450.000.%20C%C3%B3digo%20k7m3xw."
+        "whatsapp": "https://wa.me/573203574674?text=Hola%2C%20Legados%20Angels.%20Quiero%20pagar%20el%20homenaje%20de%20Rosalba%20D%C3%ADaz%20P%C3%A9rez.%20Plan%20B%C3%A1sico%2C%20%2450.000%20al%20a%C3%B1o.%20C%C3%B3digo%20k7m3xw.",
+        "renovar": "",
+        "trae": null
       },
       "contacto_nombre": "",
       "contacto_telefono": "",
@@ -3022,7 +3123,8 @@
         "clave": "https://wa.me/573203574674?text=Hola%2C%20Legados%20Angels.%20No%20recuerdo%20la%20clave%20del%20homenaje%20de%20mi%20familia.%20%C2%BFMe%20pueden%20ayudar%3F"
       },
       "creacionAbierta": true,
-      "textoPrecio": "Un solo pago, sin mensualidades.",
+      "textoPrecio": "Se paga cada año.",
+      "textoVencer": "Los dos planes son por un año. Si después no se renueva, el homenaje queda en pausa: solo lo ve la familia. No se borra nada, y al renovarlo se abre otra vez con el mismo código.",
       "diasParaPagar": 15,
       "topes": {
         "foto_mb": 20,
@@ -3048,15 +3150,30 @@
           "nombre": "Básico",
           "precio": 50000,
           "precio_texto": "$50.000",
+          "meses": 12,
+          "precio_largo": "$50.000 al año",
+          "al_vencer": "Es por un año. Si después no se renueva, queda en pausa: solo lo ve la familia. No se borra nada, y al renovarlo se abre otra vez con el mismo código.",
           "fotos": 30,
           "portadas": 1,
-          "incluye": []
+          "incluye": [],
+          "incluye_claves": [],
+          "incluye_largo": [],
+          "no_incluye": [
+            "Nota de voz",
+            "Mapa del lugar de descanso",
+            "Los cinco colores del homenaje",
+            "Video en la portada",
+            "El árbol para imprimir y enmarcar"
+          ]
         },
         {
           "plan": "premium",
           "nombre": "Premium",
           "precio": 90000,
           "precio_texto": "$90.000",
+          "meses": 12,
+          "precio_largo": "$90.000 al año",
+          "al_vencer": "Es por un año. Si después no se renueva, queda en pausa: solo lo ve la familia. No se borra nada, y al renovarlo se abre otra vez con el mismo código.",
           "fotos": 150,
           "portadas": 4,
           "incluye": [
@@ -3065,7 +3182,22 @@
             "Los cinco colores del homenaje",
             "Video en la portada",
             "El árbol para imprimir y enmarcar"
-          ]
+          ],
+          "incluye_claves": [
+            "audio",
+            "mapa",
+            "temas",
+            "video_portada",
+            "arbol_pdf"
+          ],
+          "incluye_largo": [
+            "Nota de voz: su voz, o la de ustedes, dentro del homenaje",
+            "Mapa del lugar de descanso: para que quien quiera visitar sepa cómo llegar",
+            "Los cinco colores del homenaje: escoges el que más se parezca a quien recuerdas",
+            "Video en la portada: un momento en movimiento al abrir el homenaje",
+            "El árbol para imprimir y enmarcar: toda la familia en una sola hoja"
+          ],
+          "no_incluye": []
         }
       ]
     },
@@ -3080,6 +3212,7 @@
       "se_borra_el": null,
       "quitado_el": null,
       "plan": "premium",
+      "plan_escogido": true,
       "funciones": {
         "audio": true,
         "mapa": true,
@@ -3088,14 +3221,56 @@
         "arbol_pdf": true
       },
       "planes": [],
+      "textoPrecio": "",
+      "textoVencer": "",
       "diasParaPagar": null,
       "a_la_vista": true,
       "pago": {
         "estado": "pagado",
+        "plan_nombre": "Premium",
         "valor_texto": "$90.000",
+        "precio_largo": "$90.000 al año",
         "hasta": null,
+        "pagado_hasta": "2027-12-24",
+        "pagado_texto": "Pagado hasta el 24 de diciembre de 2027",
+        "vencido": false,
+        "al_vencer": "Después de ese día hay 15 días para renovarlo. Si no se renueva, queda en pausa: solo lo ve la familia. No se borra nada, y al renovarlo se abre otra vez con el mismo código.",
         "subir": null,
-        "whatsapp": ""
+        "whatsapp": "",
+        "renovar": "",
+        "trae": {
+          "plan": "premium",
+          "nombre": "Premium",
+          "precio": 90000,
+          "precio_texto": "$90.000",
+          "meses": 12,
+          "precio_largo": "$90.000 al año",
+          "al_vencer": "Es por un año. Si después no se renueva, queda en pausa: solo lo ve la familia. No se borra nada, y al renovarlo se abre otra vez con el mismo código.",
+          "fotos": 150,
+          "portadas": 4,
+          "incluye": [
+            "Nota de voz",
+            "Mapa del lugar de descanso",
+            "Los cinco colores del homenaje",
+            "Video en la portada",
+            "El árbol para imprimir y enmarcar"
+          ],
+          "incluye_claves": [
+            "audio",
+            "mapa",
+            "temas",
+            "video_portada",
+            "arbol_pdf"
+          ],
+          "incluye_largo": [
+            "Nota de voz: su voz, o la de ustedes, dentro del homenaje",
+            "Mapa del lugar de descanso: para que quien quiera visitar sepa cómo llegar",
+            "Los cinco colores del homenaje: escoges el que más se parezca a quien recuerdas",
+            "Video en la portada: un momento en movimiento al abrir el homenaje",
+            "El árbol para imprimir y enmarcar: toda la familia en una sola hoja"
+          ],
+          "no_incluye": []
+        }
       },
       "ayuda": {
         "general": "https://wa.me/573203574674?text=Hola%2C%20Legados%20Angels.%20Necesito%20ayuda%20con%20el%20homenaje%20de%20Rosalba%20D%C3%ADaz%20P%C3%A9rez.",

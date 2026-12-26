@@ -214,7 +214,8 @@ DISTINTO = {
     "un libro entero": (200, 400), "11 mensajes en un minuto": (429, 200), "/docs": (200, 404),
 }
 NUEVOS = {"/api/verificar_pin/{identificador}": {"puede_reconocer"}, "/subir_fotos/{identificador}": {"fallaron"},
-          "/api/comentar_foto/{foto_id}": {"id"}}            # para poder quitar lo que se acaba de escribir
+          "/api/comentar_foto/{foto_id}": {"id"},            # para poder quitar lo que se acaba de escribir
+          "/api/admin/gestion/{identificador}": {"pagado_hasta", "vence_texto", "por_renovar", "whatsapp_recibido"}}
 NO_ESTABA = {"no existe GET /generar_qr/{identificador}": "Perfil no encontrado", "no existe POST /dejar_mensaje/{identificador}": "Not Found"}
 # Los enlaces de compartir ya no salen de la dirección con que se abrió, sino de URL_PUBLICA (3.9).
 _COMPARTIR = re.compile(r'(<meta (?:property="og:|name="twitter:)[^>]*content=")https://(?:testserver|j-r-legados\.onrender\.com)/')
@@ -240,6 +241,9 @@ def _sin_lo_acordado(paso, viejo):
     if que.endswith("/api/verificar_pin/{identificador}") and paso["codigo"] == 200 and not viejo:
         assert len(paso["galletas"]) == 1 and paso["galletas"][0].startswith("pase_"), paso["galletas"]
         paso["galletas"] = []
+    if que == "suelta GET /admin/" and not viejo:           # al dueño le quedó abierta una versión vieja
+        paso["encabezados"] = dict(paso["encabezados"])
+        assert paso["encabezados"].pop("cache-control") == "no-store"
     if que in NO_ESTABA:
         assert paso["cuerpo"] == {"detail": NO_ESTABA[que] if viejo else "No encontramos este homenaje."}
         paso["cuerpo"] = {}
@@ -256,7 +260,9 @@ def _sin_lo_acordado(paso, viejo):
 # Lo que ES 4.6 le suma a cada fila del panel.
 CAMPOS_DEL_PANEL = ("estado", "creado_por", "publicado_en", "reportes", "contacto_confirmado", "reconocido", "plan", "precio",
                     "pagar_hasta", "a_la_vista", "codigo", "plazo_texto", "whatsapp_responsable",
-                    "autorizacion_por", "autorizacion_en", "autorizacion_version")
+                    "autorizacion_por", "autorizacion_en", "autorizacion_version",
+                    "plan_escogido", "precio_largo", "pagado_hasta", "vence_texto", "por_renovar", "renovar_texto",
+                    "whatsapp_renovar", "whatsapp_recibido", "se_esconde", "sobran_fotos")
 
 
 def _compara(nombre):

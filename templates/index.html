@@ -234,7 +234,9 @@
         .ver-siempre > p { font-size: clamp(1.0625rem, 1.6vw, 1.3125rem); line-height: 1.5; max-width: 34em; margin: 0 auto 36px; }
         .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
         .hero-cta .crear-aviso { flex-basis: 100%; margin: 0; }
-        .ver-siempre .precio { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 4px; margin: 14px auto 0; font-size: 1.0625rem; }
+        .precio { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 4px; font-size: 1.0625rem; }
+        .ver-siempre .precio { margin: 14px auto 0; }
+        .acciones .precio { flex-basis: 100%; justify-content: inherit; }
         .precio .crear-aviso { flex-basis: 100%; margin: 0; }
 
         .scroll-indicator-pulse { position: absolute; bottom: calc(28px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; transition: opacity var(--t-abrir) var(--sale); }
@@ -551,6 +553,12 @@
                 <a href="/crear#guia-1" class="btn btn-gold" onclick="Crear.guia(this);return false">Comenzar</a>
                 <button type="button" class="btn btn-secondary btn-chico" id="ahoraNo">Ahora no</button>
                 <a href="/crear#guia-1" class="enlace" onclick="Crear.guia(this);return false">¿Cómo funciona?</a>
+                {% if legados.planes %}
+                <div class="precio">
+                    {% if legados.textoPrecio %}<span>{{ legados.textoPrecio }}</span>{% endif %}
+                    <button type="button" class="enlace" onclick="Crear.precio(this)">Cuánto cuesta</button>
+                </div>
+                {% endif %}
             </div>
             <div class="muestra" id="muestra">
                 <div class="ejemplo" data-crear-tarjeta aria-hidden="true">
@@ -568,7 +576,7 @@
         <!-- La portada de siempre -->
         <div class="ver ver-siempre" id="heroContent">
             <h1 tabindex="-1">No desaparecen…<br><span class="gradient-text">trascienden contigo</span></h1>
-            <p>Un espacio donde los recuerdos siguen vivos, donde las historias se transforman en legado eterno.</p>
+            <p>Un espacio donde los recuerdos siguen vivos, donde las historias se transforman en legado.</p>
             <div>
                 <div class="hero-cta">
                     <a href="/crear" class="btn btn-gold" onclick="Crear.empieza(this);return false">Crear un homenaje</a>
@@ -646,7 +654,7 @@
             <div class="characteristic-card reveal" style="--i: 2">
                 <div class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5v3M8 7.5v9M12 4.5v15M16 8.5v7M20 10.5v3"/></svg></div>
                 <h3>Voces que Permanecen</h3>
-                <p>Integramos tecnología de audio para preservar sus mensajes y risas.</p>
+                <p>Integramos tecnología de audio para preservar sus mensajes y risas.{% for p in legados.planes if 'audio' in p.incluye_claves and legados.planes|length > 1 %} Viene en el plan {{ p.nombre }}.{% endfor %}</p>
             </div>
         </div>
     </section>
@@ -657,7 +665,7 @@
                 <h2>El código para la placa</h2>
                 <p class="primera">Un código que se pone en la lápida</p>
                 <p>Quien lo apunte con la cámara de su celular llega al homenaje.</p>
-                <p>Se imprime desde el homenaje, cuando ya esté publicado.</p>
+                <p>{% if legados.planes %}Se imprime desde el homenaje. Te lo entregamos cuando se reciba el pago.{% else %}Se imprime desde el homenaje, cuando ya esté publicado.{% endif %}</p>
             </div>
 
             <div class="placa-foto reveal">

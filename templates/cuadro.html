@@ -278,7 +278,7 @@
 <body>
     <main class="cuadro{% if not hay_personas %} sin-familia{% endif %}">
         <header class="cabeza">
-            {% if hay_personas %}<a class="volver" href="/perfil/{{ identificador }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Volver al memorial</a>{% endif %}
+            {% if hay_personas %}<a class="volver" href="/perfil/{{ identificador }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Volver al homenaje</a>{% endif %}
             <h1>Un cuadro para la pared</h1>
             <p>El árbol familiar de {{ nombre }}, listo para imprimir y enmarcar.</p>
         </header>
@@ -377,8 +377,8 @@
 {% else %}
         <section class="vacio">
             <h2>Todavía no hay familia en el árbol</h2>
-            <p>Agrega primero a sus papás, hermanos, hijos o nietos en el memorial. Después vuelve aquí y armamos el cuadro.</p>
-            <a class="boton boton-principal" href="/perfil/{{ identificador }}">Volver al memorial</a>
+            <p>Agrega primero a sus papás, hermanos, hijos o nietos en el homenaje. Después vuelve aquí y armamos el cuadro.</p>
+            <a class="boton boton-principal" href="/perfil/{{ identificador }}">Volver al homenaje</a>
         </section>
 {% endif %}
     </main>

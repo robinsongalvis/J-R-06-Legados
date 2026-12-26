@@ -242,7 +242,7 @@ RUTAS_DE_QUITADO = {RUTA_VERIFICAR_PIN, RUTA_RECORDAR} | {
 
 _COLUMNAS_GUARDIA = tuple(getattr(database.PerfilDifunto, columna) for columna in (
     "id", "identificador", "estado", "se_borra_en", "llave_hash", "pin_hash", "pin_familia",
-    "creado_por", "publicado_en", "estado_pago"))
+    "creado_por", "publicado_en", "estado_pago", "plan", "pagado_hasta"))
 
 
 def _no_esta():
@@ -416,7 +416,7 @@ async def guardia(request: Request):
 
 # Las direcciones que nacieron con la creación por la familia: contestan con frases de la página.
 RUTAS_NUEVAS = ("/api/homenajes", "/api/familia/", "/api/reportar/", "/api/guia_vista", "/api/admin/estado/",
-                "/api/admin/enlace/", "/api/admin/contacto/", "/api/admin/reporte/")
+                "/api/admin/enlace/", "/api/admin/contacto/", "/api/admin/reporte/", "/api/admin/renovar/")
 RUTAS_SIN_GUARDAR = ("/api/homenajes", "/api/familia/", "/api/admin/enlace/")
 NO_SE_LEYO = "No pudimos leer lo que enviaste. Inténtalo otra vez."
 
@@ -1394,7 +1394,7 @@ def datos_legados(request: Request, response, abrir: str = "") -> dict:
         "misHomenajes": mis_homenajes(request, response),
         "guiaVista": bool(request.cookies.get("guia_vista")),
         "abrir": abrir, "ayuda": datos_ayuda(), "creacionAbierta": CREAR_ABIERTO,
-        "textoPrecio": planes.texto_precio(), "diasParaPagar": planes.DIAS_PARA_PAGAR,
+        "textoPrecio": planes.texto_precio(), "textoVencer": planes.texto_vencer(), "diasParaPagar": planes.DIAS_PARA_PAGAR,
         "topes": topes_de(plan), "funciones": planes.funciones_de(plan), "planes": planes.para_elegir(),
     }
 
@@ -1490,13 +1490,19 @@ class PerfilDatos(Escrito):
     notas_internas: str = ""
 
 class GestionUpdate(Escrito):
-    contacto_nombre: str = ""
-    contacto_telefono: str = ""
-    contacto_email: str = ""
-    # Si no vienen, no se tocan: con el plazo de pago, una llamada incompleta escondería uno ya pago.
+    # Lo que no viene, no se toca: un panel abierto desde antes escondería uno ya pago o le bajaría el plan.
+    contacto_nombre: Optional[str] = None
+    contacto_telefono: Optional[str] = None
+    contacto_email: Optional[str] = None
     estado_pago: Optional[str] = None
     plan: Optional[str] = None
-    notas_internas: str = ""
+    notas_internas: Optional[str] = None
+    # Lo que el dueño tenía en pantalla. Si vienen y ya no es eso, no se guarda nada.
+    estado_visto: Optional[str] = None
+    plan_visto: Optional[str] = None
+
+class RenovarDatos(Escrito):
+    hasta: str = ""          # la fecha que el dueño ve en la ventana
 
 class MensajeNuevo(Escrito):
     autor: str
@@ -1883,7 +1889,7 @@ CREAR_ABIERTO = (os.getenv("CREAR_ABIERTO") or "si").strip().lower() == "si"
 TOPE_CREAR_DIA = max(0, _entero_env("TOPE_CREAR_DIA", 100))
 TOPE_CREAR_HORA = max(1, _entero_env("TOPE_CREAR_HORA", 20))
 TOPE_GUARDAR_MINUTO = max(1, _entero_env("TOPE_GUARDAR_MINUTO", 40))
-PASOS = ("nombre", "nacio", "fallecio", "foto", "mas-fotos", "frase", "historia", "clave", "responsable", "publicar", "")
+PASOS = ("nombre", "nacio", "fallecio", "foto", "mas-fotos", "frase", "historia", "clave", "responsable", "plan", "publicar", "")
 # Letras que caben en cada texto. En los de antes hay historias largas que nadie va a recortar.
 CABEN_FAMILIA = {"nombre": 120, "fechas": 60, "biografia": 8000, "en_memoria_de": 120, "cancion_favorita": 200}
 CABEN_DE_ANTES = {"nombre": 120, "fechas": 60, "biografia": 40000, "en_memoria_de": 40000, "cancion_favorita": 40000}
@@ -1935,6 +1941,11 @@ def _tiene_clave(perfil) -> bool:
     return bool(perfil.pin_familia) or (perfil.pin_hash or "").strip() not in ("", SIN_CLAVE)
 
 
+def _direccion_del_codigo(perfil, base: str) -> str:
+    """Vacía mientras no se haya entregado: el código para la placa llega con el pago."""
+    return creacion.direccion_qr(perfil.codigo_qr or "", base) if planes.entrega_codigo(perfil) else ""
+
+
 def _lo_del_homenaje(request: Request, perfil, quien: str, fotos: int) -> dict:
     """Lo que dicen igual la página y la respuesta de los formularios: estado, enlaces, plan y pago."""
     estado, familia, plan = creacion.estado_de(perfil), perfil.creado_por == "familia", planes.plan_de(perfil)
@@ -1942,11 +1953,12 @@ def _lo_del_homenaje(request: Request, perfil, quien: str, fotos: int) -> dict:
     return {
         "identificador": perfil.identificador,
         "enlace_visitas": "" if borrador else f"{base}/perfil/{perfil.identificador}",
-        "direccion_qr": "" if borrador or not perfil.codigo_qr else creacion.direccion_qr(perfil.codigo_qr, base),
+        "direccion_qr": "" if borrador else _direccion_del_codigo(perfil, base),
         "estado": estado, "creado_por": "familia" if familia else "admin", "permiso": quien,
         "tiene_clave": _tiene_clave(perfil),
         "se_borra_el": _se_borra_el(perfil), "quitado_el": _dia(perfil.quitado_en),
-        "plan": (perfil.plan or planes.PLAN_INICIAL) if familia else "", "funciones": funciones,
+        "plan": (perfil.plan or planes.PLAN_INICIAL) if familia else "", "plan_escogido": familia and bool(perfil.plan),
+        "funciones": funciones,
         "fotos_que_caben": None if plan["fotos"] is None else max(0, plan["fotos"] - fotos),
         "portadas_que_caben": plan["portadas"],
         "audio_cabe": funciones["audio"] and estado != "retirado",
@@ -1994,11 +2006,12 @@ def datos_pagina(request: Request, perfil, db) -> dict:
     quien = _quien_mira(request, perfil)
     datos = _lo_del_homenaje(request, perfil, quien, len(perfil.fotos_galeria))   # la página ya las trajo
     if not quien:
-        datos.update(se_borra_el=None, quitado_el=None, plan="")
+        datos.update(se_borra_el=None, quitado_el=None, plan="", plan_escogido=False)
     pago = datos["pago"]
     # Mientras no se haya pagado se puede escoger; con el básico pagado, se ofrece pasar al otro.
     ofrece = quien == "llave" and pago is not None and (pago["estado"] == "pendiente" or pago["subir"] is not None)
-    return {**datos, "planes": planes.para_elegir() if ofrece else [], "diasParaPagar": planes.DIAS_PARA_PAGAR if ofrece else None,
+    return {**datos, "planes": planes.para_elegir(perfil) if ofrece else [], "textoPrecio": planes.texto_precio(perfil) if ofrece else "",
+            "textoVencer": planes.texto_vencer(perfil) if ofrece else "", "diasParaPagar": planes.DIAS_PARA_PAGAR if ofrece else None,
             "ayuda": datos_ayuda(perfil), "topes": topes_de(planes.plan_de(perfil), perfil.creado_por != "familia")}
 
 
@@ -2158,10 +2171,10 @@ def _revisar_autorizacion(datos: ResponsableDatos) -> tuple:
 
 def _avisar_que_se_publico(perfil, telefono: str):
     """Al dueño: el pago llega por WhatsApp con ese código, y así sabe cuál homenaje es."""
-    plan, limite = planes.plan_de(perfil), planes.dia_limite(perfil)
+    plan, limite = planes.plan_de(perfil), planes.pagar_hasta(perfil)
     renglones = [
         f"{perfil.nombre}", f"{notificaciones.URL_BASE}/perfil/{perfil.identificador}",
-        f"Código: {perfil.codigo_qr}", f"Plan: {plan['nombre']}" + (f", {planes.pesos(plan['precio'])}" if plan["precio"] else ""),
+        f"Código: {perfil.codigo_qr}", f"Plan: {plan['nombre']}" + (f", {planes.precio_dicho(perfil)}" if plan["precio"] else ""),
     ]
     if limite:
         renglones.append(f"Último día para pagar: {limite.strftime('%d/%m/%Y')}")
@@ -2187,8 +2200,8 @@ def publicar_homenaje(datos: ResponsableDatos, request: Request):
     perfil = _con_codigo(perfil)
     url, base = f"/perfil/{perfil.identificador}", notificaciones.base_publica(request)
     return {"identificador": perfil.identificador, "url": url, "estado": creacion.estado_de(perfil),
-            "enlace_visitas": base + url, "direccion_qr": creacion.direccion_qr(perfil.codigo_qr, base),
-            "pago": planes.datos_pago(perfil)}
+            "enlace_visitas": base + url, "direccion_qr": _direccion_del_codigo(perfil, base),
+            "plan": perfil.plan or planes.PLAN_INICIAL, "pago": planes.datos_pago(perfil)}
 
 
 @app.put("/api/homenajes/{identificador}/responsable", dependencies=DE_LA_FAMILIA)
@@ -2430,8 +2443,11 @@ def _quien_sube(request: Request, identificador: str, funcion: str = "") -> dict
 def _no_cabe_otra(db, perfil) -> str:
     """El texto de lleno, o vacío si todavía cabe. Los memoriales de antes no tienen tope."""
     caben = planes.plan_de(perfil)["fotos"]
-    if caben is None or db.query(database.FotoGaleria).filter(database.FotoGaleria.perfil_id == perfil.id).count() < caben:
+    tiene = db.query(database.FotoGaleria).filter(database.FotoGaleria.perfil_id == perfil.id).count()
+    if caben is None or tiene < caben:
         return ""
+    if tiene > caben:         # lo bajaron de plan: borrar una no abre lugar
+        return f"Tienes {tiene} fotos y en este plan caben {caben}. No se borra ninguna, pero no se pueden agregar más."
     return f"Este homenaje ya tiene las {caben} fotos que caben. Puedes borrar una para poner otra."
 
 
@@ -2494,7 +2510,10 @@ async def cambiar_foto_portada(identificador: str, request: Request, archivos: L
             def anotar(db, perfil):
                 urls = [g["url"] for g in guardadas]
                 _portadas_de_mas(len(urls), planes.plan_de(perfil)["portadas"])
-                viejas, perfil.foto_portada = (perfil.foto_portada or "").split(","), ",".join(urls)
+                viejas = (perfil.foto_portada or "").split(",")
+                # Un video que este plan no muestra no se cambia por lo nuevo: vuelve a verse si vuelven al plan que lo trae.
+                escondidas = [] if planes.puede(perfil, "video_portada") else [u for u in viejas if "/video/upload/" in u]
+                perfil.foto_portada = ",".join(urls + escondidas)
                 return {"mensaje": "Portadas actualizadas", "urls": urls}, viejas
 
             return await subidas.asentar(quien, guardadas, anotar)
@@ -2942,8 +2961,9 @@ def _mapa_context(perfil, request: Request) -> dict:
     lat = getattr(perfil, 'mapa_lat', '') or ''
     lng = getattr(perfil, 'mapa_lng', '') or ''
     privacidad = getattr(perfil, 'mapa_privacidad', 'publico') or 'publico'
-    tiene_mapa = bool(lat and lng)
-    puede_ver = privacidad == 'publico' or bool(_quien_mira(request, perfil))
+    lo_trae = planes.puede(perfil, "mapa")
+    tiene_mapa = bool(lat and lng) and lo_trae
+    puede_ver = (privacidad == 'publico' or bool(_quien_mira(request, perfil))) and lo_trae
     return {
         "mapa_lat": lat if puede_ver else '',
         "mapa_lng": lng if puede_ver else '',
@@ -2961,6 +2981,8 @@ def obtener_mapa_coords(identificador: str, request: Request, db: Session = Depe
     privacidad = getattr(perfil, 'mapa_privacidad', 'publico') or 'publico'
     if privacidad in ('privado', 'invitados'):
         validar_pin_o_admin(request, perfil)   # mismo freno de intentos que el resto
+    if not planes.puede(perfil, "mapa"):
+        return {"lat": "", "lng": "", "direccion": "", "descripcion": ""}
     return {
         "lat": getattr(perfil, 'mapa_lat', '') or '',
         "lng": getattr(perfil, 'mapa_lng', '') or '',
@@ -3040,6 +3062,9 @@ def ver_perfil(request: Request, identificador: str, db: Session = Depends(get_d
     else:
         portadas_raw = perfil.foto_portada.split(',') if perfil.foto_portada else [PORTADA_DEFECTO]
     lista_portadas = [{"url": p.strip(), "es_video": p.endswith(('.mp4', '.mov', '.webm'))} for p in portadas_raw if p.strip()]
+    # Si el dueño lo bajó de plan, lo que el nuevo no trae sigue guardado y no se muestra. Las fotos no se esconden.
+    if not planes.puede(perfil, "video_portada"):
+        lista_portadas = [p for p in lista_portadas if not p["es_video"]]
     
     # El nombre y las fechas se limpian acá: venían con espacios de sobra del
     # formulario y salían en la vista previa del enlace como "Javier Galvis ."
@@ -3075,8 +3100,8 @@ def ver_perfil(request: Request, identificador: str, db: Session = Depends(get_d
         "total_corazones_galeria": total_corazones_galeria,
         "foto_aleatoria": foto_aleatoria,
         "foto_mas_recordada": foto_mas_recordada,
-        "audio_voz": getattr(perfil, 'audio_voz', ''),
-        "tema_visual": getattr(perfil, 'tema_visual', 'noche') or 'noche',
+        "audio_voz": getattr(perfil, 'audio_voz', '') if planes.puede(perfil, "audio") else "",
+        "tema_visual": (planes.puede(perfil, "temas") and getattr(perfil, 'tema_visual', '')) or 'noche',
         **_mapa_context(perfil, request),
         "familiares": _sin_enlaces_cerrados(db, _familiares_en_orden(perfil)),
         "homenaje": datos_pagina(request, perfil, db),
@@ -3091,11 +3116,23 @@ def ver_perfil(request: Request, identificador: str, db: Session = Depends(get_d
 def generar_qr_elegante(identificador: str, request: Request, db: Session = Depends(get_db)):
     perfil = db.query(database.PerfilDifunto).filter(database.PerfilDifunto.identificador == identificador).first()
     if not perfil: raise HTTPException(status_code=404, detail="Perfil no encontrado")
+    if creacion.estado_de(perfil) == "borrador":
+        raise _no_esta()
+    if not planes.entrega_codigo(perfil) and not _es_admin(request):
+        # A quien no es de la familia no se le dice ni de quién es ni cómo va el pago.
+        quien = _quien_mira(request, perfil)
+        pagina = templates.TemplateResponse("codigo_pendiente.html", {
+            "request": request, "nombre": perfil.nombre if quien else "",
+            "pago": planes.datos_pago(perfil) if quien == "llave" else None,
+            "enlace": f"/perfil/{perfil.identificador}" if quien else ""})
+        pagina.headers["Cache-Control"] = "no-store"        # al pagar tiene que salir el código, no esta
+        return pagina
     return templates.TemplateResponse("imprimir_qr.html", {"request": request, "url_perfil": str(request.base_url) + f"perfil/{identificador}", "nombre": perfil.nombre})
 
 @app.get("/admin/", response_class=HTMLResponse)
 def panel_admin(request: Request):
-    return templates.TemplateResponse("admin.html", {"request": request})
+    # Sin guardar: al dueño le quedó abierta una versión vieja del panel.
+    return templates.TemplateResponse("admin.html", {"request": request}, headers={"Cache-Control": "no-store"})
 
 @app.get("/api/admin/estadisticas")
 def estadisticas_admin(request: Request, db: Session = Depends(get_db), admin: bool = Depends(verificar_admin)):
@@ -3109,13 +3146,12 @@ def estadisticas_admin(request: Request, db: Session = Depends(get_db), admin: b
     borradores = [p for p in todos if creacion.estado_de(p) == "borrador"]
     perfiles = [p for p in todos if creacion.estado_de(p) != "borrador"]
     avisos = dict(db.query(R.perfil_id, func.count(R.id)).filter(func.coalesce(R.atendido, 0) == 0).group_by(R.perfil_id).all())
-    fotos = dict(db.query(Foto.perfil_id, func.count(Foto.id)).join(P, P.id == Foto.perfil_id)
-                 .filter(P.estado == "borrador").group_by(Foto.perfil_id).all())
+    fotos = dict(db.query(Foto.perfil_id, func.count(Foto.id)).group_by(Foto.perfil_id).all())
     db.close()                            # ya está todo leído: si a alguno le falta el código, ponerlo usa otra conexión
     return {
         "total_perfiles": len(perfiles), "total_visitas": sum([p.visitas or 0 for p in perfiles]),
         "total_pendientes": sum(1 for p in perfiles if _estado_pago_valido(p.estado_pago) == "pendiente"),
-        "perfiles": [{**_fila_del_panel(p), "reportes": avisos.get(p.id, 0)} for p in perfiles],
+        "perfiles": [{**_fila_del_panel(p, fotos.get(p.id, 0)), "reportes": avisos.get(p.id, 0)} for p in perfiles],
         "borradores": [{"final": p.identificador[-6:], "fecha_creacion": fecha_colombia_str(p.fecha_creacion),
                         "dias_restantes": _dias_del_borrador(p), "fotos": fotos.get(p.id, 0)} for p in borradores],
     }
@@ -3128,13 +3164,13 @@ def _dias_del_borrador(perfil) -> int:
     return max(0, -(-quedan // datetime.timedelta(days=1)))
 
 
-def _fila_del_panel(p) -> dict:
+def _fila_del_panel(p, fotos: int) -> dict:
     try:
         codigo = p.codigo_qr or creacion.codigo_de(p.id)
     except Exception as e:                # el panel abre igual; el código se le pone después
         print(f"No se pudo poner el código de un homenaje: {type(e).__name__}", flush=True)
         codigo = ""
-    limite = planes.dia_limite(p)
+    limite, vence = planes.pagar_hasta(p), planes.vence_el(p)
     return {
         "identificador": p.identificador, "nombre": p.nombre, "visitas": p.visitas or 0,
         "pin_debil": (bool(getattr(p, "pin_debil", 0)) if (getattr(p, "pin_hash", "") or "") else None),
@@ -3147,8 +3183,18 @@ def _fila_del_panel(p) -> dict:
         "publicado_en": fecha_colombia_str(p.publicado_en), "a_la_vista": creacion.a_la_vista(p), "codigo": codigo,
         "contacto_confirmado": bool(p.contacto_confirmado), "reconocido": bool(p.llave_hash),
         "plan": (p.plan or planes.PLAN_INICIAL) if p.creado_por == "familia" else "",
-        "precio": planes.plan_de(p)["precio"], "pagar_hasta": limite.isoformat() if limite else None,
-        "plazo_texto": planes.plazo_texto(p), "whatsapp_responsable": planes.whatsapp_responsable(p),
+        "plan_escogido": p.creado_por == "familia" and bool(p.plan),
+        "precio": planes.plan_de(p)["precio"], "precio_largo": planes.precio_largo(p),
+        # Lo que dejaría de mostrarse en cada plan: el panel lo dice antes de guardar el cambio.
+        "se_esconde": {c: [planes.FUNCIONES[f] for f in creacion.lo_que_usa(p) if p.creado_por == "familia" and f not in plan["funciones"]]
+                       for c, plan in planes.PLANES.items()},
+        "sobran_fotos": {c: f"Tiene {fotos} fotos y en ese plan caben {plan['fotos']}: siguen todas, pero la familia no podrá agregar más."
+                         if p.creado_por == "familia" and fotos > plan["fotos"] else "" for c, plan in planes.PLANES.items()},
+        "pagar_hasta": limite.isoformat() if limite else None, "plazo_texto": planes.plazo_texto(p),
+        "pagado_hasta": vence.isoformat() if vence else None, "vence_texto": planes.vence_texto(p),
+        "por_renovar": planes.por_renovar(p), "renovar_texto": planes.renovar_texto(p),
+        "whatsapp_responsable": planes.whatsapp_responsable(p), "whatsapp_renovar": planes.whatsapp_renovar(p),
+        "whatsapp_recibido": planes.whatsapp_recibido(p, f"{notificaciones.URL_BASE}/perfil/{p.identificador}"),
         "autorizacion_por": p.autorizacion_por or "", "autorizacion_en": fecha_colombia_str(p.autorizacion_en),
         "autorizacion_version": p.autorizacion_version or "",
     }
@@ -3169,22 +3215,46 @@ def actualizar_gestion(identificador: str, datos: GestionUpdate, request: Reques
             raise _mal("Los homenajes de antes no llevan plan: conservan todo.")
         if datos.plan not in planes.PLANES:
             raise _mal("Ese plan no existe.")
-        perfil.plan = datos.plan
-    if datos.estado_pago is not None:
-        # Aquí un error de escritura no puede volverse «pendiente»: escondería uno ya pago.
-        if familia and datos.estado_pago.strip().lower() not in ESTADOS_PAGO:
-            raise _mal("Ese estado de pago no existe.")
-        perfil.estado_pago = _estado_pago_valido(datos.estado_pago)
+    # Aquí un error de escritura no puede volverse «pendiente»: escondería uno ya pago.
+    if datos.estado_pago is not None and familia and datos.estado_pago.strip().lower() not in ESTADOS_PAGO:
+        raise _mal("Ese estado de pago no existe.")
+    numero = perfil.id
+    db.rollback()             # suelta su conexión: la orden usa otra
+    textos = {c: None if getattr(datos, c) is None else getattr(datos, c).strip()
+              for c in ("contacto_nombre", "contacto_telefono", "contacto_email", "notas_internas")}
+    creacion.anotar_gestion(
+        numero, **textos, plan=datos.plan, estado_visto=datos.estado_visto, plan_visto=datos.plan_visto,
+        estado_pago=None if datos.estado_pago is None else _estado_pago_valido(datos.estado_pago))
+    db.refresh(perfil)
+    return {"mensaje": "Datos de gestión actualizados", "estado_pago": _estado_pago_valido(perfil.estado_pago),
+            **_como_va_el_pago(perfil, f"{notificaciones.URL_BASE}/perfil/{perfil.identificador}")}
 
-    telefono = datos.contacto_telefono.strip()
-    if telefono != (perfil.contacto_telefono or ""):
-        perfil.contacto_confirmado = 0            # con ese número todavía no se ha hablado
-    perfil.contacto_nombre = datos.contacto_nombre.strip()
-    perfil.contacto_telefono = telefono
-    perfil.contacto_email = datos.contacto_email.strip()
-    perfil.notas_internas = datos.notas_internas.strip()
-    db.commit()
-    return {"mensaje": "Datos de gestión actualizados", "estado_pago": _estado_pago_valido(perfil.estado_pago)}
+
+def _como_va_el_pago(perfil, enlace: str = "") -> dict:
+    """Lo que la ventana «Pago» muestra al guardar, sin volver a pedir todo el panel."""
+    vence = planes.vence_el(perfil)
+    return {"pagado_hasta": vence.isoformat() if vence else None, "vence_texto": planes.vence_texto(perfil),
+            "por_renovar": planes.por_renovar(perfil), "whatsapp_recibido": planes.whatsapp_recibido(perfil, enlace)}
+
+
+@app.put("/api/admin/renovar/{identificador}")
+def renovar_homenaje(identificador: str, datos: RenovarDatos, request: Request, db: Session = Depends(get_db), admin: bool = Depends(verificar_admin)):
+    """La familia pagó otro periodo. Recibe la fecha que el dueño veía: dos toques suman uno solo."""
+    perfil = db.query(database.PerfilDifunto).filter(database.PerfilDifunto.identificador == identificador).first()
+    if not perfil or creacion.estado_de(perfil) == "borrando":
+        raise _no_esta()
+    try:
+        vista = datetime.date.fromisoformat(datos.hasta.strip())
+    except ValueError:
+        raise _mal(NO_SE_LEYO)
+    if vista.year > 2200:
+        raise _mal(NO_SE_LEYO)
+    numero = perfil.id
+    db.rollback()             # suelta su conexión: la orden usa otra
+    nueva = creacion.renovar(numero, vista)
+    db.refresh(perfil)
+    return {"mensaje": f"Queda pagado hasta el {planes.fecha_texto(nueva)}", **_como_va_el_pago(perfil)}
+
 
 @app.get("/api/admin/estado_avisos")
 def estado_avisos(request: Request, admin: bool = Depends(verificar_admin)):

@@ -129,59 +129,59 @@
     return v.cerrada;
   }
 
-  /* ---------- Cuánto cuesta ---------- */
+  /* ---------- Los planes: se arman aquí, para que la pregunta y «Cuánto cuesta» digan lo mismo ---------- */
 
-  /* Con `reg` se puede escoger el plan. Contesta 'cambio' si lo escogió. */
-  function precio(origen, reg) {
-    const planes = LEGADOS.planes || [], dias = LEGADOS.diasParaPagar;
-    if (!planes.length) return Promise.resolve(null);
-    const estado = n('p.estado', { role: 'status' });
-    const cabecera = 'Es un solo pago, por Nequi. Puedes crearlo y publicarlo primero, y pagar después.' + (dias > 0 ? ' Desde que lo publicas hay ' + dias + ' días. Si para entonces no se ha pagado, lo verá solo la familia hasta que se pague. No se borra nada.' : '');
-    let guardando = false;
-    const v = abre('Cuánto cuesta', [], { antes: origen, clase: planes.length > 1 ? 'ancha' : '' });
+  const minuscula = t => t.charAt(0).toLocaleLowerCase('es') + t.slice(1);
+  const ninguna = l => (l.length > 1 ? l.slice(0, -1).join(', ') + ' ni ' : '') + l[l.length - 1];
+  /* El de más precio va primero. */
+  const planes = () => (LEGADOS.planes || []).slice().sort((a, b) => b.precio - a.precio);
 
-    function deEste(h, p) {
-      const suyo = h.plan === p.plan, subir = (h.pago || {}).subir, sube = subir && subir.plan === p.plan ? subir : null;
-      if (suyo) return n('button.btn.btn-secondary', { type: 'button', 'aria-disabled': 'true' }, 'Este es el que tienes');
-      if (h.pago && h.pago.estado === 'pendiente' && h.estado === 'borrador') return n('button.btn.btn-secondary', { type: 'button', onclick: ev => escoge(p, ev.currentTarget) }, 'Escoger ' + p.nombre);
-      if (sube && h.pago.whatsapp) return afuera('Pasar a ' + p.nombre + ': son ' + sube.diferencia_texto + ' más', h.pago.whatsapp);
-      return '';
-    }
-    function pinta() {
-      const h = reg && Registro.vivo(reg);
-      v.pinta([
-        n('p', cabecera),
-        n('div.planes', planes.map(p => n('section.plan', [
-          n('h3', p.nombre), n('p.valor', p.precio_texto),
-          n('ul', ['Hasta ' + p.fotos + ' fotos', p.portadas === 1 ? '1 foto arriba' : p.portadas ? p.portadas + ' fotos arriba' : ''].concat(p.incluye || []).filter(Boolean).map(x => n('li', x))),
-          h ? deEste(h, p) : ''
-        ].filter(Boolean)))),
-        n('p', (planes.length > 1 ? 'Los dos traen' : 'También trae') + ': foto principal, historia, frase, mensajes, velas, árbol familiar en la pantalla, el código para imprimir, el enlace para compartir, y cambiar todo cuando quieras.'),
-        boton(reg ? 'Volver' : 'Entendido', 'btn-gold fija', () => cierra(null))
-      ]);
-      Tarjeta.mideFijas(); setTimeout(Tarjeta.mideFijas, 320);   // cuando la ventana termina de subir
-    }
-    async function escoge(p, b) {
-      if (guardando) return;
-      // La respuesta sale junto al botón que tocó: al final de la ventana no se alcanza a ver.
-      b.insertAdjacentElement('afterend', estado);
-      const queSeVea = () => estado.scrollIntoView({ block: 'nearest', behavior: Tarjeta.menosMovimiento() ? 'auto' : 'smooth' });
-      guardando = true; estado.textContent = 'Guardando…'; b.setAttribute('aria-disabled', 'true'); queSeVea();
-      const r = Registro.busca(reg);
-      try {
-        await Comun.pide('/api/homenajes/' + encodeURIComponent(r.identificador), { metodo: 'PATCH', datos: { plan: p.plan } });
-        await Registro.trae(reg);
-        cierra('cambio');         // el «Listo» y el valor nuevo se dicen en la pantalla de publicar
-      } catch (x) {
-        if (!('codigo' in x)) throw x;
-        b.removeAttribute('aria-disabled');
-        estado.textContent = x.codigo === 0 ? NO_HAY : x.texto;
-        if (x.codigo === 409 && general()) { estado.append(' '); estado.append(n('a.enlace', { href: general(), target: '_blank', rel: 'noopener' }, 'Escríbenos por WhatsApp')); }
-        queSeVea();
-      }
-      guardando = false;
-    }
-    pinta();
+  /* Uno trae todo lo del otro y algo más: ese se muestra con su luz y su lista; el otro, en dos renglones. */
+  const mejor = () => { const l = planes(); return l.length === 2 && !(l[0].no_incluye || []).length && (l[1].no_incluye || []).length ? l[0] : null; };
+  const RAYAS = {
+    fotos: 'M4 6.5h13v11H4zM7 3.5h13v11M4 15l3.6-3.6 3 3L13 12l4 4',
+    portadas: 'M3.5 5h17v14h-17zM3.5 15l5-4.6 4 3.6 3-2.6 5 4.4M16 9.2h.01',
+    audio: 'M12 3.5a2.6 2.6 0 0 1 2.6 2.6v5a2.6 2.6 0 0 1-5.2 0v-5A2.6 2.6 0 0 1 12 3.5zM6.4 11a5.6 5.6 0 0 0 11.2 0M12 16.6v3.9M9 20.5h6',
+    mapa: 'M12 20.8s6.4-6 6.4-10.7a6.4 6.4 0 0 0-12.8 0c0 4.7 6.4 10.7 6.4 10.7zM12 7.9a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6z',
+    temas: 'M12 3.6s5.9 6.3 5.9 10.6a5.9 5.9 0 0 1-11.8 0C6.1 9.9 12 3.6 12 3.6zM9.3 14.6a2.8 2.8 0 0 0 2.7 2.7',
+    video_portada: 'M3.5 5.5h17v13h-17zM10.3 9.2v5.6l4.6-2.8z',
+    arbol_pdf: 'M9 3.5h6v4.5H9zM3 16h6v4.5H3zM15 16h6v4.5h-6zM12 8v4M6 16v-4h12v4'
+  };
+  const dibujo = k => { const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), t = document.createElementNS(NS, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); t.setAttribute('d', RAYAS[k] || 'M5 12.5l4.5 4.5L19 7.5'); s.appendChild(t); return s; };
+  const renglon = (k, t) => { const i = t.indexOf(': '); return n('li', [dibujo(k), n('span', i < 0 ? t : [n('b', t.slice(0, i)), n('span', t.slice(i + 2))])]); };
+
+  /* Lo que trae y lo que no trae uno. */
+  function detalle(p) {
+    const alto = mejor(), otro = planes().find(x => x !== p && x.plan !== p.plan), no = (p.no_incluye || []).map(minuscula);
+    if (alto && alto.plan === p.plan) return [
+      n('p.ademas', 'Todo lo del ' + otro.nombre + ', y además:'),
+      n('ul.lujo', [renglon('fotos', 'Hasta ' + p.fotos + ' fotos: en el ' + otro.nombre + ' caben ' + otro.fotos), renglon('portadas', p.portadas + ' fotos arriba: van pasando al abrir el homenaje')]
+        .concat((p.incluye_largo || []).map((t, i) => renglon((p.incluye_claves || [])[i], t))))
+    ];
+    return [
+      n('p', 'Lo esencial, con hasta ' + p.fotos + ' fotos y ' + (p.portadas === 1 ? 'una foto' : p.portadas + ' fotos') + ' arriba.'),
+      no.length ? n('p.no-trae', 'No trae ' + ninguna(no) + '.') : ''
+    ].filter(Boolean);
+  }
+  /* La luz da la vuelta al borde. Va en su propio nodo, detrás de todo, y el lector de pantalla no la ve. */
+  const luz = () => n('i.vuelta', { 'aria-hidden': 'true' }, n('i'));
+  const sello = () => n('span.sello', 'El más completo');
+  const losDos = () => n('p', 'Los dos traen: foto principal, historia, frase, mensajes, velas, árbol familiar en la pantalla, el código para la placa, el enlace para compartir, y cambiar todo cuando quieras.');
+  /* Qué pasa al cumplirse el año: es igual en los dos, y se dice una sola vez. */
+  const alVencer = () => LEGADOS.textoVencer ? n('p', LEGADOS.textoVencer) : '';
+
+  function precio(origen) {
+    const lista = planes(), dias = LEGADOS.diasParaPagar;
+    if (!lista.length) return Promise.resolve(null);
+    const v = abre('Cuánto cuesta', [], { antes: origen, clase: 'ancha' });
+    v.pinta([
+      n('p', 'Se paga por Nequi. Primero creas el homenaje, al final escoges el plan, y pagas después de publicarlo.' + (dias > 0 ? ' Desde que lo publicas hay ' + dias + ' días. Si para entonces no se ha pagado, lo verá solo la familia hasta que se pague.' + (LEGADOS.textoVencer ? '' : ' No se borra nada.') : '')),
+      n('div.planes.brilla' + (mejor() ? '.desigual' : ''), lista.map(p => { const m = mejor() && mejor().plan === p.plan; return n('section.plan' + (m ? '.mejor' : ''), [m && luz(), n('h3', p.nombre), m && sello(), n('p.valor', p.precio_largo)].filter(Boolean).concat(detalle(p))); })),
+      losDos(), alVencer(),
+      n('p', 'El código te lo entregamos cuando se reciba el pago.'),
+      boton('Entendido', 'btn-gold fija', () => cierra(null))
+    ]);
+    Tarjeta.mideFijas(); setTimeout(Tarjeta.mideFijas, 320);   // cuando la ventana termina de subir
     return v.cerrada;
   }
 
@@ -267,6 +267,7 @@
 
   global.Ventanas = {
     pideEnlace: pideEnlace, envia: envia, guardarYSalir: guardarYSalir, ayuda: ayuda, precio: precio, yaEmpezaste: yaEmpezaste, cerrada: cerrada, CERRADA: CERRADA,
-    estaCerrada: estaCerrada, cupo: cupo, sinGalleta: sinGalleta, navegador: navegador, quitar: quitar, NO_HAY: NO_HAY
+    estaCerrada: estaCerrada, cupo: cupo, sinGalleta: sinGalleta, navegador: navegador, quitar: quitar, NO_HAY: NO_HAY,
+    planes: planes, mejor: mejor, luz: luz, sello: sello, detalle: detalle, losDos: losDos, alVencer: alVencer
   };
 })(window);

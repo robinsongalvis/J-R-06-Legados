@@ -1,4 +1,5 @@
 """Lo que reciben la portada, la página de un homenaje, /familia y /privacidad, y los enlaces que se entregan."""
+import datetime
 import glob
 import html
 import io
@@ -16,11 +17,17 @@ from peticiones import con_clave, con_llave, dice, en_el_panel, extrano, limpia_
 
 EN_POSTGRES = os.environ["DATABASE_URL"].startswith("postgres")
 OTRA = "https://recuerdos.example"
+EN_PAUSA = datetime.date(2020, 1, 1)
+HACE_40_DIAS = datetime.datetime.utcnow() - datetime.timedelta(days=40)
 RESPONSABLE = dict(contacto_nombre="Eulalia Quintero", contacto_telefono="311 987 6543",
                    autorizacion_por="Eulalia Quintero, 311 987 6543")
+AL_VENCER = ("Es por un año. Si después no se renueva, queda en pausa: solo lo ve la familia. "
+             "No se borra nada, y al renovarlo se abre otra vez con el mismo código.")
 PLANES = [
-    {"plan": "basico", "nombre": "Básico", "precio": 50000, "precio_texto": "$50.000", "fotos": 30, "portadas": 1, "incluye": []},
-    {"plan": "premium", "nombre": "Premium", "precio": 90000, "precio_texto": "$90.000", "fotos": 150, "portadas": 4},
+    {"plan": "basico", "nombre": "Básico", "precio": 50000, "precio_texto": "$50.000", "meses": 12, "precio_largo": "$50.000 al año",
+     "al_vencer": AL_VENCER, "fotos": 30, "portadas": 1, "incluye": [], "incluye_claves": [], "incluye_largo": []},
+    {"plan": "premium", "nombre": "Premium", "precio": 90000, "precio_texto": "$90.000", "meses": 12, "precio_largo": "$90.000 al año",
+     "al_vencer": AL_VENCER, "fotos": 150, "portadas": 4, "no_incluye": []},
 ]
 
 
@@ -53,8 +60,11 @@ def prueba_5_la_portada():
     legados = _abre(c, "/", "legados")
     assert legados["misHomenajes"] == [] and legados["guiaVista"] is False and legados["abrir"] == "", legados
     assert legados["creacionAbierta"] is True and legados["diasParaPagar"] == 15
-    assert legados["textoPrecio"] == "Un solo pago, sin mensualidades."
-    assert [{k: v for k, v in x.items() if k != "incluye" or not v} for x in legados["planes"]] == PLANES, legados["planes"]
+    assert legados["textoPrecio"] == "Se paga cada año."
+    assert legados["textoVencer"] == AL_VENCER.replace("Es por un año.", "Los dos planes son por un año.").replace("queda en", "el homenaje queda en")
+    # Las cosas que trae cada uno las mira prueba_planes; aquí, que van en el que son.
+    assert [{k: v for k, v in x.items() if "incluye" not in k or not v} for x in legados["planes"]] == PLANES, legados["planes"]
+    assert legados["planes"][0]["no_incluye"] == legados["planes"][1]["incluye"] != []
     assert (legados["topes"]["fotos"], legados["topes"]["portadas"]) == (30, 1)
     assert _abre(c, "/crear?h=loquesea", "legados") == dict(legados, abrir="crear")
 
@@ -85,6 +95,20 @@ def prueba_5_la_vista_previa_del_enlace():
         assert Image.open(io.BytesIO(r.content)).size == (int(dichas["og:image:width"]), int(dichas["og:image:height"])), dichas
 
 
+def prueba_la_portada_dice_cuando_se_entrega_el_codigo():
+    """Con precios, el código se ofrece diciendo cuándo se entrega; sin precios no se habla de pagar ni sale «Cuánto cuesta»."""
+    entrega, precio, voces = "Te lo entregamos cuando se reciba el pago.", "Crear.precio(this)", "Viene en el plan Premium."
+    m = base.sitio()
+    limpia_frenos()
+    texto = html.unescape(dice(extrano().get("/"), 200))
+    assert texto.count(entrega) == 1 and texto.count(voces) == 1
+    assert texto.count(precio) == 2, "en la bienvenida, que tapa la portada, y en la portada"
+    with base.cambia(m.planes, para_elegir=lambda *_: []):
+        texto = html.unescape(dice(extrano().get("/"), 200))
+    assert entrega not in texto and precio not in texto and "Viene en el plan" not in texto
+    assert "Se imprime desde el homenaje, cuando ya esté publicado." in texto
+
+
 def prueba_5_los_datos_no_se_salen_del_guion():
     """5. Un nombre con etiquetas entra con tojson: no puede cerrar el guion ni escribir en la página."""
     m = base.sitio()
@@ -112,7 +136,8 @@ def prueba_33_quien_ve_el_pago():
         homenaje = _abre(quien, url, "homenaje")
         assert homenaje["permiso"] == permiso
         if permiso in ("llave", "dueno"):
-            assert set(homenaje["pago"]) == {"estado", "valor_texto", "hasta", "subir", "whatsapp"}, homenaje["pago"]
+            assert set(homenaje["pago"]) == {"estado", "plan_nombre", "valor_texto", "precio_largo", "hasta", "pagado_hasta", "pagado_texto",
+                                             "vencido", "al_vencer", "subir", "whatsapp", "renovar", "trae"}, homenaje["pago"]
             assert (homenaje["pago"]["estado"], homenaje["pago"]["valor_texto"]) == ("pendiente", "$50.000")
         else:
             assert homenaje["pago"] is None, homenaje["pago"]
@@ -236,7 +261,9 @@ def _con_otra_direccion():
         entregado.append(("publicar", json.dumps(listo)))
         pagina = f"{OTRA}/perfil/{cual}"
         codigo = p.el_de(cual).codigo_qr
-        assert (listo["enlace_visitas"], listo["direccion_qr"]) == (pagina, f"{OTRA}/q/{codigo}"), listo
+        assert (listo["enlace_visitas"], listo["direccion_qr"]) == (pagina, ""), "sin pagar no hay código"
+        dice(panel.put(f"/api/admin/gestion/{cual}", json=dict(contacto_nombre="Marta Díaz", contacto_telefono="300 123 4567",
+                                                               estado_pago="pagado")), 200)
         dice(extrano().post(f"/api/reportar/{cual}", json={"motivo": "burla", "texto": "", "telefono": ""}), 200)
     assert len(avisos) == 2 and all(pagina in texto.split("\n") for _, texto in avisos), avisos
     entregado += avisos
@@ -268,6 +295,157 @@ def prueba_71_la_direccion_esta_en_un_solo_lugar():
 
 
 # ==========================================
+# LA PREGUNTA DEL PLAN
+# ==========================================
+def prueba_el_cobro_no_se_escribe_a_mano_al_crear():
+    """«Un solo pago» y «al año» salen de planes.py: el dueño cambia un número y la portada, la guía y el asistente dicen lo nuevo."""
+    for frase in ("solo pago", "al año", "cada año", "mensualidad", "50.000", "90.000"):
+        donde = _donde_dice(frase, "static/crear/*.js", "templates/index.html", "templates/crear.html")
+        assert donde == [], f"«{frase}» está escrito a mano en {donde}"
+
+
+def _sin_estilos(archivo):
+    """La plantilla sin sus estilos: en un comentario de ellos dice «al año de cada momento» y no es un cobro."""
+    with open(os.path.join(base.REPO, "templates", archivo), encoding="utf-8") as f:
+        return re.sub(r"<style\b.*?</style>", "", f.read(), flags=re.S)
+
+
+def prueba_el_cobro_no_se_escribe_a_mano_en_el_homenaje_ni_en_el_panel():
+    """Lo mismo en la página del homenaje y en el panel del dueño, que además no arman mensajes de cobro por su cuenta."""
+    for archivo in ("perfil.html", "admin.html"):
+        texto = _sin_estilos(archivo).replace("recordar el aniversario cada año", "")      # de los momentos, no del cobro
+        for frase in ("solo pago", "al año", "cada año", "un año más", "mensualidad", "50.000", "90.000"):
+            assert frase not in texto, f"«{frase}» está escrito a mano en {archivo}"
+    assert "Nequi" not in texto
+    for llave in ("precio_largo", "vence_texto", "por_renovar", "renovar_texto", "whatsapp_responsable", "whatsapp_renovar", "whatsapp_recibido"):
+        assert "." + llave in texto, f"el panel no usa {llave}"
+    assert re.search(r"renovar: \{ nombre: 'Por renovar', deja: p => !!p\.por_renovar \}", texto)
+
+
+def prueba_el_libro_impreso_sin_pagar_no_lleva_el_codigo():
+    """El código sale al imprimir el libro. En uno de familia, solo cuando ya se entregó; en los de antes, siempre."""
+    base.sitio()
+    limpia_frenos()
+    casos = ((dict(), False), (dict(plan="premium"), False), (dict(estado_pago="pagado"), True), (dict(estado_pago="cortesia"), True),
+             (dict(plan="premium", estado_pago="pagado", pagado_hasta=EN_PAUSA), True), (dict(familia=False), True))
+    for columnas, lleva in casos:
+        h = siembra("publicado", **columnas)
+        suyos = (en_el_panel(),) if columnas.get("familia") is False else (con_llave(h), en_el_panel())
+        for quien in suyos if "pagado_hasta" in columnas else (extrano(),) + suyos:
+            texto = dice(quien.get(f"/perfil/{h.identificador}"), 200)
+            texto = texto if isinstance(texto, str) else quien.get(f"/perfil/{h.identificador}").text
+            assert ('id="qr-print"' in texto) is lleva, columnas
+
+
+def prueba_un_extrano_no_lee_nada_del_pago():
+    """Ni que falta, ni que se venció, ni que hay un código por entregar: los datos con que la página lo dice le llegan vacíos."""
+    base.sitio()
+    limpia_frenos()
+    for columnas in (dict(), dict(plan="premium"), dict(estado_pago="pagado", pagado_hasta=EN_PAUSA),
+                     dict(plan="premium", estado_pago="pagado", pagado_hasta=EN_PAUSA)):
+        h = siembra("publicado", **columnas, **p.CON_CLAVE)
+        en_pausa = "pagado_hasta" in columnas
+        if en_pausa:
+            dice(extrano().get(f"/perfil/{h.identificador}"), 404)
+        for quien in (con_clave(),) if en_pausa else (extrano(), con_clave()):
+            homenaje = _abre(quien, f"/perfil/{h.identificador}", "homenaje")
+            assert homenaje["pago"] is None and not homenaje["planes"], (columnas, homenaje["pago"])
+            assert (homenaje["textoPrecio"], homenaje["textoVencer"]) == ("", ""), columnas
+
+
+def prueba_lo_que_ve_una_visita_es_igual_en_todos_los_casos():
+    """En pausa, sin pagar, oculto, quitado, en borrador o que no existe: la misma página, sin decir el porqué ni nada de plata."""
+    base.sitio()
+    limpia_frenos()
+    casos = {"no existe": "nadie-con-ese-nombre-aaaa11"}
+    for cual, h in {
+        "pausa básico": siembra("publicado", estado_pago="pagado", pagado_hasta=EN_PAUSA, **p.CON_CLAVE),
+        "pausa premium": siembra("publicado", plan="premium", estado_pago="pagado", pagado_hasta=EN_PAUSA, **p.CON_CLAVE),
+        "nunca pagó": siembra("publicado", publicado_en=HACE_40_DIAS, **p.CON_CLAVE), "oculto": siembra("oculto", **p.CON_CLAVE),
+        "quitado": siembra("quitado", **p.CON_CLAVE), "borrador": siembra("borrador", **p.CON_CLAVE)}.items():
+        casos[cual] = h.identificador
+    vistas = {}
+    for cual, identificador in casos.items():
+        r = extrano().get(f"/perfil/{identificador}")
+        dice(r, 404)
+        assert identificador not in r.text, cual
+        vistas[cual] = (r.text, sorted((k, v) for k, v in r.headers.items() if k != "content-length"))
+    assert len({str(v) for v in vistas.values()}) == 1, {k: hash(str(v)) for k, v in vistas.items()}
+    texto, _ = vistas["pausa básico"]
+    assert "<h1>Este homenaje no se puede ver en este momento</h1>" in texto and "<title>Este homenaje no se puede ver en este momento" in texto
+    visto = re.sub(r"<style.*?</style>", "", texto, flags=re.S).lower()
+    for palabra in ("pag", "pausa", "venc", "renov", "plan", "$", "suspend"):
+        assert palabra not in visto.replace("página", ""), palabra
+
+
+def prueba_la_pagina_y_el_servidor_van_por_las_mismas_preguntas():
+    """Un paso que el servidor no conoce no se guarda, y al otro día se abriría en otra pregunta."""
+    with open(os.path.join(base.REPO, "static/crear/registro.js"), encoding="utf-8") as f:
+        suyos = re.search(r"const PASOS = \[(.*?)\];", f.read()).group(1)
+    suyos = tuple(re.findall(r"'([^']+)'", suyos))
+    assert suyos + ("",) == base.sitio().PASOS, suyos
+    assert suyos[-3:] == ("responsable", "plan", "publicar"), "se escoge después de decir quién responde y antes de publicar"
+
+
+def _lee(archivo):
+    with open(os.path.join(base.REPO, archivo), encoding="utf-8") as f:
+        return f.read()
+
+
+def prueba_lo_que_cuesta_se_dice_antes_de_escoger_y_de_aceptar():
+    """En un celular solo se baja si hace falta: la regla del año va antes de las tarjetas, y el pago antes de la casilla que se marca."""
+    guion = _lee("static/crear/preguntas.js")
+    plan = guion[guion.index("  function plan(c) {"):guion.index("  function publicar(c) {")]
+    assert re.search(r"cuerpo: \[n\('p', 'Son dos: .*Ventanas\.alVencer\(\), grupo, ", plan), "la regla va antes de las tarjetas"
+    publicar = guion[guion.index("  function publicar(c) {"):]
+    assert re.search(r"cuerpo\.append\([^;]*\n +pago, [^;]*\n +casilla, ", publicar), "el pago va antes de la casilla"
+    pagina = _sin_estilos("perfil.html")
+    assert 0 < pagina.index("['Falta escoger el plan de este homenaje.'") < pagina.index("['Falta el pago: '"), "sin plan escogido no se cobra"
+
+
+def prueba_el_titulo_no_tapa_la_equis():
+    """La X queda fija arriba en toda ventana. El título ocupa todo el ancho: si se le da altura, no deja cerrar."""
+    reglas = re.findall(r"\.panel > h2 \{([^}]*)\}", _lee("static/crear/comun.css"))
+    assert reglas and not [r for r in reglas if "z-index" in r], reglas
+
+
+def prueba_las_palabras_de_la_portada_y_del_arbol():
+    """A la familia se le dice homenaje, y no se le ofrece algo eterno por lo que se paga cada año."""
+    assert "memorial" not in _sin_estilos("cuadro.html").lower()
+    portada = _sin_estilos("index.html").lower()
+    assert [x for x in ("eterno", "eterna", "para siempre") if x in portada] == []
+
+
+PRESIONAN = ("más vendido", "recomendado", "oferta", "descuento", "última oportunidad", "no te pierdas")
+
+
+def prueba_la_comparacion_de_los_planes_no_presiona():
+    """Se convence por claridad: ni ofertas ni afanes, ni palabras que la familia no usa."""
+    for archivo in ("ventanas.js", "preguntas.js"):
+        with open(os.path.join(base.REPO, "static/crear", archivo), encoding="utf-8") as f:
+            guion = f.read()
+        for frase in PRESIONAN + ("para siempre", "memorial"):
+            assert frase not in guion.lower(), (archivo, frase)
+    for archivo in ("perfil.html", "admin.html"):
+        for frase in PRESIONAN:
+            assert frase not in _sin_estilos(archivo).lower(), (archivo, frase)
+
+
+def prueba_la_luz_del_premium_es_tranquila():
+    """En el asistente y en la página del homenaje: se mueven solo la posición y la transparencia, nunca sin fin, y quieto si así lo pide el teléfono."""
+    for archivo, nombre in (("static/crear/asistente.css", "crear"), ("templates/perfil.html", "plan")):
+        with open(os.path.join(base.REPO, archivo), encoding="utf-8") as f:
+            estilos = f.read()
+        for cual in ("aparece", "sale", "vuelta"):
+            pasos, = re.findall(r"@keyframes %s-%s \{((?:[^{}]*\{[^{}]*\})+)" % (nombre, cual), estilos)
+            assert set(re.findall(r"([a-z-]+):", pasos)) <= {"opacity", "transform"}, (archivo, cual, pasos)
+        reglas = re.findall(r"^.*\.brilla .*$", estilos, re.M)
+        assert len(reglas) > 8 and not [r for r in reglas if "infinite" in r], (archivo, reglas)
+        assert re.search(r"-vuelta 5200ms [^;}]* 2;", estilos), f"{archivo}: son dos vueltas y se acabó"
+        assert re.search(r"\.brilla [^{}]*\.vuelta i[^{}]*\{ animation: none; \}", estilos), archivo
+
+
+# ==========================================
 # WHATSAPP
 # ==========================================
 def prueba_79_los_mensajes_llegan_enteros():
@@ -277,8 +455,8 @@ def prueba_79_los_mensajes_llegan_enteros():
     nombre = "José Ñáñez & Peña #2 + 1"
     pagar = "Quiero pagar el homenaje de " + nombre + ". Plan {}, {}. Código k7m3x{}."
     casos = (
-        (dict(codigo_qr="k7m3x2"), pagar.format("Básico", "$50.000", 2)),
-        (dict(codigo_qr="k7m3x3", plan="premium"), pagar.format("Premium", "$90.000", 3)),
+        (dict(codigo_qr="k7m3x2"), pagar.format("Básico", "$50.000 al año", 2)),
+        (dict(codigo_qr="k7m3x3", plan="premium"), pagar.format("Premium", "$90.000 al año", 3)),
         (dict(codigo_qr="k7m3x4", estado_pago="pagado"),
          f"Quiero pasar el homenaje de {nombre} al plan Premium. La diferencia es $40.000. Código k7m3x4."),
         (dict(codigo_qr="k7m3x5", plan="premium", estado_pago="pagado"), None),
@@ -323,6 +501,12 @@ def prueba_79_ningun_numero_de_nequi():
     assert not otros, f"celulares que no son el de la portada: {otros}"
 
 
+def prueba_la_privacidad_dice_que_pasa_en_pausa():
+    base.sitio()
+    texto = html.unescape(dice(extrano().get("/privacidad"), 200))
+    assert "Un homenaje en pausa no se borra: se guarda, y solo lo ve la familia." in texto
+
+
 def prueba_80_quien_responde_por_el_sitio():
     """80. Sin variables: «Legados Angels», el WhatsApp de la portada y sin renglón de dirección. Con ellas, lo puesto."""
     base.sitio()
@@ -347,6 +531,11 @@ def prueba_80_quien_responde_por_el_sitio():
 if EN_POSTGRES:     # estas solo miran lo escrito en los archivos: allá dirían lo mismo
     del prueba_71_la_direccion_esta_en_un_solo_lugar, prueba_71_la_pagina_no_dice_otra_direccion
     del prueba_79_el_numero_esta_en_un_solo_lugar, prueba_79_ningun_numero_de_nequi
+    del prueba_el_cobro_no_se_escribe_a_mano_al_crear, prueba_la_comparacion_de_los_planes_no_presiona
+    del prueba_la_pagina_y_el_servidor_van_por_las_mismas_preguntas
+    del prueba_el_cobro_no_se_escribe_a_mano_en_el_homenaje_ni_en_el_panel
+    del prueba_lo_que_cuesta_se_dice_antes_de_escoger_y_de_aceptar, prueba_el_titulo_no_tapa_la_equis
+    del prueba_las_palabras_de_la_portada_y_del_arbol
 
 
 def prueba_todo_lo_anterior_en_postgres():

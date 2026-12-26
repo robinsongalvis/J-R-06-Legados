@@ -5,7 +5,7 @@
   'use strict';
 
   const CAJON = 'legados_borradores_v2', GUIA = 'legados_guia_vista';
-  const PASOS = ['nombre', 'nacio', 'fallecio', 'foto', 'mas-fotos', 'frase', 'historia', 'clave', 'responsable', 'publicar'];
+  const PASOS = ['nombre', 'nacio', 'fallecio', 'foto', 'mas-fotos', 'frase', 'historia', 'clave', 'responsable', 'plan', 'publicar'];
 
   /* Lo que viaja junto. Cada grupo va en su propio envío, para que un error en uno no devuelva los demás. */
   const GRUPOS = {
@@ -13,7 +13,8 @@
     fechas: d => ({ fechas: d.fechas }),
     frase: d => ({ en_memoria_de: d.frase }),
     historia: d => ({ biografia: d.historia }),
-    responsable: d => ({ contacto_nombre: d.contactoNombre, contacto_telefono: d.contactoTelefono })
+    responsable: d => ({ contacto_nombre: d.contactoNombre, contacto_telefono: d.contactoTelefono }),
+    plan: d => ({ plan: d.plan })
   };
 
   /* ---------- El aparato ---------- */
@@ -52,7 +53,7 @@
     const caja = copia(lee());
     const r = {
       reg: 'r' + Palabras.llave().slice(0, 15), llave: Palabras.llave(), identificador: '', empezado: false,
-      datos: { nombres: '', apellidos: '', fechas: '', partes: null, frase: '', historia: '', contactoNombre: '', contactoTelefono: '' },
+      datos: { nombres: '', apellidos: '', fechas: '', partes: null, frase: '', historia: '', contactoNombre: '', contactoTelefono: '', plan: '' },
       aMedias: {}, falta: {}, malo: {}, cuenta: 0, clave: '', claveGuardada: false, claveHecha: false, claveNueva: '', tieneClave: false,
       paso: '', pasoEnviado: '', aqui: 'nombre', foto: '', hayFoto: false, recuerdos: [], estado: 'borrador', url: '', creado: Date.now(), tocado: Date.now()
     };
@@ -77,6 +78,13 @@
 
   const vivos = {};                                  // el homenaje tal como lo contestó el servidor la última vez
   const indice = p => PASOS.indexOf(p);
+  const planes = () => (global.LEGADOS && LEGADOS.planes) || [];
+  /* Las fotos que trae su plan: LEGADOS.topes habla del inicial. */
+  const topeFotos = h => (planes().find(p => p.plan === h.plan) || (global.LEGADOS && LEGADOS.topes) || {}).fotos;
+  const acordado = h => !!(h && h.pago && h.pago.estado !== 'pendiente');      // pagado o de cortesía: ya no hay qué escoger
+  const escogePlan = reg => planes().length > 0 && !acordado(vivos[reg]);
+  /* Los de antes nacían en Básico sin que nadie lo escogiera: si no han llegado a esa pregunta, se les hace como a los demás. */
+  const planEscogido = h => (acordado(h) || (h.plan_escogido && (h.plan !== 'basico' || indice(h.paso) >= indice('plan'))) ? h.plan : '');
   const nombreDe = r => [r.datos.nombres, r.datos.apellidos].filter(Boolean).join(' ');
 
   /* Llena el registro con lo del servidor, menos lo que aquí todavía no se ha mandado. */
@@ -90,6 +98,8 @@
       if (!r.falta.frase) d.frase = h.en_memoria_de || '';
       if (!r.falta.historia) d.historia = h.biografia || '';
       if (!r.falta.responsable) { d.contactoNombre = h.contacto_nombre || ''; d.contactoTelefono = h.contacto_telefono || ''; }
+      if (!escogePlan(reg)) { delete r.falta.plan; delete r.malo.plan; }      // si no, esperaría para siempre
+      if (!r.falta.plan) d.plan = planEscogido(h);
       if (indice(h.paso) > indice(r.paso)) { r.paso = h.paso; }
       r.pasoEnviado = h.paso || '';
       r.foto = h.foto_perfil || ''; r.hayFoto = r.hayFoto || !!h.foto_perfil; r.tieneClave = !!h.tiene_clave;
@@ -108,13 +118,13 @@
 
   const ruta = r => '/api/homenajes/' + encodeURIComponent(r.identificador);
 
-  /* Trae el homenaje. Falla con el error de Comun.pide. */
-  async function trae(reg, opciones) {
+  /* Trae el homenaje. Falla con el error de Comun.pide. `que` es lo que se avisa al llegar. */
+  async function trae(reg, opciones, que) {
     const x = await Comun.pide(ruta(busca(reg)), opciones);
     sigueA(reg, x.homenaje);
     const r = aplica(reg, x.datos);
-    Foto.cola.tope(reg, x.datos.fotos_que_caben, (global.LEGADOS && LEGADOS.topes || {}).fotos);
-    avisa({ que: 'traido', reg: reg });
+    Foto.cola.tope(reg, x.datos.fotos_que_caben, topeFotos(x.datos));
+    avisa({ que: que || 'traido', reg: reg });
     return r;
   }
 
@@ -193,6 +203,8 @@
       if (grupo && y.falta[grupo] === n) delete y.falta[grupo];
       if (datos.paso !== undefined) y.pasoEnviado = datos.paso;
     });
+    // Con otro plan caben otras fotos: las que esperaban por eso siguen su camino.
+    if (grupo === 'plan') await trae(r.reg, {}, 'plan').then(() => Foto.cola.intenta(r.reg), () => { /* se sabrá la próxima vez */ });
   }
 
   async function mandaClave(r) {
@@ -254,6 +266,7 @@
     if (e.codigo === 409) {
       if (/se quit/.test(e.texto)) { pausas[reg] = 'quitado'; dice('quitado'); return false; }
       if (que === 'recuerdo') { cambia(reg, y => { y.recuerdos.forEach(z => { if (z.id === id) z.malo = e.texto; }); }); dice('error', { id: id }); return true; }
+      if (que === 'plan' && !/hace un momento/.test(e.texto)) return planNoCabe(reg, e.texto);
       pausas[reg] = 'cambio'; dice('cambio');
       return false;
     }
@@ -261,6 +274,16 @@
     pausas[reg] = tipo;
     dice(tipo);
     return false;
+  }
+
+  /* Se queda en el que tenía: primero se pregunta cuál es, para no anunciar uno que no es. */
+  async function planNoCabe(reg, texto) {
+    const deja = plan => cambia(reg, y => { y.datos.plan = plan; delete y.falta.plan; delete y.aMedias.plan; });
+    deja(vivos[reg] ? planEscogido(vivos[reg]) : '');
+    await trae(reg, {}, 'plan').catch(() => { /* queda el último que se supo */ });
+    const p = planes().find(x => x.plan === busca(reg).datos.plan);
+    avisa({ que: 'error', reg: reg, grupo: 'plan', texto: texto + (p ? ' Sigue en ' + p.nombre + '.' : '') });
+    return true;
   }
 
   const conTurno = (reg, hace) => navigator.locks && navigator.locks.request ? navigator.locks.request('legados-textos-' + reg, hace) : hace();
@@ -318,7 +341,7 @@
 
   global.Registro = {
     PASOS: PASOS, todos: todos, busca: busca, nuevo: nuevo, sinEmpezar: sinEmpezar, cambia: cambia, borra: borra, pon: pon, aMedias: aMedias, vista: vista,
-    trae: trae, aplica: aplica, vivo: reg => vivos[reg] || null, sigueA: sigueA, nombre: nombreDe,
+    trae: trae, aplica: aplica, vivo: reg => vivos[reg] || null, topeFotos: topeFotos, escogePlan: escogePlan, sigueA: sigueA, nombre: nombreDe,
     falta: falta, hayTrabajo: hayTrabajo, manda: manda, mandaTodo: mandaTodo, reanuda: reanuda, pausa: reg => pausas[reg] || '',
     sigue: reg => { delete pausas[reg]; return manda(reg); },
     alCambiar: fn => { oyentes.push(fn); return () => { const n = oyentes.indexOf(fn); if (n >= 0) oyentes.splice(n, 1); }; },

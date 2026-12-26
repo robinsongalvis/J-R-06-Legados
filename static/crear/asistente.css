@@ -176,11 +176,60 @@ html.con-crear body { margin: 0; padding: 0; min-height: 0; overflow-x: visible;
 .crear .planes { display: grid; gap: 18px; }
 .crear .plan { display: grid; gap: 8px; align-content: start; padding-top: 14px; border-top: 1px solid var(--linea); }
 .crear .plan h3 { font-size: 1.125rem; }
-.crear .plan li { line-height: 1.45; color: var(--texto-2); }
-.crear .plan .btn { width: 100%; margin-top: 4px; }
+.crear .plan ul, .crear .trae { display: grid; gap: 7px; }
+.crear .plan li { line-height: 1.4; color: var(--texto-2); }
+.crear .plan li b { font-weight: 600; color: var(--texto); }
 .crear .plan .valor { color: var(--texto); font-weight: 600; }
-/* Al correrse hasta verse, no queda debajo del botón «Volver», que va pegado abajo. */
-.crear .plan .estado { color: var(--texto); scroll-margin: 90px 0 calc(6.5rem + env(safe-area-inset-bottom)); }
+.crear .no-trae { color: var(--texto-2); }
+.crear .no-trae b { font-weight: 600; color: var(--texto); }
+/* En la ventana del precio: pegado abajo, el botón se corría encima del último renglón. */
+.crear .panel.ancha > .fija { margin-top: 12px; }
+/* En la pregunta se toca la tarjeta entera: el borde sale de la etiqueta y la cubre toda. */
+.crear .escoger { gap: 12px; }
+.crear .escoger .plan { position: relative; padding: 14px 16px 16px; border: 0; }
+.crear .escoger label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; cursor: pointer; }
+.crear .escoger label b { display: block; font-size: 1.25rem; line-height: 1.3; color: var(--acento-texto); }
+.crear .escoger label .valor { display: block; line-height: 1.4; }
+.crear .escoger label > span::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 18px; box-shadow: inset 0 0 0 1.5px var(--borde); }
+.crear .escoger.falta label > span::after { box-shadow: inset 0 0 0 2px var(--aviso); }
+.crear .escoger input { scroll-margin: 7rem 0 calc(7.5rem + env(safe-area-inset-bottom)); -webkit-appearance: none; appearance: none; display: grid; place-items: center; width: 32px; height: 32px; margin: 0; border: 2px solid var(--texto-2); border-radius: 50%; background: var(--hueco); cursor: pointer; }
+.crear .escoger input::after { content: ''; width: 16px; height: 16px; border-radius: 50%; background: var(--acento); opacity: 0; }
+.crear .escoger input:checked { border-color: var(--acento); }
+.crear .escoger input:checked::after { opacity: 1; }
+.crear .escoger input:checked + span::after { box-shadow: inset 0 0 0 2.5px var(--acento-texto); }
+.crear .escoger input:focus { outline: none; }
+.crear .escoger input:focus-visible + span::after { outline: 2px solid var(--acento-texto); outline-offset: 3px; }
+/* El plan que lo trae todo: fondo cálido, borde dorado y una luz que le da la vuelta. El otro queda sencillo. */
+.crear .plan.mejor { position: relative; z-index: 0; gap: 12px; padding: 18px 16px; border: 0; }
+.crear .mejor .vuelta { position: absolute; z-index: -1; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; border-radius: 18px; background: #94801f; -webkit-transform: translateZ(0); transform: translateZ(0); }
+.crear .mejor .vuelta i { position: absolute; left: 50%; top: 50%; width: 1600px; height: 1600px; margin: -800px 0 0 -800px; opacity: 0; background: conic-gradient(rgba(255, 215, 0, 0) 0 62%, rgba(255, 215, 0, .9) 88%, #fff6cf 97%, rgba(255, 246, 207, 0)); }
+.crear .mejor .vuelta::after { content: ''; position: absolute; top: 2px; right: 2px; bottom: 2px; left: 2px; border-radius: 16px; background: radial-gradient(130% 340px at 50% 0, rgba(255, 206, 84, .2), rgba(255, 206, 84, .05) 62%, rgba(255, 206, 84, .035)), var(--capa); }
+.crear .plan.mejor::before { content: ''; position: absolute; z-index: -2; top: 0; right: 0; bottom: 0; left: 0; border-radius: 18px; box-shadow: 0 0 34px rgba(255, 206, 84, .2); }
+.crear .mejor h3 { font-size: 1.5rem; }
+.crear .mejor h3 ~ .valor { font-size: 1.1875rem; }
+.crear .escoger:not(.falta) .mejor input:not(:checked) + span::after { box-shadow: none; }
+.crear .escoger .mejor label b { font-size: 1.5rem; }
+.crear .escoger .mejor label .valor { font-size: 1.1875rem; }
+.crear .mejor .sello { display: inline-block; justify-self: start; margin: 3px 0 5px; padding: 3px 12px; border-radius: 1em; background: rgba(255, 215, 0, .15); color: var(--acento-texto); font-size: 1rem; font-weight: 600; line-height: 1.5; }
+.crear .mejor .ademas { font-weight: 600; color: var(--texto); }
+.crear .plan .lujo { gap: 13px; }
+.crear .lujo li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 14px; align-items: start; }
+.crear .lujo svg { width: 30px; height: 30px; margin-top: 1px; fill: none; stroke: var(--acento-texto); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.crear .lujo li b, .crear .lujo li span span { display: block; }
+.crear .escoger .plan:not(.mejor) .trae { gap: 6px; }
+/* Una vez al llegar: la tarjeta se enciende, la luz le da la vuelta y lo que trae va saliendo en orden. */
+.crear .brilla .mejor::before { animation: crear-aparece 1400ms var(--sale) 200ms backwards; }
+.crear .brilla .mejor .vuelta i { animation: crear-vuelta 5200ms cubic-bezier(.5, .1, .3, 1) 350ms 2; }
+.crear .brilla .mejor .lujo li { animation: crear-sale 520ms var(--sale) backwards; }
+.crear .brilla .mejor .lujo li:nth-child(1) { animation-delay: 420ms; }
+.crear .brilla .mejor .lujo li:nth-child(2) { animation-delay: 520ms; }
+.crear .brilla .mejor .lujo li:nth-child(3) { animation-delay: 620ms; }
+.crear .brilla .mejor .lujo li:nth-child(4) { animation-delay: 720ms; }
+.crear .brilla .mejor .lujo li:nth-child(5) { animation-delay: 820ms; }
+.crear .brilla .mejor .lujo li:nth-child(6) { animation-delay: 920ms; }
+.crear .brilla .mejor .lujo li:nth-child(7) { animation-delay: 1020ms; }
+@keyframes crear-sale { from { opacity: 0; transform: translateY(10px); } }
+@keyframes crear-vuelta { 0% { opacity: 0; transform: rotate(-40deg); } 8% { opacity: 1; } 46% { opacity: 1; } 56%, 100% { opacity: 0; transform: rotate(320deg); } }
 .crear .trampa input { width: 1px; height: 1px; }
 /* Al pasar con la tecla Tab tampoco: lo que recibe el foco queda encima del botón pegado abajo. */
 .crear .pregunta a, .crear .pregunta button:not(.fija) { scroll-margin-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
@@ -243,12 +292,18 @@ html.con-crear body { margin: 0; padding: 0; min-height: 0; overflow-x: visible;
   .crear .barra-asis .btn:last-child { margin-right: -12px; }
   .crear .mia, .crear .mia.fila, .crear .mia.escondida { --foto: 168px; --nombre: 2.25rem; --fechas: 1.125rem; --palabras: 1.1875rem; grid-area: hoja; display: flex; position: -webkit-sticky; position: sticky; top: 110px; align-self: center; padding: 0; text-align: center; }
   .crear .mia.grande { --foto: min(38vh, 280px); }
+  /* Al lado de una pregunta más alta que la pantalla, en la mitad el nombre quedaba por fuera. */
+  .crear .mia.arriba { align-self: start; margin-top: calc(50vh - 240px); }
   .crear .cajon, .crear .mia.escondida + .cajon, .crear .mia.fila + .cajon { grid-area: cajon; align-self: center; padding: 32px 32px 14px; border-radius: 28px; box-shadow: inset 0 0 0 1px var(--linea); }
   .crear .fechas-campos { grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr) minmax(0, 1.2fr); }
   .crear .fechas-campos .campo:last-child { grid-column: auto; }
   .crear .planes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .crear .plan { padding-top: 0; border-top: 0; }
-  .crear .panel.ancha { max-width: 640px; }
+  .crear .planes.escoger { grid-template-columns: minmax(0, 1fr); }
+  /* El que trae más ocupa más: así no queda una columna larguísima al lado de una corta. */
+  .crear .planes.desigual { grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); column-gap: 28px; }
+  .crear .planes.desigual .plan:not(.mejor) { padding-top: 22px; }
+  .crear .panel.ancha { max-width: 720px; }
   .crear .publicado .hoja { --foto: min(24vh, 190px); }
   .crear .publicado .acciones { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); max-width: 560px; }
   .crear .publicado .acciones .entera { grid-column: 1 / -1; }
@@ -306,6 +361,14 @@ html.con-crear body { margin: 0; padding: 0; min-height: 0; overflow-x: visible;
 .letra-grande .crear .mia .junto { white-space: normal; }
 .letra-grande .crear .fechas-campos { grid-template-columns: minmax(0, 1fr); }
 
+/* Con los colores del sistema se van sombras y fondos: el borde es de verdad y lo marcado se nota. */
+@media (forced-colors: active) {
+  .crear .escoger .plan, .crear .plan.mejor { border: 1px solid; }
+  .crear .plan.mejor { border-width: 3px; }
+  .crear .lujo svg { stroke: CanvasText; }
+  .crear .escoger input::after { forced-color-adjust: none; background: Highlight; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* Quedan los fundidos cortos; se va todo lo que cambia de sitio o de tamaño. */
   .crear .hoja .luz, .crear .retrato, .crear .tarda, .crear .sub, .crear .visto, .crear .cabeza, .crear .cajon { transition: opacity 200ms linear; }
@@ -313,6 +376,7 @@ html.con-crear body { margin: 0; padding: 0; min-height: 0; overflow-x: visible;
   .crear .tarda, .crear .visto { transform: none; }
   .crear .lineas u::after, .crear .tramos i::after, .crear .puntos i::after, .crear .galeria { transition: none; }
   .crear .hoja .foto-puesta { animation-duration: 200ms; }
+  .crear .brilla .mejor::before, .crear .brilla .mejor .vuelta i, .crear .brilla .mejor .lujo li { animation: none; }
   .crear .mano { display: none; }
 }
 

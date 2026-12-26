@@ -205,13 +205,14 @@
 
         /* ---- Homenajes que hacen las familias ---- */
         [hidden] { display: none !important; }
-        .badge-pago.sobrio { color: #cbd5e1; background: rgba(255,255,255,0.07); }
+        .badge-pago.sobrio { color: #cbd5e1; background: rgba(255,255,255,0.07); max-width: 100%; white-space: normal; }
         .badge-pago.revision, .badge-pago.avisos { color: #fca5a5; background: rgba(248,113,113,0.12); }
         .insignias { display: flex; flex-wrap: wrap; margin-bottom: -6px; }
         .insignias .badge-pago { margin: 0 6px 6px 0; }
         .insignias + .dato-contacto, .insignias + .plazo { margin-top: 11px; }
         .plazo { margin-top: 11px; font-size: 0.875rem; line-height: 1.4; color: #fdba74; }
         .plazo.vencido { color: #fca5a5; }
+        .plazo.al-dia { color: #94a3b8; }
         .por-confirmar { color: #fdba74; white-space: nowrap; }
         .dato-contacto.con-nota { max-width: none; white-space: normal; }
         .insignias.anchas { min-width: 212px; }
@@ -480,6 +481,10 @@
                         <option value="premium">Premium</option>
                     </select>
                     <p class="text-sm text-slate-400 mt-2" id="g_precio"></p>
+                    <div class="plazo" id="g_caja_vence" hidden>
+                        <p id="g_vence"></p>
+                        <button type="button" id="btnRenovar" onclick="renovarPago()" class="btn-suave oro"></button>
+                    </div>
                 </div>
 
                 <div class="space-y-4 mb-5">
@@ -815,7 +820,7 @@
             <div class="w-14 h-14 bg-red-100 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl"><i class="fas fa-exclamation-triangle"></i></div>
             <p id="confirmGenericoTexto" class="text-slate-500 mb-6 text-sm leading-relaxed">¿Confirmas esta acción?</p>
             <div class="flex flex-wrap gap-3">
-                <button onclick="cerrarConfirmGenerico()" class="flex-1 px-4 py-3 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancelar</button>
+                <button id="btnConfirmNo" onclick="cerrarConfirmGenerico()" class="flex-1 px-4 py-3 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancelar</button>
                 <button id="btnConfirmGenerico" class="flex-1 px-4 py-3 rounded-xl font-bold text-white bg-red-500 hover:bg-red-600 shadow-lg">Eliminar</button>
             </div>
         </div>
@@ -888,10 +893,11 @@
 
         // === CONFIRMACIÓN GENÉRICA (en vez de confirm nativo) ===
         let _accionConfirmada = null;
-        function confirmarAccion(mensaje, callback, { boton = 'Eliminar', peligro = true } = {}) {
+        function confirmarAccion(mensaje, callback, { boton = 'Eliminar', peligro = true, no = 'Cancelar' } = {}) {
             const ventana = document.getElementById('modalConfirmGenerico');
             document.getElementById('confirmGenericoTexto').textContent = mensaje;
             document.getElementById('btnConfirmGenerico').textContent = boton;
+            document.getElementById('btnConfirmNo').textContent = no;
             ventana.classList.toggle('sin-peligro', !peligro);
             _accionConfirmada = callback;
             ventana.classList.add('active');
@@ -1084,15 +1090,16 @@
             if (!perfil.pin_debil) return '';
             return `<span class="badge-pago pin-debil" title="PIN trivial (0000, 1234…): conviene cambiarlo"><i class="fas fa-triangle-exclamation"></i> PIN débil</span>`;
         }
-        function badgePago(estado) {
-            const e = ETIQUETAS_PAGO[estado] ? estado : 'pendiente';
+        function badgePago(perfil) {
+            const e = ETIQUETAS_PAGO[perfil.estado_pago] ? perfil.estado_pago : 'pendiente';
+            // Pagó, pero ya se le acabó: en verde parecería al día.
+            if (yaSeVencio(perfil)) return `<span class="badge-pago pendiente"><i class="fas ${ICONOS_PAGO.pendiente}"></i> Vencido</span>`;
             return `<span class="badge-pago ${e}"><i class="fas ${ICONOS_PAGO[e]}"></i> ${ETIQUETAS_PAGO[e]}</span>`;
         }
 
         // === HOMENAJES DE LAS FAMILIAS ===
         const esDeFamilia = (perfil) => !!perfil && perfil.creado_por === 'familia';
         const NOMBRES_PLAN = { basico: 'Básico', premium: 'Premium' };
-        const pesos = (valor) => '$' + String(valor).replace(/\B(?=(\d{3})+$)/g, '.');
 
         function badgeEstado(perfil) {
             if (!perfil.estado && perfil.estado !== '') return '';
@@ -1101,8 +1108,8 @@
             return `<span class="badge-pago sobrio"><i class="fas fa-eye"></i> Publicado</span>`;
         }
         function badgePlan(perfil) {
-            const plan = esDeFamilia(perfil) && NOMBRES_PLAN[perfil.plan];
-            return plan ? `<span class="badge-pago sobrio">${plan}${perfil.precio > 0 ? ' · ' + pesos(perfil.precio) : ''}</span>` : '';
+            const plan = esDeFamilia(perfil) && (NOMBRES_PLAN[perfil.plan] || NOMBRES_PLAN.basico);
+            return plan ? `<span class="badge-pago sobrio">${plan}${perfil.precio_largo ? ' · ' + escapeHtml(perfil.precio_largo) : ''}</span>` : '';
         }
         function badgeAvisos(perfil) {
             const n = Number(perfil.reportes) || 0;
@@ -1115,6 +1122,7 @@
         const diaDe = (anio, mes, dia) => Date.UTC(anio, mes - 1, dia) / UN_DIA;
         const diaIso = (fecha) => diaDe(...String(fecha).split('-').map(Number));
         const diaPanel = (fecha) => diaDe(...String(fecha).split('/').map(Number).reverse());
+        const yaSeVencio = (perfil) => !!perfil.pagado_hasta && diaIso(perfil.pagado_hasta) < hoyEnColombia();
 
         function diasParaPagar(perfil) {
             return esDeFamilia(perfil) && perfil.pagar_hasta ? diaIso(perfil.pagar_hasta) - hoyEnColombia() : null;
@@ -1147,14 +1155,18 @@
             return celular || deAfuera ? cifras : '';
         }
 
-        // Nada se manda solo: se abre WhatsApp con el mensaje escrito y el dueño decide.
-        function recordatorioPago(perfil) {
-            const numero = numeroWhatsApp(perfil.contacto_telefono);
-            if (!numero || !perfil.precio) return '';
-            const nombre = (perfil.contacto_nombre || '').trim().replace(/\s+/g, ' ');
-            const mensaje = `${nombre ? 'Hola, ' + nombre : 'Hola'}. Le escribo de Legados Angels por el homenaje de ${perfil.nombre}. `
-                + `Falta el pago, son ${pesos(perfil.precio)}, y se hace por Nequi. ¿Le paso los datos por aquí?`;
-            return `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`;
+        // Nada se manda solo: se abre WhatsApp con el mensaje que escribió el servidor y el dueño decide.
+        // El mensaje llega vacío si el teléfono no es seguro para WhatsApp.
+        function avisoConMensaje(texto, vencido, direccion, rotulo) {
+            const caja = nodo('div', vencido ? 'plazo vencido' : 'plazo');
+            caja.append(nodo('p', '', texto));
+            if (direccion) {
+                const a = nodo('a', 'btn-suave verde');
+                a.href = direccion; a.target = '_blank'; a.rel = 'noopener';
+                a.append(nodo('i', 'fab fa-whatsapp'), rotulo);
+                caja.append(a);
+            }
+            return caja;
         }
 
         function lineaDato(icono, texto, clase = '') {
@@ -1210,7 +1222,7 @@
                                 </td>
                                 <td class="c-enlace"><span class="ruta">/${id}</span></td>
                                 <td class="c-pago">
-                                    <div class="insignias${conEstado ? ' anchas' : ''}">${badgeEstado(perfil)}${badgePago(perfil.estado_pago)}${badgePlan(perfil)}${badgePin(perfil)}${badgeAvisos(perfil)}</div>
+                                    <div class="insignias${conEstado ? ' anchas' : ''}">${badgeEstado(perfil)}${badgePago(perfil)}${badgePlan(perfil)}${badgePin(perfil)}${badgeAvisos(perfil)}</div>
                                 </td>
                                 <td class="c-metrica">
                                     <strong><span data-dato="visitas"></span><span class="solo-ficha"> visitas</span></strong>
@@ -1243,18 +1255,8 @@
 
             const pago = fila.querySelector('.c-pago');
             const dias = diasParaPagar(perfil);
-            if (dias !== null && perfil.estado === 'publicado') {
-                const plazo = nodo('div', dias < 0 ? 'plazo vencido' : 'plazo');
-                plazo.append(nodo('p', '', textoPlazo(dias)));
-                const direccion = recordatorioPago(perfil);
-                if (direccion) {
-                    const a = nodo('a', 'btn-suave verde');
-                    a.href = direccion; a.target = '_blank'; a.rel = 'noopener';
-                    a.append(nodo('i', 'fab fa-whatsapp'), 'Recordarle el pago');
-                    plazo.append(a);
-                }
-                pago.append(plazo);
-            }
+            if (dias !== null && perfil.estado === 'publicado') pago.append(avisoConMensaje(textoPlazo(dias), dias < 0, perfil.whatsapp_responsable, 'Recordarle el pago'));
+            if (perfil.por_renovar) pago.append(avisoConMensaje(perfil.vence_texto, yaSeVencio(perfil), perfil.whatsapp_renovar, 'Escribirle para renovar'));
             pago.append(...lineasContacto(perfil));
             return fila;
         }
@@ -1263,6 +1265,7 @@
         const FILTROS = {
             todos: { nombre: 'Todos', deja: () => true },
             cobrar: { nombre: 'Por cobrar', deja: p => p.estado_pago !== 'pagado' && p.estado_pago !== 'cortesia' },
+            renovar: { nombre: 'Por renovar', deja: p => !!p.por_renovar },
             avisos: { nombre: 'Con avisos', deja: p => p.reportes > 0 },
             borradores: { nombre: 'Sin publicar' },
             familias: { nombre: 'De familias', deja: esDeFamilia },
@@ -1321,6 +1324,7 @@
             const quedan = listaPerfiles.filter(p => FILTROS[filtroPuesto].deja(p) && coincide(p, buscado));
             // Por cobrar: primero al que menos días le quedan. Los de antes no tienen fecha y van al final.
             if (filtroPuesto === 'cobrar') quedan.sort((a, b) => String(a.pagar_hasta || '9').localeCompare(String(b.pagar_hasta || '9')));
+            if (filtroPuesto === 'renovar') quedan.sort((a, b) => String(a.pagado_hasta).localeCompare(String(b.pagado_hasta)));
 
             tabla.textContent = '';
             quedan.forEach(perfil => tabla.append(filaDe(perfil)));
@@ -1768,7 +1772,11 @@
         }
 
         // === GESTIÓN: PAGO Y CONTACTO DE LA FAMILIA ===
-        let perfilEnGestion = null;
+        let perfilEnGestion = null, vistoEnGestion = null;
+        const CAMPOS_GESTION = { contacto_nombre: 'g_contacto_nombre', contacto_telefono: 'g_contacto_telefono', contacto_email: 'g_contacto_email',
+            notas_internas: 'g_notas', estado_pago: 'g_estado_pago', plan: 'g_plan' };
+        const loEscrito = () => Object.fromEntries(Object.entries(CAMPOS_GESTION).map(([campo, id]) => [campo, document.getElementById(id).value]));
+
         function abrirModalGestion(id) {
             const perfil = perfilesCargados[id];
             if (!perfil) { mostrarToast("No se encontraron los datos del memorial. Recarga el panel.", 'error'); return; }
@@ -1789,14 +1797,56 @@
             document.getElementById('g_caja_plan').hidden = !deFamilia;
             document.getElementById('g_caja_confirmado').hidden = !deFamilia;
             document.getElementById('g_plan').value = NOMBRES_PLAN[perfil.plan] ? perfil.plan : 'basico';
-            document.getElementById('g_precio').textContent = perfil.precio > 0 ? `Hoy son ${pesos(perfil.precio)}, un solo pago.` : '';
+            document.getElementById('g_precio').textContent = perfil.precio_largo ? `Hoy son ${perfil.precio_largo}.` : '';
+            pintarVence(perfil);
             document.getElementById('g_confirmado').checked = !!perfil.contacto_confirmado;
             const autorizacion = document.getElementById('gestion-autorizacion');
             autorizacion.hidden = !perfil.autorizacion_en;
             autorizacion.textContent = `Autorizó guardar los datos: ${perfil.autorizacion_por}, el ${perfil.autorizacion_en} (texto ${perfil.autorizacion_version}).`;
 
+            vistoEnGestion = { ...loEscrito(), confirmado: !!perfil.contacto_confirmado };
             document.getElementById('modalGestion').classList.add('active');
             mostrarEstadoCanales();
+        }
+
+        // Solo si su plan se renueva y está pagado. Los demás no tienen fecha.
+        function pintarVence(perfil) {
+            const caja = document.getElementById('g_caja_vence');
+            caja.hidden = !perfil.pagado_hasta;
+            caja.classList.toggle('vencido', yaSeVencio(perfil));
+            caja.classList.toggle('al-dia', !perfil.por_renovar);
+            document.getElementById('g_vence').textContent = perfil.vence_texto || '';
+            document.getElementById('btnRenovar').textContent = perfil.renovar_texto || '';
+        }
+
+        // Manda la fecha que se está viendo: si ya cambió, el servidor no suma otra vez.
+        function renovarPago() {
+            const id = perfilEnGestion, perfil = perfilesCargados[id], btn = document.getElementById('btnRenovar');
+            if (!perfil || !perfil.pagado_hasta) return;
+            confirmarAccion(`¿Ya recibiste el pago para renovar el homenaje de ${perfil.nombre}? Hoy dice: ${perfil.vence_texto}.`, async () => {
+                btn.disabled = true;
+                try {
+                    const d = await pedir(`/api/admin/renovar/${encodeURIComponent(id)}`, 'PUT', { hasta: perfil.pagado_hasta });
+                    // La ventana sigue abierta: puede haber algo escrito sin guardar.
+                    Object.assign(perfilesCargados[id] || {}, d);
+                    if (perfilEnGestion === id) pintarVence(perfilesCargados[id] || d);
+                    mostrarToast(d.mensaje + '.', 'exito');
+                    ofrecerAviso(perfil.nombre, d.whatsapp_recibido);
+                } catch (e) {
+                    mostrarToast(e.message, 'error', 7000);
+                    if (e.codigo === 409) cerrarModalGestion();
+                } finally {
+                    btn.disabled = false;
+                    cargarDatos();
+                }
+            }, { boton: 'Sí, renovarlo', peligro: false });
+        }
+
+        function ofrecerAviso(nombre, direccion) {
+            if (!direccion) return;
+            // Después de que se cierre la ventana desde donde se pidió.
+            setTimeout(() => confirmarAccion(`¿Avisarle a la familia de ${nombre} que recibiste el pago? Se abre WhatsApp con el mensaje escrito y tú lo envías.`,
+                () => window.open(direccion, '_blank', 'noopener'), { boton: 'Abrir WhatsApp', peligro: false, no: 'Ahora no' }), 0);
         }
 
         // Qué canales de aviso están vivos en el servidor. Se consulta al abrir
@@ -1861,10 +1911,15 @@
             const perfil = perfilesCargados[perfilEnGestion];
             if (!perfil) return;
             const estabaPago = perfil.estado_pago === 'pagado' || perfil.estado_pago === 'cortesia';
-            if (estabaPago && document.getElementById('g_estado_pago').value === 'pendiente' && yaPasoSuFecha(perfil)) {
-                confirmarAccion('Las visitas dejan de verlo. ¿Seguir?', mandarGestion, { boton: 'Seguir', peligro: false });
-                return;
-            }
+            const estado = document.getElementById('g_estado_pago').value, plan = document.getElementById('g_plan').value, pierde = [];
+            if (estabaPago && estado === 'pendiente' && yaPasoSuFecha(perfil)) pierde.push('Las visitas dejan de verlo.');
+            if (perfil.pagado_hasta && estado !== 'pagado') pierde.push(`Se pierde la fecha que tenía: ${perfil.vence_texto}.`);
+            // Bajar de plan no borra nada, pero la familia deja de ver cosas: se dice cuáles antes de guardar.
+            const cambiaPlan = plan !== vistoEnGestion.plan, esconde = cambiaPlan && (perfil.se_esconde || {})[plan] || [];
+            const sobran = cambiaPlan && (perfil.sobran_fotos || {})[plan];
+            if (esconde.length) pierde.push(`El plan ${NOMBRES_PLAN[plan]} no trae todo lo que ya puso. Dejará de verse: ${esconde.join(', ').toLowerCase()}. No se borra nada.`);
+            if (sobran) pierde.push(sobran);
+            if (pierde.length) return confirmarAccion(pierde.join(' ') + ' ¿Seguir?', mandarGestion, { boton: 'Seguir', peligro: false });
             mandarGestion();
         }
 
@@ -1876,26 +1931,28 @@
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando…';
             btn.disabled = true;
 
-            const datos = {
-                contacto_nombre: document.getElementById('g_contacto_nombre').value,
-                contacto_telefono: document.getElementById('g_contacto_telefono').value,
-                contacto_email: document.getElementById('g_contacto_email').value,
-                estado_pago: document.getElementById('g_estado_pago').value,
-                notas_internas: document.getElementById('g_notas').value
-            };
-            if (esDeFamilia(perfil)) datos.plan = document.getElementById('g_plan').value;
+            // Solo lo que se cambió aquí: lo demás pudo cambiar en otro aparato después de abrir el panel.
+            const escrito = loEscrito(), visto = vistoEnGestion, deFamilia = esDeFamilia(perfil);
+            const datos = Object.fromEntries(Object.entries(escrito).filter(([campo, valor]) => valor !== visto[campo]));
+            if ('estado_pago' in datos || 'plan' in datos) {
+                datos.estado_visto = visto.estado_pago;
+                if (deFamilia) datos.plan_visto = visto.plan;
+                if (deFamilia && !perfil.plan_escogido) datos.plan = escrito.plan;      // queda escrito el que se cobró
+            }
             const confirmado = document.getElementById('g_confirmado').checked;
 
             try {
-                await pedir(`/api/admin/gestion/${id}`, 'PUT', datos);
-                if (esDeFamilia(perfil) && (confirmado !== !!perfil.contacto_confirmado || datos.contacto_telefono !== (perfil.contacto_telefono || ''))) {
+                const quedo = await pedir(`/api/admin/gestion/${id}`, 'PUT', datos);
+                if (deFamilia && (confirmado !== visto.confirmado || 'contacto_telefono' in datos)) {
                     await pedir(`/api/admin/contacto/${id}`, 'PUT', { confirmado });
                 }
-                mostrarToast(`Datos guardados: ${ETIQUETAS_PAGO[datos.estado_pago]}.`, 'exito');
+                mostrarToast(`Datos guardados: ${ETIQUETAS_PAGO[quedo.estado_pago]}.`, 'exito');
                 cerrarModalGestion();
                 cargarDatos();
+                if (datos.estado_pago === 'pagado') ofrecerAviso(perfil.nombre, quedo.whatsapp_recibido);
             } catch (e) {
                 mostrarToast(e.message, 'error', 7000);
+                if (e.codigo === 409) { cerrarModalGestion(); cargarDatos(); }
             } finally {
                 btn.innerHTML = original;
                 btn.disabled = false;

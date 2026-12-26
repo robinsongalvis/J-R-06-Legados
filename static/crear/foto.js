@@ -31,6 +31,8 @@
     /* escogidas y las que caben ahora; tope: las que trae el plan. Vacío si caben todas. */
     sobran: (escogidas, caben, tope) => {
       if (caben === null || caben === undefined || escogidas <= caben) return '';
+      // Quien pasó de un plan más grande a uno más chico: borrar una no le abre campo.
+      if (caben < 0) return 'Tienes ' + (tope - caben) + ' fotos y en este plan caben ' + tope + '. No se borra ninguna, pero no se pueden agregar más.';
       if (caben <= 0) return 'Este homenaje ya tiene las ' + tope + ' fotos que caben. Puedes borrar una para poner otra.';
       return (caben === 1 ? 'Cabe 1 foto.' : 'Caben ' + caben + '.') + ' Quita ' + (escogidas - caben) + ' para seguir.';
     }

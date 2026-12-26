@@ -181,7 +181,10 @@ def _sin_precio():
     dice(extrano().get(f"/perfil/{h.identificador}"), 200)
     for homenaje in (_de_la_pagina(con_llave(h), h), _homenaje(con_llave(h), h)):
         assert homenaje["a_la_vista"] is True and homenaje.get("planes", []) == []
-        assert homenaje["pago"] == {"estado": "pendiente", "valor_texto": "", "hasta": None, "subir": None, "whatsapp": ""}
+        assert homenaje["pago"] == {"estado": "pendiente", "plan_nombre": "Básico", "valor_texto": "", "precio_largo": "", "hasta": None,
+                                    "pagado_hasta": None, "pagado_texto": "", "vencido": False, "al_vencer": "", "subir": None, "whatsapp": "",
+                                    "renovar": "", "trae": None}
+        assert "/q/" in homenaje["direccion_qr"], "sin nada que cobrar, el código se entrega al publicar"
     ficha, = [f for f in dice(en_el_panel().get("/api/admin/estadisticas"), 200)["perfiles"]
               if f["identificador"] == h.identificador]
     assert ficha["a_la_vista"] is True and ficha["pagar_hasta"] is None and ficha["plazo_texto"] == ""

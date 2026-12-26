@@ -75,6 +75,8 @@ body.crear { margin: 0; background: var(--bg-deep); color-scheme: dark; overflow
 .crear .btn-texto { min-height: 3rem; padding: 4px 14px; border-radius: 1.5rem; background: none; font-weight: 400; color: var(--texto); text-decoration: underline; text-decoration-color: rgba(255, 215, 0, .55); text-decoration-thickness: 1px; text-underline-offset: .3em; }
 .crear .btn-chico { min-height: 3rem; padding: 4px 18px; font-size: 1rem; }
 .crear .btn[aria-disabled="true"], .crear .btn:disabled { opacity: .6; cursor: default; }
+/* El dorado puede estar pegado encima del texto: se apaga sin volverse transparente. */
+.crear .btn-gold[aria-disabled="true"], .crear .btn-gold:disabled { opacity: 1; filter: saturate(.5) brightness(.8); }
 @media (hover: hover) and (pointer: fine) {
   .crear .btn-gold:hover { background: var(--acento-toque); }
   .crear .btn-secondary:hover { background: rgba(255, 255, 255, .17); }
@@ -170,6 +172,9 @@ body.crear { margin: 0; background: var(--bg-deep); color-scheme: dark; overflow
 .crear .panel > .btn { width: 100%; }
 /* La X queda a la vista aunque la ventana se deslice. */
 .crear .cierra-caja { position: sticky; top: -8px; z-index: 4; display: flex; justify-content: flex-end; height: 0; margin-bottom: -12px; }
+/* Al bajar, el texto se apaga antes de llegar a ella. En reposo no se ve: taparía el primer renglón. */
+.crear .cierra-caja::before { content: ''; position: absolute; z-index: -1; top: -18px; left: -16px; right: -16px; height: 78px; background: linear-gradient(var(--fondo) 58px, transparent); opacity: 0; transition: opacity 140ms ease; pointer-events: none; }
+.crear .panel.bajada > .cierra-caja::before { opacity: 1; }
 .crear .cierra { display: grid; place-items: center; flex: none; width: 48px; height: 48px; margin: -10px -6px 0 0; border-radius: 50%; background: var(--cierra, #33333f); color: var(--texto); transition: transform var(--t-toque) var(--sale); }
 .crear .cierra:active { transform: scale(.94); }
 .crear .cierra svg { width: 22px; height: 22px; }

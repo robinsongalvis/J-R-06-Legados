@@ -51,7 +51,7 @@ def prueba_12_como_nace():
               "cancion_favorita", "paso", "contacto_nombre", "contacto_telefono", "contacto_email", "identificador_anterior")
     assert [n for n in vacias if (getattr(f, n) or "") != ""] == []
     assert (f.nombre, f.nombre_corto, f.estado, f.creado_por) == ("Ana María Ñungo Díaz", "Ana María", "borrador", "familia")
-    assert (f.pin_hash, f.pin_debil, f.estado_pago, f.plan) == ("sin-clave", 0, "pendiente", "basico")
+    assert (f.pin_hash, f.pin_debil, f.estado_pago, f.plan) == ("sin-clave", 0, "pendiente", ""), "el plan se escoge después"
     assert f.llave_hash == creacion.huella_llave(llave) and re.fullmatch("[23456789cdfhjkmprtvwxy]{6}", f.codigo_qr)
     assert f.fecha_creacion == f.ultima_edicion and abs((base.datetime.datetime.utcnow() - f.ultima_edicion).total_seconds()) < 60
     assert not (f.visitas or 0) and not (f.velas or 0) and f.publicado_en is None and f.se_borra_en is None
@@ -246,9 +246,10 @@ def prueba_18_publicar():
         assert f.estado == "borrador" and f.publicado_en is None and f.autorizacion_en is None and avisos == []
         dice(c.put(f"/api/homenajes/{cual}/clave", json={"clave": "Clavel 1948"}), 200)
         uno = dice(va(), 200)
-        assert set(uno) == {"identificador", "url", "estado", "enlace_visitas", "direccion_qr", "pago"}
+        assert set(uno) == {"identificador", "url", "estado", "enlace_visitas", "direccion_qr", "plan", "pago"}
         assert uno["identificador"] == "rosa-alba-diaz-pena-" + cual[-6:] and uno["url"] == "/perfil/" + uno["identificador"]
-        assert uno["estado"] == "publicado" and uno["enlace_visitas"].endswith(uno["url"]) and uno["direccion_qr"].endswith("/q/" + codigo)
+        assert uno["estado"] == "publicado" and uno["enlace_visitas"].endswith(uno["url"])
+        assert uno["direccion_qr"] == "" and uno["pago"]["estado"] == "pendiente", "el código se entrega con el pago"
         f = el_de(uno["identificador"])
         assert f.identificador_anterior == cual and f.codigo_qr == codigo and f.autorizacion_version == "1"
         assert f.autorizacion_por == "Marta Díaz, 300 123 4567" and f.autorizacion_en == f.publicado_en

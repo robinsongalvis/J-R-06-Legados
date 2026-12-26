@@ -282,6 +282,13 @@
 
   /* ---------- Más fotos ---------- */
 
+  /* Las que ya tiene el servidor y las que van en camino desde este aparato. */
+  function fotosDe(reg) {
+    const vivo = Registro.vivo(reg), cola = Foto.cola.lista(reg, 'galeria'), aqui = {};
+    cola.forEach(f => { if (f.fotoId !== null) aqui[f.fotoId] = true; });
+    return ((vivo && vivo.galeria) || []).filter(f => !aqui[f.id]).map(f => ({ src: f.url, servidor: f.id })).concat(cola.map(f => ({ src: f.src, cola: f.id })));
+  }
+
   function masFotos(c) {
     const e = caja(), lista = n('ul.miniaturas'), zona = n('div.pregunta'), leyendo = n('p', { role: 'status', hidden: true }, Foto.textos.preparando());
     const bEscoge = n('button.btn.btn-gold', { type: 'button', onclick: () => Foto.escoge({ varias: true }, recibeVarias) }, 'Escoger fotos');
@@ -289,13 +296,8 @@
     let firma = null;
     zona.append(bEscoge, bSigue);
 
-    function todas() {
-      const vivo = Registro.vivo(c.reg), cola = Foto.cola.lista(c.reg, 'galeria'), aqui = {};
-      cola.forEach(f => { if (f.fotoId !== null) aqui[f.fotoId] = true; });
-      return ((vivo && vivo.galeria) || []).filter(f => !aqui[f.id]).map(f => ({ src: f.url, servidor: f.id })).concat(cola.map(f => ({ src: f.src, cola: f.id })));
-    }
     function pinta() {
-      const hay = todas(), nueva = hay.map(f => f.cola || 's' + f.servidor).join();
+      const hay = fotosDe(c.reg), nueva = hay.map(f => f.cola || 's' + f.servidor).join();
       if (nueva === firma) return;
       firma = nueva; lista.textContent = '';
       hay.forEach((f, i) => {
@@ -314,7 +316,7 @@
         else {
           await Comun.pide('/eliminar_foto/' + encodeURIComponent(f.servidor), { metodo: 'DELETE' });
           const vivo = Registro.vivo(c.reg);
-          if (vivo) { vivo.galeria = vivo.galeria.filter(g => g.id !== f.servidor); if (vivo.fotos_que_caben !== null && vivo.fotos_que_caben !== undefined) { vivo.fotos_que_caben++; Foto.cola.tope(c.reg, vivo.fotos_que_caben, TOPES().fotos); } }
+          if (vivo) { vivo.galeria = vivo.galeria.filter(g => g.id !== f.servidor); if (vivo.fotos_que_caben !== null && vivo.fotos_que_caben !== undefined) { vivo.fotos_que_caben++; Foto.cola.tope(c.reg, vivo.fotos_que_caben, Registro.topeFotos(vivo)); } }
         }
       } catch (x) { if (c.viva) { b.removeAttribute('aria-disabled'); c.falla(null, e, x.texto || Comun.NO_SE_GUARDO); } return; }
       if (!c.viva) return;
@@ -324,8 +326,12 @@
     }
     function sobran(texto, ayuda) {
       e.textContent = '';
-      e.appendChild(n('span', texto));
-      if (ayuda && ayudaGeneral()) e.appendChild(n('span', ['¿Necesitas más espacio? ', afuera('Escríbenos por WhatsApp', ayudaGeneral())]));
+      const vivo = Registro.vivo(c.reg), hay = fotosDe(c.reg).length, tope = (vivo && Registro.topeFotos(vivo)) || TOPES().fotos, lista = Registro.escogePlan(c.reg) ? Ventanas.planes() : [];
+      const este = lista.find(p => p.fotos === tope), otro = lista.find(p => p.fotos > tope && p.fotos >= hay);
+      // Al escoger el otro, las que están esperando siguen solas: no hay que quitar nada todavía.
+      if (este && otro) e.appendChild(n('span', 'En el plan ' + este.nombre + ' caben ' + este.fotos + ' fotos y en el ' + otro.nombre + ', ' + otro.fotos + '. El plan se escoge más adelante: si es el ' + otro.nombre + ', se guardan todas.'));
+      else e.appendChild(n('span', texto));
+      if (!otro && ayuda && ayudaGeneral()) e.appendChild(n('span', ['¿Necesitas más espacio? ', afuera('Escríbenos por WhatsApp', ayudaGeneral())]));
       c.acomoda();
     }
     async function recibeVarias(archivos) {
@@ -622,14 +628,70 @@
     };
   }
 
+  /* ---------- El plan ---------- */
+
+  const siEscribe = texto => /[Ee]scríbenos/.test(texto) && ayudaGeneral() ? afuera('Escríbenos por WhatsApp', ayudaGeneral()) : [];
+  function plan(c) {
+    const e = caja(), sigue = principal('Seguir'), lista = Ventanas.planes(), dias = LEGADOS.diasParaPagar, id = 'cr-plan-' + (++cuenta) + '-';
+    const radios = lista.map(p => n('input', { type: 'radio', name: 'plan', value: p.plan, id: id + p.plan, 'aria-describedby': id + p.plan + '-trae' }));
+    const alto = Ventanas.mejor(), escogido = (c.r.aMedias.plan || c.r.datos).plan || '';
+    // La luz sale la primera vez, para mostrar lo que trae. A quien ya escogió no se le repite.
+    const grupo = n('div.planes.escoger' + (escogido ? '' : '.brilla'), { role: 'radiogroup', 'aria-label': 'Plan' }, lista.map((p, i) => { const m = alto && alto.plan === p.plan; return n('div.plan' + (m ? '.mejor' : ''), [
+      m && Ventanas.luz(),
+      n('label', { for: id + p.plan }, [radios[i], n('span', [n('b', p.nombre), m && Ventanas.sello(), n('span.valor', p.precio_largo)].filter(Boolean))]),
+      n('div.trae', { id: id + p.plan + '-trae' }, Ventanas.detalle(p))
+    ].filter(Boolean)); }));
+    // La tarjeta es más alta que la pantalla: si el navegador le pone el foco al círculo, la página brinca hasta él.
+    grupo.addEventListener('click', ev => {
+      const x = ev.target.tagName !== 'INPUT' && radios[Array.from(grupo.children).findIndex(y => y.contains(ev.target))];
+      if (!x) return;
+      ev.preventDefault();
+      if (!x.checked) { x.checked = true; x.dispatchEvent(new Event('input', { bubbles: true })); }
+    });
+    const cual = () => lista[radios.findIndex(x => x.checked)];
+    const calla = () => { Comun.calla(null, e); grupo.classList.remove('falta'); };
+    function marca(clave) {
+      radios.forEach(x => { if (clave !== undefined) x.checked = x.value === clave; });
+      const p = cual();
+      sigue.textContent = p ? 'Seguir con ' + p.nombre : 'Seguir';
+    }
+    const sobran = p => Math.max(0, fotosDe(c.reg).length - p.fotos);
+    const pon = p => { Registro.pon(c.reg, 'plan', { plan: p.plan }); Registro.aMedias(c.reg, 'plan', null); };
+    marca((c.r.aMedias.plan || c.r.datos).plan || '');
+    return {
+      titulo: '¿Qué plan prefieres?', tarjeta: { arriba: true }, foco: 'titulo', clave: 'plan',
+      // En el celular el segundo queda debajo de la pantalla, y se puede escoger sin bajar: lo que vale cada uno y lo del año van antes.
+      cuerpo: [n('p', 'Son dos: ' + lista.map(p => p.nombre + ', ' + p.precio_largo).join(', y ') + '. Mira qué trae cada uno y toca el que prefieras.'), Ventanas.alVencer(), grupo, e, Ventanas.losDos(),
+        n('p', 'Se paga por Nequi, después de publicar.' + (dias > 0 ? ' Hay ' + dias + ' días.' : '') + ' Hasta pagar puedes cambiar de plan. El código para la placa te lo entregamos cuando se reciba el pago.'),
+        sigue, tercero('Seguir otro día', ev => c.salir(ev.currentTarget))],
+      escrito: () => { const p = cual(); return p ? { plan: p.plan } : null; },
+      alEscribir: () => { calla(); marca(); },
+      // Quien ya había escogido lo cambia solo con el botón: es plata, y salir de aquí no es aceptar.
+      recoge: () => { const p = cual(); if (!p || c.r.paso === 'publicar' || sobran(p)) return false; pon(p); return true; },
+      acepta: () => {
+        const p = cual(), mas = p && sobran(p);
+        calla();
+        if (!p) { grupo.classList.add('falta'); return c.falla(null, e, 'Escoge uno de los dos planes.'); }
+        if (mas) {
+          const tiene = lista.find(x => x.plan === c.r.datos.plan && x.fotos > p.fotos), cabe = lista.find(x => !sobran(x));
+          if (tiene) { Registro.aMedias(c.reg, 'plan', null); marca(tiene.plan); }
+          return c.falla(null, e, 'Este homenaje ya tiene ' + (p.fotos + mas) + ' fotos y en el ' + p.nombre + ' caben ' + p.fotos + '.' + (tiene ? ' Sigue en ' + tiene.nombre + '.' : cabe ? ' En el ' + cabe.nombre + ' caben todas.' : ''),
+            [segundo(mas === 1 ? 'Quitar 1 foto' : 'Quitar ' + mas + ' fotos', () => c.va('mas-fotos'))]);
+        }
+        pon(p); c.sigue();
+      },
+      error: texto => { marca(c.r.datos.plan || ''); c.falla(null, e, texto, siEscribe(texto)); }
+    };
+  }
+
   /* ---------- Publicar ---------- */
 
   function publicar(c) {
-    const e = caja(), eBoton = caja(), marca = n('input', { type: 'checkbox', id: 'cr-autorizo' }), texto = n('span'), pago = n('p'), casilla = n('label.casilla', { for: marca.id }, [marca, texto]);
+    const e = caja(), eBoton = caja(), marca = n('input', { type: 'checkbox', id: 'cr-autorizo' }), texto = n('span'), pago = n('div.pregunta'), casilla = n('label.casilla', { for: marca.id }, [marca, texto]);
     const quien = n('span'), b = principal('Publicar el homenaje'), otroDia = tercero('Seguir otro día', ev => c.salir(ev.currentTarget));
     const cuerpo = n('div.pregunta'), completo = n('a.btn.btn-texto', { href: '#' }, 'Verlo completo');
     const cargando = n('p', { role: 'status' }, 'Abriendo…');
-    let version = null, enviando = false;
+    let version = null, enviando = false, otroPlan = '';
 
     /* La casilla sale sin marcar cada vez, y si cambia el texto que se acepta, también. */
     function pinta() {
@@ -638,16 +700,19 @@
       if (h.autorizacion.version !== version) { version = h.autorizacion.version; texto.textContent = h.autorizacion.texto; marca.checked = false; }
       completo.href = h.url + '#como-visita';
       quien.textContent = r.datos.contactoNombre + ', ' + r.datos.contactoTelefono;
-      pago.textContent = '';
-      const valor = h.pago && h.pago.valor_texto, dias = LEGADOS.diasParaPagar;
-      pago.hidden = !valor;
-      if (valor) {
-        pago.append('Son ' + valor + ', un solo pago, por Nequi. Puedes publicarlo hoy y pagar después.' + (dias > 0 ? ' Hay ' + dias + ' días. Si para entonces no se ha pagado, lo verá solo la familia hasta que se pague. No se borra nada.' : '') + ' ');
-        if ((LEGADOS.planes || []).length) pago.append(enlace('Cuánto cuesta', ev => c.precio(ev.currentTarget, true)));
-      }
+      pintaPago();
       if (cargando.parentNode) { cargando.remove(); cuerpo.hidden = false; }
       c.tarjeta({}); c.acomoda();
       return true;
+    }
+    function pintaPago() {
+      const p = Ventanas.planes().find(x => x.plan === c.r.datos.plan), dias = LEGADOS.diasParaPagar, va = texto => enlace(texto, () => c.va('plan'));
+      pago.textContent = ''; pago.hidden = !Registro.escogePlan(c.reg);
+      if (pago.hidden) return;
+      if (!p) return pago.append(n('p', ['Falta escoger el plan. ', va('Escoger')]));
+      pago.append(n('p', ['Plan ' + p.nombre + ': ' + p.precio_largo + '. ', va('Cambiar')]),
+        n('p', 'Se paga por Nequi. Puedes publicarlo hoy y pagar después.' + (dias > 0 ? ' Hay ' + dias + ' días. Si para entonces no se ha pagado, lo verá solo la familia hasta que se pague.' + (p.al_vencer ? '' : ' No se borra nada.') : '') + ' El código para la placa te lo entregamos cuando se reciba el pago.'));
+      if (p.al_vencer) pago.append(n('p', p.al_vencer));
     }
     cuerpo.hidden = true;
     cuerpo.append(
@@ -655,7 +720,8 @@
       n('p', 'Hasta ahora no estaba publicado. Desde hoy podrá visitarlo quien tenga el enlace, y tú podrás seguir cambiándolo.'),
       n('p', 'Quien lo visite podrá dejar un mensaje y encender una vela.'),
       n('p', ['Queda como responsable ', quien, '. ', enlace('Cambiar', () => c.va('responsable'))]),
-      casilla, e, n('p', afuera('Cómo cuidamos tus datos', '/privacidad')), pago, eBoton, b, otroDia
+      pago,      // antes de la casilla: marcarla es lo único que obliga a bajar hasta aquí
+      casilla, e, n('p', afuera('Cómo cuidamos tus datos', '/privacidad')), eBoton, b, otroDia
     );
     marca.addEventListener('change', () => { Comun.calla(marca, e); casilla.classList.remove('falta'); });
 
@@ -683,9 +749,10 @@
       const r = c.r;
       if (!r.tieneClave && !r.clave && !r.claveNueva) return c.va('clave', { texto: 'Falta la clave de la familia.' });
       if (!r.datos.contactoNombre || !r.datos.contactoTelefono) return c.va('responsable', { error: r.datos.contactoNombre ? 'Falta el teléfono de la persona responsable.' : 'Falta el nombre de la persona responsable.' });
+      if (Registro.escogePlan(c.reg) && !r.datos.plan) return c.va('plan', { texto: 'Falta escoger el plan.' });
       if (!marca.checked) { casilla.classList.add('falta'); return c.falla(marca, e, 'Falta marcar la frase de arriba.'); }
       if (!sinFoto && Foto.cola.faltan(c.reg, 'perfil')) return esperaFoto();
-      ocupado(true);
+      ocupado(true); otroPlan = '';
       const lento = setTimeout(() => { if (c.viva) { eBoton.textContent = ''; eBoton.appendChild(n('span', 'Está tardando un poco. No cierres esta página.')); c.acomoda(); } }, 8000);
       try {
         // Primero llega todo lo escrito: lo que se publica es lo que la persona está viendo.
@@ -698,6 +765,8 @@
           if (malo) return c.va(c.preguntaDe(malo), { error: listo.malo[malo] });
           return sinSenal();
         }
+        // No se pudo dejar el que escogió: antes de publicar tiene que ver con cuál quedó y cuánto vale.
+        if (otroPlan) { clearTimeout(lento); ocupado(false); return c.viva && fallaBoton(otroPlan, siEscribe(otroPlan)); }
         const x = await Comun.pide('/api/homenajes/' + encodeURIComponent(listo.identificador) + '/publicar', {
           metodo: 'POST', repite: false, datos: { autorizo: true, version: version, contacto_nombre: listo.datos.contactoNombre, contacto_telefono: listo.datos.contactoTelefono }
         });
@@ -744,6 +813,12 @@
     return {
       titulo: 'Mira cómo quedó', tarjeta: { grande: true, todo: true }, foco: 'titulo', cuerpo: [cargando, cuerpo],
       acepta: () => publica(),
+      alEvento: ev => {
+        const noQuedo = ev.que === 'error' && ev.grupo === 'plan';
+        if (noQuedo || ev.que === 'plan' || ev.que === 'traido') { pintaPago(); c.acomoda(); }
+        if (noQuedo) { if (enviando) otroPlan = ev.texto; else fallaBoton(ev.texto, siEscribe(ev.texto)); }
+        return noQuedo;
+      },
       alMostrar: () => { pinta(); busca(); if (Registro.falta(c.r)) Registro.sigue(c.reg); },
       alEventoFoto: ev => {
         if (ev.clase !== 'perfil') return false;
@@ -761,7 +836,7 @@
     vistas: {
       nombre: nombre, 'nombre-como': nombreComo, nacio: fecha('nacio'), fallecio: fecha('fallecio'), foto: foto, 'foto-papel': fotoPapel, 'foto-cara': fotoCara, 'foto-acomodar': fotoAcomodar,
       'mas-fotos': masFotos, frase: frase, historia: historia, 'historia-preguntas': historiaPreguntas, 'historia-asi': historiaAsi, recuerdo: recuerdo,
-      clave: clave, 'clave-otra': claveOtra, responsable: responsable, publicar: publicar
+      clave: clave, 'clave-otra': claveOtra, responsable: responsable, plan: plan, publicar: publicar
     },
     MADRE: { 'nombre-como': 'nombre', 'foto-papel': 'foto', 'foto-cara': 'foto', 'foto-acomodar': 'foto', 'historia-preguntas': 'historia', 'historia-asi': 'historia', recuerdo: 'historia', 'clave-otra': 'clave' },
     fotoDe: fotoDe, olvidaFoto: olvidaFoto, completo: completo

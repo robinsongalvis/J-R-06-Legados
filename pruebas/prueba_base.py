@@ -22,7 +22,7 @@ NUEVAS = [nombre for nombre, _ in database.COLUMNAS_CREACION]
 
 
 def _tablas_de_antes():
-    """Las tablas como estaban antes de las 20 columnas, sin cupos ni reportes."""
+    """Las tablas como estaban antes de las 21 columnas, sin cupos ni reportes."""
     antes = MetaData()
     for tabla in database.Base.metadata.sorted_tables:
         if tabla.name not in ("cupos", "reportes"):
@@ -34,7 +34,7 @@ def _tablas_de_antes():
 
 
 def _llena_de_antes(url):
-    """Copia unos memoriales de mentira a una base que todavía no conoce las 20 columnas."""
+    """Copia unos memoriales de mentira a una base que todavía no conoce las 21 columnas."""
     antes = _tablas_de_antes()
     for i in range(3):
         base.siembra("publicado", familia=False, contacto_nombre=f"Contacto {i}", visitas=i * 7)
@@ -90,9 +90,9 @@ def _migra_dos_veces(url, motor, **entorno):
 
 
 def prueba_57_migrar_dos_veces():
-    """57. Una base de hoy, dos veces: 20 columnas y después 0, y ningún otro dato cambia."""
+    """57. Una base de hoy, dos veces: 21 columnas y después 0, y ningún otro dato cambia."""
     ruta = os.path.join(base.CARPETA, "de_antes.db")
-    assert _migra_dos_veces("sqlite:///" + ruta, _llena_de_antes("sqlite:///" + ruta)) == 20
+    assert _migra_dos_veces("sqlite:///" + ruta, _llena_de_antes("sqlite:///" + ruta)) == 21
 
 
 def prueba_57_con_la_copia_del_taller():
@@ -107,14 +107,47 @@ def prueba_57_con_la_copia_del_taller():
     copia = os.path.join(base.CARPETA, "taller.db")
     shutil.copy(original, copia)
     motor = create_engine("sqlite:///" + copia)
-    assert _migra_dos_veces("sqlite:///" + copia, motor) == 20
+    assert _migra_dos_veces("sqlite:///" + copia, motor) == 21
     print(f"           {len(base.vuelca(motor)['perfiles'])} memoriales, los mismos datos")
 
 
 def prueba_57_en_postgres():
     """57. Lo mismo en Postgres, que es el motor del sitio publicado."""
     with base.postgres() as url:
-        assert _migra_dos_veces(url, _llena_de_antes(url), DB_SSL_REQUIRED="false") == 20
+        assert _migra_dos_veces(url, _llena_de_antes(url), DB_SSL_REQUIRED="false") == 21
+
+
+def _la_publicada(url, casos, **entorno):
+    """La base del sitio publicado el 25 de diciembre: ya tiene las otras 20 y homenajes de familias."""
+    antes = MetaData()
+    for tabla in database.Base.metadata.sorted_tables:
+        tabla.to_metadata(antes)
+    perfiles = antes.tables["perfiles"]
+    perfiles._columns.remove(perfiles.c["pagado_hasta"])
+    motor = base.motor(url)
+    antes.create_all(motor)
+    with database.engine.connect() as de, motor.begin() as a:
+        for h in casos:
+            a.execute(insert(perfiles), dict(de.execute(select(*perfiles.columns).where(perfiles.c.id == h.id)).mappings().one()))
+    guardado = base.vuelca(motor)
+    motor.dispose()
+    for faltaban in (1, 0):
+        hecho = base.en_otro_proceso(ABRE, DATABASE_URL=url, **entorno)
+        assert hecho.returncode == 0 and json.loads(hecho.stdout.splitlines()[-1]) == [faltaban, 0], hecho.stdout + hecho.stderr
+    despues = base.vuelca(motor)
+    motor.dispose()
+    assert {f.pop("pagado_hasta") for f in despues["perfiles"].values()} == {None}, "nadie queda con fecha por migrar"
+    assert despues["perfiles"] == guardado["perfiles"] and len(guardado["perfiles"]) == 4
+
+
+def prueba_la_base_publicada_gana_una_sola_columna():
+    """La fecha hasta la que está pagado se agrega vacía y no mueve nada más. En los dos motores."""
+    casos = [base.siembra(estado, con_todo=False, **datos) for estado, datos in (
+        ("borrador", {}), ("publicado", dict(plan="premium", estado_pago="pagado")), ("publicado", dict(estado_pago="cortesia")),
+        ("publicado", dict(familia=False, codigo_qr="zzzzz2")))]
+    _la_publicada("sqlite:///" + os.path.join(base.CARPETA, "publicada.db"), casos)
+    with base.postgres() as url:
+        _la_publicada(url, casos, DB_SSL_REQUIRED="false")
 
 
 def _dos_a_la_vez(url, **entorno):
@@ -146,7 +179,7 @@ def prueba_58_dos_procesos_a_la_vez():
         copia = f"{ruta}.{i}"
         shutil.copy(ruta, copia)
         dichos = _dos_a_la_vez("sqlite:///" + copia)
-        assert sum(d[0] for d in dichos) == 20, dichos      # entre los dos, cada columna una sola vez
+        assert sum(d[0] for d in dichos) == 21, dichos      # entre los dos, cada columna una sola vez
         despues = base.vuelca(create_engine("sqlite:///" + copia))
         _no_perdio_nada(antes, despues)
         _las_de_antes_siguen_igual(despues)
@@ -159,7 +192,7 @@ def prueba_58_en_postgres():
         antes = base.vuelca(motor)
         motor.dispose()
         dichos = _dos_a_la_vez(url, DB_SSL_REQUIRED="false")
-        assert sum(d[0] for d in dichos) == 20, dichos
+        assert sum(d[0] for d in dichos) == 21, dichos
         despues = base.vuelca(motor)
         motor.dispose()
         _no_perdio_nada(antes, despues)

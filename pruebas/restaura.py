@@ -21,6 +21,10 @@ def _fecha(valor):
     return datetime.datetime.fromisoformat(valor) if valor else None
 
 
+def _dia(valor):
+    return datetime.date.fromisoformat(valor) if valor else None
+
+
 def cargar(datos: dict, engine=None) -> int:
     """Contesta cuántos homenajes cargó. Todo entra en una sola transacción: o queda completo o vacío."""
     import database
@@ -29,6 +33,7 @@ def cargar(datos: dict, engine=None) -> int:
         raise ValueError("Esta copia no trae los números de los homenajes. Hay que descargar una nueva.")
     Perfil = database.PerfilDifunto
     fechas = {c.name for c in Perfil.__table__.columns if str(c.type) in ("DATETIME", "TIMESTAMP")}
+    dias = {c.name for c in Perfil.__table__.columns if str(c.type) == "DATE"}
 
     with engine.begin() as conn:
         if conn.execute(select(func.count(Perfil.id))).scalar():
@@ -39,6 +44,7 @@ def cargar(datos: dict, engine=None) -> int:
             valores.update(p["gestion"])
             valores.update({"mapa_" + campo: valor for campo, valor in p["mapa"].items()})
             valores.update({n: _fecha(valores.get(n)) for n in fechas if n in valores})
+            valores.update({n: _dia(valores.get(n)) for n in dias if n in valores})
             valores.update(pin_familia="", pin_debil=int(p["pin_debil"]))
             conn.execute(insert(Perfil).values(valores))
 

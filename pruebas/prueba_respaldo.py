@@ -1,5 +1,6 @@
 """El respaldo: que con él se pueda rehacer el sitio entero."""
 
+import datetime
 import hashlib
 import json
 import os
@@ -127,6 +128,8 @@ def prueba_63_se_rehace_en_una_base_vacia():
     """63. En SQLite y en Postgres: mismos números, códigos, llaves y árbol, abre un PIN de antes, y se puede seguir creando."""
     main = base.sitio()
     todos = base.los_seis()
+    todos["pagado"] = base.siembra("publicado", plan="premium", estado_pago="pagado", pagado_hasta=datetime.date(2027, 12, 24))
+    todos["sin escoger"] = base.siembra("borrador", plan="")
     viejo = base.siembra(familia=False, nombre="Con PIN")
     db = database.SessionLocal()
     main.asignar_pin(db.get(P, viejo.id), "romero 41")
@@ -137,6 +140,8 @@ def prueba_63_se_rehace_en_una_base_vacia():
     copia = _copia(main)
     assert copia["version"] == 2 and copia["total_perfiles"] == len(antes["perfiles"])
     llaves = {h.id: h.llave for caso, h in todos.items() if h.llave and caso != "borrando"}
+    hasta = {p["id"]: p["pagado_hasta"] for p in copia["perfiles"]}
+    assert hasta[todos["pagado"].id] == "2027-12-24" and hasta[todos["publicado"].id] is None
 
     def en(url):
         _rehace(url, copia, antes, llaves)
@@ -247,6 +252,21 @@ def prueba_63_por_el_sitio():
     en("sqlite:///" + os.path.join(base.CARPETA, "bajada.db"))
     with base.postgres() as url:
         en(url)
+
+
+def prueba_las_copias_de_antes_de_la_fecha_se_cargan():
+    """Las que se bajaron antes de existir `pagado_hasta` no la traen: se cargan igual, sin fecha."""
+    main = base.sitio()
+    h = base.siembra("publicado", plan="premium", estado_pago="pagado")
+    copia = _copia(main)
+    for p in copia["perfiles"]:
+        del p["pagado_hasta"]
+    destino = base.motor("sqlite:///" + os.path.join(base.CARPETA, "sin_fecha.db"))
+    database.Base.metadata.create_all(destino)
+    assert restaura.cargar(copia, destino) == copia["total_perfiles"]
+    suyo = base.vuelca(destino)["perfiles"][(h.id,)]
+    destino.dispose()
+    assert (suyo["plan"], suyo["estado_pago"], suyo["pagado_hasta"]) == ("premium", "pagado", None)
 
 
 def prueba_una_copia_de_la_version_1_no_se_carga():

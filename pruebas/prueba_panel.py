@@ -68,7 +68,7 @@ def prueba_31_marcar_pagado():
     ahora = base.vuelca()
     assert base.cliente().get(url).status_code == 200
     distintas = {(t, llave, c) for t in antes for llave, f in antes[t].items() for c in f if ahora[t][llave][c] != f[c]}
-    assert distintas == {("perfiles", (h.id,), "estado_pago")}, distintas
+    assert distintas == {("perfiles", (h.id,), c) for c in ("estado_pago", "pagado_hasta")}, distintas
     assert {t: len(f) for t, f in antes.items()} == {t: len(f) for t, f in ahora.items()}
     ficha = _ficha(panel, h)
     assert ficha["a_la_vista"] is True and ficha["pagar_hasta"] is None and not ficha["plazo_texto"], ficha
@@ -98,6 +98,50 @@ def prueba_35_gestion_a_medias():
     # En los de antes un estado raro sigue valiendo «pendiente», como siempre.
     dice(panel.put(f"/api/admin/gestion/{antes.identificador}", json=dict(datos, estado_pago="pagdo")), 200)
     assert base.fila(antes.id).estado_pago == "pendiente" and not base.fila(antes.id).plan
+
+
+def _pon(h, **columnas):
+    with database.engine.begin() as conn:
+        conn.execute(database.PerfilDifunto.__table__.update().where(database.PerfilDifunto.id == h.id).values(**columnas))
+
+
+def prueba_un_panel_abierto_desde_antes_no_deshace_nada():
+    """Solo cambia lo que viene. Si viene lo que el dueño veía y ya no es eso, 409 y no se guarda nada."""
+    panel, cambio = p.en_el_panel(), "Este homenaje cambió hace un momento. Vuelve a abrirlo."
+    h = siembra("publicado", plan="basico")
+    va = f"/api/admin/gestion/{h.identificador}"
+    _pon(h, contacto_nombre="Marta Díaz", contacto_telefono="300 123 4567", contacto_confirmado=1)
+
+    # En otro aparato lo marcaron pagado y la familia corrigió el nombre: guardar una nota no toca nada de eso.
+    dice(panel.put(va, json={"estado_pago": "pagado"}), 200)
+    _pon(h, contacto_nombre="Marta Pérez")
+    fecha = base.fila(h.id).pagado_hasta
+    assert dice(panel.put(va, json={"notas_internas": " llamar el lunes "}), 200)["estado_pago"] == "pagado"
+    f = base.fila(h.id)
+    assert (f.estado_pago, f.plan, f.pagado_hasta, f.contacto_nombre, f.contacto_telefono, f.contacto_confirmado, f.notas_internas) == (
+        "pagado", "basico", fecha, "Marta Pérez", "300 123 4567", 1, "llamar el lunes") and fecha
+    dice(panel.put(va, json={"contacto_telefono": "300 765 4321"}), 200)
+    assert base.fila(h.id).contacto_confirmado == 0 and base.fila(h.id).contacto_nombre == "Marta Pérez"
+
+    # Marca Pagado viendo el Básico, y la familia ya había pasado al Premium.
+    h = siembra("publicado", plan="premium")
+    va, antes = f"/api/admin/gestion/{h.identificador}", base.vuelca()
+    for visto in ({"plan_visto": "basico"}, {"estado_visto": "pagado"}, {"estado_visto": "cortesia", "plan_visto": "premium"}):
+        dice(panel.put(va, json=dict({"estado_pago": "pagado", "notas_internas": "x"}, **visto)), 409, cambio)
+        assert base.vuelca() == antes, visto
+    dice(panel.put(va, json={"estado_pago": "pagado", "estado_visto": "pendiente", "plan_visto": "premium"}), 200)
+    assert (base.fila(h.id).estado_pago, base.fila(h.id).plan) == ("pagado", "premium")
+
+    # Los vacíos se comparan como los muestra el panel, y uno que ya no está no «cambió»: no está.
+    for vacio in (None, ""):
+        otro = siembra("publicado", plan=vacio, estado_pago=vacio)
+        dice(panel.put(f"/api/admin/gestion/{otro.identificador}", json={"plan": "premium", "estado_visto": "pendiente", "plan_visto": "basico"}), 200)
+        assert base.fila(otro.id).plan == "premium"
+    try:
+        creacion.anotar_gestion(987654, estado_visto="pendiente")
+        raise AssertionError("tenía que decir que no está")
+    except creacion.NoEsta:
+        pass
 
 
 def prueba_65_borrar_uno_de_antes():

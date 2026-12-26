@@ -1,0 +1,55 @@
+{# Lo que abre /generar_qr de un homenaje sin pagar. Tiene el mismo aspecto de no_encontrado.html.
+   `nombre` y `enlace` llegan vacíos si quien abre no tiene permiso: no se le dice de quién es. `pago` solo llega con la llave. #}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a0a0f">
+    <meta name="robots" content="noindex">
+    <title>El código para la placa · Legados</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-deep: #0a0a0f;
+            --gold-bright: #FFD700;
+            --texto: #f5f5f7;
+            --texto-2: rgba(245, 245, 247, 0.72);
+            --superficie-2: rgba(255, 255, 255, 0.11);
+            --sale: cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { color-scheme: dark; -webkit-text-size-adjust: 100%; }
+        body { background: var(--bg-deep); color: var(--texto-2); font-family: 'Poppins', sans-serif; line-height: 1.6; -webkit-font-smoothing: antialiased; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+        :focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 3px; }
+
+        .marca { padding: 24px; font-family: 'Playfair Display', serif; font-weight: 700; font-size: 1.375rem; color: var(--gold-bright); text-decoration: none; align-self: flex-start; }
+        main { flex: 1; display: flex; flex-direction: column; justify-content: center; text-align: center; width: 100%; max-width: 480px; margin: 0 auto; padding: 0 20px 96px; }
+        h1 { font-family: 'Playfair Display', serif; font-weight: 700; color: var(--texto); font-size: clamp(1.75rem, 7.4vw, 2.5rem); line-height: 1.16; letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: break-word; }
+        p { margin: 16px 0 28px; font-size: 1.0625rem; text-wrap: pretty; }
+        .de-quien { margin-bottom: 0; color: var(--texto); overflow-wrap: break-word; }
+        .btn { min-height: 3.5rem; padding: 10px 24px; display: flex; align-items: center; justify-content: center; border-radius: 1.75rem; background: var(--gold-bright); color: #17130a; font-weight: 600; font-size: 1.0625rem; line-height: 1.25; text-decoration: none; text-wrap: balance; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform 160ms var(--sale); }
+        .btn + .btn { margin-top: 12px; background: var(--superficie-2); color: var(--texto); }
+        .btn:active { transform: scale(0.97); }
+        @media (prefers-reduced-motion: reduce) { .btn { transition: none; } .btn:active { transform: none; } }
+    </style>
+</head>
+<body>
+    <a class="marca" href="/">Legados</a>
+    <main>
+        <h1>El código para la placa</h1>
+        {% if nombre %}<p class="de-quien">{{ nombre }}</p>{% endif %}
+        {# Que falta el pago solo lo sabe quien tiene la llave: a los demás no se les cuenta. #}
+        <p>{% if pago %}Te lo entregamos cuando se reciba el pago.{% else %}El código para la placa todavía no está listo.{% endif %}</p>
+        {% if pago and pago.whatsapp %}<a class="btn" href="{{ pago.whatsapp }}" target="_blank" rel="noopener">Escríbenos por WhatsApp para pagar</a>{% endif %}
+        {% if enlace %}<a class="btn" href="{{ enlace }}">Volver al homenaje</a>
+        {% else %}<a class="btn" href="/familia">Entrar con la clave o el enlace privado</a>
+        <a class="btn" href="/">Ir al inicio</a>{% endif %}
+    </main>
+</body>
+</html>

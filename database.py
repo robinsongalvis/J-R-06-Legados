@@ -2,7 +2,7 @@ import os
 import datetime
 import ssl
 import time
-from sqlalchemy import create_engine, inspect, Column, Integer, String, Text, ForeignKey, DateTime, text
+from sqlalchemy import create_engine, inspect, Column, Integer, String, Text, ForeignKey, Date, DateTime, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, relationship
@@ -153,7 +153,8 @@ class PerfilDifunto(Base):
     nombre_corto = Column(String, default="")           # lo que escribió en «Nombres», entero
     paso = Column(String, default="")                   # en qué pregunta iba
     quitado_en = Column(DateTime)
-    plan = Column(String, default="")                   # basico | premium | vacío en los de antes
+    plan = Column(String, default="")                   # basico | premium | vacío: no lo ha escogido, o es de antes
+    pagado_hasta = Column(Date)                         # el último día que cubre lo pagado. Vacía: no vence
     # Las 6 letras que lleva la placa. No cambian nunca: lo grabado no se corrige.
     codigo_qr = Column(String, default="")
     autorizacion_por = Column(String, default="")       # nombre y teléfono, como estaban ese día
@@ -409,6 +410,7 @@ COLUMNAS_CREACION = [
     ("codigo_qr", "VARCHAR DEFAULT ''"),
     ("autorizacion_por", "VARCHAR DEFAULT ''"),
     ("autorizacion_version", "VARCHAR DEFAULT ''"),
+    ("pagado_hasta", "DATE"),
 ]
 
 # El de la llave impide que dos toques seguidos creen dos homenajes, y el del

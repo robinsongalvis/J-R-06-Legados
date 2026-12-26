@@ -37,7 +37,7 @@ def _textos(cosa):
 def prueba_esta_bien_escrito():
     """Ninguna ruta repetida; cada error dice su código y su texto; los grupos que se nombran existen."""
     cuales = [(r["metodo"], r["direccion"]) for r in RUTAS]
-    assert len(set(cuales)) == len(cuales) == 71
+    assert len(set(cuales)) == len(cuales) == 72
     fijas = {"metodo", "direccion", "nueva", "seccion", "quien", "entrada", "codigo", "respuesta", "errores", "errores_comunes"}
     for r in RUTAS:
         quien = f"{r['metodo']} {r['direccion']}"
@@ -65,7 +65,10 @@ def prueba_los_ejemplos_dicen_lo_que_dicen_los_planes():
     legados = OBJETOS["LEGADOS"]
     inicial = planes.PLANES[planes.PLAN_INICIAL]
     assert legados["planes"] == planes.para_elegir() and legados["textoPrecio"] == planes.texto_precio()
+    assert legados["textoVencer"] == planes.texto_vencer()
     assert legados["diasParaPagar"] == planes.DIAS_PARA_PAGAR
+    assert OBJETOS["Homenaje"]["pago"]["precio_largo"] == legados["planes"][0]["precio_largo"]
+    assert OBJETOS["HOMENAJE"]["pago"]["precio_largo"] == legados["planes"][1]["precio_largo"]
     ejemplos = [(legados, inicial)] + [(OBJETOS[o], planes.PLANES[OBJETOS[o]["plan"]]) for o in ("Homenaje", "HOMENAJE")]
     for ejemplo, plan in ejemplos:
         assert ejemplo["funciones"] == planes.funciones_de(plan)
@@ -76,7 +79,7 @@ def prueba_los_ejemplos_dicen_lo_que_dicen_los_planes():
             assert ejemplo["audio_cabe"] == ejemplo["funciones"]["audio"]
     de = f"https://wa.me/{notificaciones.WA_CONTACTO}?"
     enlaces = [t for t in _textos(CONTRATO) if t.startswith("https://wa.me/")]
-    assert len(enlaces) > 8 and sum(not t.startswith(de) for t in enlaces) == 1, "solo uno va a la persona responsable"
+    assert len(enlaces) > 8 and sum(not t.startswith(de) for t in enlaces) == 3, "los del panel van a la persona responsable"
     assert legados["ayuda"]["general"] == notificaciones.enlace_whatsapp("Necesito ayuda con un homenaje.")
 
 
@@ -85,7 +88,8 @@ def prueba_el_ejemplo_del_panel_y_del_respaldo():
     fila = _ruta("GET", "/api/admin/estadisticas")["respuesta"]["perfiles"][0]
     quien = types.SimpleNamespace(creado_por="familia", codigo_qr=fila["codigo"], publicado_en=datetime.datetime(2026, 12, 24, 15),
                                   **{k: fila[k] for k in ("plan", "estado", "estado_pago", "nombre", "contacto_nombre", "contacto_telefono")})
-    assert fila["precio"] == planes.plan_de(quien)["precio"] and fila["pagar_hasta"] == planes.dia_limite(quien).isoformat()
+    assert fila["precio"] == planes.plan_de(quien)["precio"] and fila["precio_largo"] == planes.precio_largo(quien)
+    assert fila["pagar_hasta"] == planes.dia_limite(quien).isoformat()
     assert fila["plazo_texto"] == planes.plazo_texto(quien, datetime.datetime(2026, 12, 24, 16))
     assert fila["whatsapp_responsable"] == planes.whatsapp_responsable(quien)
 
@@ -126,8 +130,8 @@ def prueba_cada_texto_de_creacion_esta_en_el_contrato():
 # ==========================================
 DEL_QR = ("/q/", "/api/qr/", "/generar_qr/")          # las hace y las prueba otro equipo (ADENDA 4)
 # Lo que en el ejemplo trae algo y puede venir vacío, o al revés.
-PUEDE_FALTAR = {"hasta", "subir", "se_borra_el", "quitado_el", "aceptada_el", "pin_debil", "pagar_hasta", "fecha_pago",
-                "publicado_en", "se_borra_en", "quitado_en", "autorizacion_en", "ultima_edicion", "dibujo"}
+PUEDE_FALTAR = {"hasta", "subir", "se_borra_el", "quitado_el", "aceptada_el", "pin_debil", "pagar_hasta", "pagado_hasta", "fecha_pago",
+                "publicado_en", "se_borra_en", "quitado_en", "autorizacion_en", "ultima_edicion", "dibujo", "trae"}
 DEL_DIBUJO = {"nivel", "variante[]"}        # el dibujo del árbol mezcla números y letras en el mismo sitio
 
 
@@ -171,6 +175,8 @@ def _caso(ruta):
     if (metodo, direccion) == ("DELETE", "/api/homenajes/{identificador}"):
         estado = "borrador"
     columnas = dict(plan="premium", estado_pago="pagado", mapa_lat="6.4", mapa_lng="-73.3", **p.CON_CLAVE)
+    if "/renovar/" in direccion:
+        columnas["pagado_hasta"] = datetime.date.fromisoformat(entrada["hasta"])
     familia = "reconocer" not in direccion
     if estado == "quitado":
         ahora = datetime.datetime.utcnow()

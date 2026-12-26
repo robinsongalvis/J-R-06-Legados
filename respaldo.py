@@ -10,11 +10,11 @@ import datetime
 
 import database
 
-# Las 20 columnas de los homenajes de familia, con el mismo nombre que en la base.
+# Las 21 columnas de los homenajes de familia, con el mismo nombre que en la base.
 _NUEVAS = ("estado", "llave_hash", "creado_por", "ultima_edicion", "publicado_en", "autorizacion_en",
            "identificador_anterior", "se_borra_en", "estado_previo", "limpieza_en", "limpieza_fallos",
            "contacto_confirmado", "cupo_gastado", "nombre_corto", "paso", "quitado_en", "plan",
-           "codigo_qr", "autorizacion_por", "autorizacion_version")
+           "codigo_qr", "autorizacion_por", "autorizacion_version", "pagado_hasta")
 
 # Lo único de un homenaje que no viaja. El PIN en claro no debe salir nunca, y lo demás
 # son cuentas de un día.
@@ -22,7 +22,7 @@ NO_VIAJAN = ("pin_familia", "interacciones_hoy", "dia_interacciones", "ultimo_av
 
 
 def _cuando(valor):
-    return valor.isoformat() if isinstance(valor, datetime.datetime) else valor
+    return valor.isoformat() if isinstance(valor, datetime.date) else valor     # datetime también es date
 
 
 def _homenaje(p, datos_familiar) -> dict:

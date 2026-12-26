@@ -41,14 +41,15 @@ class Omitida(Exception):
 # ==========================================
 # EL ENTORNO
 # ==========================================
-_AJENAS = ("PRECIO_", "FOTOS_", "PORTADAS_", "FUNCIONES_", "TOPE_", "MB_", "MEGAPIXELES", "SMTP_", "WHATSAPP_",
+_AJENAS = ("PRECIO_", "MESES_", "ANUAL_DESDE", "FOTOS_", "PORTADAS_", "FUNCIONES_", "TOPE_", "MB_", "MEGAPIXELES", "SMTP_", "WHATSAPP_",
            "CLOUDINARY_", "RESPONSABLE_", "DB_", "DATABASE_", "URL_PUBLICA", "CORREO_DUENO", "CREAR_ABIERTO",
            "PLAN_INICIAL", "DIAS_PARA_PAGAR", "TEXTO_PRECIO", "ADMIN_PASSWORD_HASH", "COOKIE_SECURE")
 for _nombre in [n for n in os.environ if n.startswith(_AJENAS)]:
     del os.environ[_nombre]
 os.environ.update(
     DATABASE_URL="sqlite:///" + os.path.join(CARPETA, "prueba.db"), ALLOW_INSECURE_DEV_AUTH="true",
-    SECRET_KEY="prueba", CLOUDINARY_URL="cloudinary://a:b@c", RENDER_EXTERNAL_URL="", SMTP_HOST="", GEMINI_API_KEY="")
+    SECRET_KEY="prueba", CLOUDINARY_URL="cloudinary://a:b@c", RENDER_EXTERNAL_URL="", SMTP_HOST="", GEMINI_API_KEY="",
+    ANUAL_DESDE="2026-01-01")     # fija: si no, lo que siembran las pruebas cambiaría según el día en que se corran
 # Lo que otra prueba quiso cambiar al abrir este proceso (ver en_otro_proceso).
 os.environ.update(json.loads(os.environ.pop("PRUEBA_ENTORNO", "{}")))
 

@@ -230,6 +230,12 @@
     if (e.shiftKey ? aqui <= 0 : aqui === ultimo || !v.panel.contains(document.activeElement)) { e.preventDefault(); lista[e.shiftKey ? ultimo : 0].focus(); }
   }, true);
 
+  // Con la ventana ya deslizada, la X necesita fondo: si no, tapa lo que pasa por debajo.
+  document.addEventListener('scroll', e => {
+    const p = e.target, titulo = p.classList && p.classList.contains('panel') && p.querySelector('h2');
+    if (titulo) p.classList.toggle('bajada', p.scrollTop > Math.max(8, titulo.offsetHeight - 30));      // un título de dos renglones se alcanza a leer
+  }, { capture: true, passive: true });
+
   // Solo cierra si el dedo bajó y subió afuera: señalar texto y soltar por fuera no la cierra.
   let bajoAfuera = null;
   document.addEventListener('pointerdown', e => { bajoAfuera = e.target; }, true);

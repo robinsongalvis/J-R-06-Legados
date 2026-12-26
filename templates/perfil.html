@@ -1148,6 +1148,8 @@
         body .name ~ .crear.franja-familia { margin: var(--esp-5) auto 0; }      /* debajo del nombre */
         .franja-familia p { margin: 0; }
         body .crear.franja-familia .btn { margin-top: var(--esp-2); }
+        /* El botón de la franja tiene que verse sin que lo tape el de abajo. En las pantallas más bajas cae después, entero. */
+        @media screen and (min-height: 670px) { body.con-franja:not(.como-visita) .cover-header { height: 320px; height: 38svh; } }
 
         /* En rem y no con --txt-*, que son px: quien agranda la letra del celular también agranda estas. */
         #panelFamilia .grupo > h3 { margin: 0; padding: var(--esp-2) var(--esp-1) 0; font-family: var(--letra-texto); font-size: .8125rem; font-weight: 600; line-height: 1.3; color: var(--text-light); }
@@ -1297,15 +1299,54 @@
 
         body .crear .planes { display: grid; gap: 18px; }
         body .crear .plan { display: grid; gap: 8px; align-content: start; padding-top: var(--esp-3); border-top: 1px solid var(--linea); }
-        body .crear .plan li { font-size: 1.0625rem; line-height: 1.45; color: var(--texto-2); }
+        body .crear .plan ul { display: grid; gap: 7px; }
+        body .crear .plan li { font-size: 1.0625rem; line-height: 1.4; color: var(--texto-2); }
+        body .crear .plan li b { font-weight: 600; color: var(--texto); }
+        body .crear .no-trae { color: var(--texto-2); }
         body .crear .plan .btn { width: 100%; margin-top: var(--esp-1); }
         body .crear .plan .valor { color: var(--texto); font-weight: 600; }
+        /* El que lo trae todo: borde dorado, fondo tibio y una luz que le da la vuelta. El otro queda sencillo. */
+        body .crear .plan.mejor { --acento-rgb: 212, 175, 55; --acento: #d4af37; --acento-texto: #7d6416; position: relative; z-index: 0; gap: 12px; padding: 18px 16px; border: 0; }
+        body:is(.dark-mode, .tema-noche) .crear .plan.mejor { --acento-texto: #e3c15a; }
+        body .crear .plan.mejor::before { content: ''; position: absolute; z-index: -2; top: 0; right: 0; bottom: 0; left: 0; border-radius: 18px; box-shadow: 0 0 34px rgba(var(--acento-rgb), var(--tinte-borde)); }
+        body .crear .vuelta { position: absolute; z-index: -1; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; border-radius: 18px; background: linear-gradient(rgba(var(--acento-rgb), var(--tinte-pleno)), rgba(var(--acento-rgb), var(--tinte-pleno))), var(--capa); transform: translateZ(0); }
+        body .crear .vuelta i { position: absolute; left: 50%; top: 50%; width: 1600px; height: 1600px; margin: -800px 0 0 -800px; opacity: 0; background: conic-gradient(rgba(var(--acento-rgb), 0) 0 62%, var(--acento) 88%, var(--acento-texto) 97%, rgba(var(--acento-rgb), 0)); }
+        body .crear .vuelta::after { content: ''; position: absolute; top: 2px; right: 2px; bottom: 2px; left: 2px; border-radius: 16px; background: radial-gradient(130% 340px at 50% 0, rgba(var(--acento-rgb), var(--tinte-suave)), rgba(var(--acento-rgb), var(--tinte-velo)) 62%), var(--capa); }
+        body .crear .mejor h3 { font-size: 1.5rem; }
+        body .crear .mejor .valor { font-size: 1.1875rem; }
+        body .crear .mejor .btn { padding-left: 10px; padding-right: 10px; }
+        body .crear .sello { justify-self: start; margin: 3px 0 5px; padding: 3px 12px; border-radius: 1em; background: rgba(var(--acento-rgb), var(--tinte-borde)); color: var(--texto); font-size: 1rem; font-weight: 600; line-height: 1.5; }
+        body .crear .ademas { font-weight: 600; color: var(--texto); }
+        body .crear .plan .lujo { gap: 13px; }
+        body .crear .lujo li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 14px; align-items: start; }
+        body .crear .lujo svg { width: 30px; height: 30px; margin-top: 1px; color: var(--acento-texto); }
+        body .crear .lujo li b, body .crear .lujo li span span { display: block; }
+        /* Una vez, y solo a quien no ha escogido: la tarjeta se enciende, la luz da la vuelta y lo que trae va saliendo. */
+        body .crear .brilla .mejor::before { animation: plan-aparece 1400ms var(--sale) 200ms backwards; }
+        body .crear .brilla .vuelta i { animation: plan-vuelta 5200ms cubic-bezier(.5, .1, .3, 1) 350ms 2; }
+        body .crear .brilla .lujo li { animation: plan-sale 520ms var(--sale) backwards; }
+        body .crear .brilla .lujo li:nth-child(1) { animation-delay: 420ms; }
+        body .crear .brilla .lujo li:nth-child(2) { animation-delay: 520ms; }
+        body .crear .brilla .lujo li:nth-child(3) { animation-delay: 620ms; }
+        body .crear .brilla .lujo li:nth-child(4) { animation-delay: 720ms; }
+        body .crear .brilla .lujo li:nth-child(5) { animation-delay: 820ms; }
+        body .crear .brilla .lujo li:nth-child(6) { animation-delay: 920ms; }
+        body .crear .brilla .lujo li:nth-child(7) { animation-delay: 1020ms; }
+        @keyframes plan-aparece { from { opacity: 0; } }
+        @keyframes plan-sale { from { opacity: 0; transform: translateY(10px); } }
+        @keyframes plan-vuelta { 0% { opacity: 0; transform: rotate(-40deg); } 8% { opacity: 1; } 46% { opacity: 1; } 56%, 100% { opacity: 0; transform: rotate(320deg); } }
+        @media (prefers-reduced-motion: reduce) { body .crear .brilla .mejor::before, body .crear .brilla .vuelta i, body .crear .brilla .lujo li { animation: none; } }
+        /* Con los colores del sistema se van sombras y fondos: el borde es de verdad. */
+        @media (forced-colors: active) { body .crear .plan.mejor { border: 3px solid; } body .crear .lujo svg { color: CanvasText; } }
         body .crear .plan .estado { scroll-margin: calc(var(--esp-7) + var(--esp-5)) 0; }
         body .crear a.enlace { color: var(--acento-texto); text-decoration: underline; text-underline-offset: .25em; }
         @media (min-width: 900px) and (min-height: 560px) {
-            body .crear .panel.ancha { max-width: 640px; }
+            body .crear .panel.ancha { max-width: 720px; }
             body .crear .planes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
             body .crear .plan { padding-top: 0; border-top: 0; }
+            /* El que trae más ocupa más: así no queda una columna larguísima al lado de una corta. */
+            body .crear .planes.desigual { grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); column-gap: 28px; }
+            body .crear .planes.desigual .plan:not(.mejor) { padding-top: 22px; }
         }
 
         /* Avisar de un problema: la visita lo abre desde el pie. */
@@ -1814,11 +1855,11 @@
         </div>
 
         <!-- QR visible solo en impresión -->
-        <div id="qr-print">
+        {% if not de_familia or hom.direccion_qr %}<div id="qr-print">
             <canvas id="qrCanvas"></canvas>
             <p>Escanea para visitar el {% if de_familia %}homenaje{% else %}memorial digital{% endif %} de <strong>{{ nombre }}</strong></p>
             <small style="color:#666;">{{ og_url if og_url is defined else '/perfil/' ~ identificador }}</small>
-        </div>
+        </div>{% endif %}
 
         <div style="text-align: center; padding: var(--esp-6) var(--esp-4) var(--esp-4); margin-top: var(--esp-4); border-top: 1px solid var(--border-soft);" data-aos="fade-up">
             <p style="font-size: var(--txt-2); color: var(--text-light); margin:0; letter-spacing: 0.5px;">Desarrollado por <strong>J&R 06 Legados</strong> © 2026.<br>Todos los derechos reservados.</p>
@@ -4815,6 +4856,7 @@
             lugar: 'M12 21c4.500-4.700 6.700-8 6.700-11A6.700 6.700 0 0 0 5.300 10c0 3 2.200 6.300 6.700 11zM12 12.300a2.400 2.400 0 1 0 0-4.800 2.400 2.400 0 0 0 0 4.800z', colores: 'M12 3.500c4 4.300 6 7.300 6 10.300a6 6 0 0 1-12 0c0-3 2-6 6-10.300zM9 14.500a3 3 0 0 0 2.500 2.700',
             enviar: 'M20 4 3.500 10.500l6 2.500 2.500 6.500zM9.500 13 20 4', permiso: 'M10.500 13.500 8 16a3 3 0 0 1-4.200-4.200l3.700-3.700a3 3 0 0 1 4.200 0M13.500 10.500 16 8a3 3 0 0 1 4.200 4.200l-3.700 3.700a3 3 0 0 1-4.200 0', codigo: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.500v2.500H14zM17.500 17.500H20V20h-2.500zM20 14h.01M14 20h.01',
             clave: 'M14.500 13.500a5 5 0 1 0-4.200-2.300L4 17.500V20h3v-2.500h2.500V15l1.700-1.700a5 5 0 0 0 3.300.2zM16 8h.01', responsable: 'M12 11.500a3.700 3.700 0 1 0 0-7.400 3.700 3.700 0 0 0 0 7.400zM5 20c.4-4 2.900-6 7-6s6.600 2 7 6', plan: 'M4 6.500h16v11H4zM4 10.500h16M7.500 14.500h3.500',
+            video: 'M3.5 5.5h17v13h-17zM10.3 9.2v5.6l4.6-2.8z', arbol: 'M9 3.5h6v4.5H9zM3 16h6v4.5H3zM15 16h6v4.5h-6zM12 8v4M6 16v-4h12v4',
             ocultar: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3', quitar: 'M5 7h14M9.500 7V4.500h5V7M7 7l.8 12.500h8.400L17 7M10.500 10.500v5.500M13.500 10.500v5.500', visita: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
             reconocer: 'M7.500 3h9v18h-9zM11 18h2M10 10l1.500 1.500L14.500 8.500', salir: 'M14 4.500H5v15h9M10 12h10.500M17 8.500l3.500 3.500-3.500 3.500', seguir: 'M9 5.500 15.500 12 9 18.500', cerrar: 'M6 6l12 12M18 6 6 18', guia: 'M12 20.500a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17zM9.700 9.800a2.400 2.400 0 1 1 3.500 2.100c-.8.400-1.200.900-1.200 1.900M12 16.500h.01', listo: 'M5 12.500 10 17.500 19.500 7'
         };
@@ -4916,8 +4958,18 @@
             if (H.estado === 'guardado') return ['Ahora mismo no se muestra a las visitas.', LLAVE && vuelve('Volver a mostrarlo', 'mostrar')];
             // Con quien entró con la clave no se habla de dinero.
             // Mientras todos lo ven no hay nada urgente: primero va la persona. Lo que pasa después lo dice la fila del plan.
-            if (precio && H.a_la_vista) return ['Falta el pago de este homenaje: ' + precio + ' por Nequi.' + (pago.hasta ? ' Todos lo pueden ver hasta el ' + conLetras(pago.hasta) + '.' : ''), pago.whatsapp && whatsapp(pago.whatsapp), true];
+            const hasta = precio && pago.hasta ? ' Todos lo pueden ver hasta el ' + conLetras(pago.hasta) + '.' : '';
+            // Sin plan escogido no hay cuánto cobrar: primero se escoge. Al dueño no le llegan los planes, él lo ve en su panel.
+            if (precio && !H.plan_escogido && (H.planes || []).length) {
+                const b = boton('Escoger el plan', 'btn-secondary', () => F.partes.plan.abre({ antes: b }));
+                return ['Falta escoger el plan de este homenaje.' + (H.a_la_vista ? hasta : ' Por ahora lo ve solo la familia. No se ha borrado nada.'), b, H.a_la_vista];
+            }
+            if (precio && H.a_la_vista) return ['Falta el pago: ' + precio + ' por Nequi.' + hasta, pago.whatsapp && whatsapp(pago.whatsapp), true];
             if (precio) return ['Falta el pago de este homenaje. Son ' + precio + ' y se paga por Nequi: escríbenos y te decimos cómo. Por ahora lo ve solo la familia. No se ha borrado nada.', pago.whatsapp && whatsapp(pago.whatsapp)];
+            // El año: 30 días antes va debajo del nombre, sin afán. Ya en pausa va de primero, porque las visitas no lo ven.
+            const renovar = LLAVE && pago && pago.renovar && F.afuera('Renovar por WhatsApp', pago.renovar);
+            if (renovar && pago.vencido) return ['Este homenaje está en pausa: por ahora lo ve solo la familia. ' + pago.al_vencer, renovar];
+            if (renovar) return ['El plan ' + pago.plan_nombre + (/^P/.test(pago.pagado_texto) ? ' está ' : ' ') + pago.pagado_texto.replace(/^./, l => l.toLowerCase()) + '.', renovar, true];
             return F.deFamilia && !H.a_la_vista && !F.conLlave ? ['Ahora mismo no se muestra a las visitas. No se ha borrado nada.'] : null;
         }
         // Aparece donde estaba el botón que se acaba de tocar: un segundo toque de más no puede devolver lo que se pidió.
@@ -4943,6 +4995,7 @@
             dice = sena;
             const nombre = document.querySelector('.main-info .name');
             if (debajo) nombre.parentNode.append(franja); else nombre.before(franja);
+            document.body.classList.toggle('con-franja', !!debajo);
             franja.replaceChildren(...(texto ? [n('p', texto), accion || ''] : []).filter(Boolean));
         }
 
@@ -5501,7 +5554,7 @@
         function quitaDeGaleria(id) {
             id = String(id);
             if (!galeriaDB.some(f => f.id === id)) return;
-            if (galeria().some(f => String(f.id) === id)) { H.galeria = galeria().filter(f => String(f.id) !== id); if (typeof H.fotos_que_caben === 'number') H.fotos_que_caben++; }
+            if (galeria().some(f => String(f.id) === id)) { H.galeria = galeria().filter(f => String(f.id) !== id); if (typeof H.fotos_que_caben === 'number') H.fotos_que_caben = Math.max(0, TOPES().fotos - H.galeria.length); }
             galeriaDB = galeriaDB.filter(f => f.id !== id);
             const pieza = [...document.querySelectorAll('#mainGalleryGrid .gallery-item')].find(x => x.dataset.id === id);
             if (pieza) pieza.remove();
@@ -5516,7 +5569,8 @@
         // ──── Lo que va en camino ────
         const viaja = {};      // por clase: {texto, boton, ayuda, malo, yaDijo}
         const abiertas = {};      // por clase: la ventana que lo está mostrando
-        const ponTope = () => Foto.cola.tope(R, H.fotos_que_caben, TOPES().fotos);
+        const caben = () => typeof H.fotos_que_caben === 'number' && galeria().length > TOPES().fotos ? TOPES().fotos - galeria().length : H.fotos_que_caben;
+        const ponTope = () => Foto.cola.tope(R, caben(), TOPES().fotos);
         const porQueNoViaja = e => e.que === 'sin-permiso' ? porQueNo(e.codigo, e.texto) : e.texto;
         const LISTO = { perfil: 'Listo. Su foto ya está puesta.', portada: 'Listo. La foto de arriba ya está puesta.' };
         const quedaron = cuantas => cuantas === 1 ? 'Listo. Quedó 1 foto.' : 'Listo. Quedaron ' + cuantas + ' fotos.';
@@ -5704,7 +5758,7 @@
                 vacia.hidden = !!hay.length;
                 escoge.classList.toggle('btn-gold', !hay.length); escoge.classList.toggle('btn-secondary', !!hay.length);
                 escoge.hidden = lleno;
-                if (lleno) viaja.galeria = { texto: Foto.textos.sobran(1, 0, TOPES().fotos), ayuda: true, malo: true, lleno: true };
+                if (lleno) viaja.galeria = { texto: Foto.textos.sobran(1, caben(), TOPES().fotos), ayuda: true, malo: true, lleno: true };
                 else if (viaja.galeria && viaja.galeria.lleno) delete viaja.galeria;
                 camino.pinta();
                 if (nueva === firma) return;
@@ -6315,9 +6369,14 @@
         F.parte('permiso', { titulo: 'Permiso para cambiarlo', abre: permiso });
 
         // ──── El código para la placa ────
+        const porEntregar = h => LLAVE && !h.direccion_qr && !!h.pago && h.pago.estado === 'pendiente' && !!h.pago.whatsapp;
+        const CUANDO = 'Te lo entregamos cuando se reciba el pago.', LEE = 'Quien lo apunte con la cámara de su celular llega a este homenaje.';
         function codigo(op) {
+            if (!H.direccion_qr) return F.abre('El código para la placa', [
+                n('p', CUANDO), n('p', LEE), F.afuera('Escribirnos por WhatsApp', H.pago.whatsapp, '.btn-gold'), boton('Volver', 'btn-texto', () => Ventana.cierra())
+            ], op);
             F.abre('El código para la placa', [
-                n('p', 'Quien lo apunte con la cámara de su celular llega a este homenaje.'),
+                n('p', LEE + (H.a_la_vista ? '' : ' Ahora mismo solo lo ve la familia.')),
                 {% if codigo_qr is defined and codigo_qr %}n('img.codigo', { src: '/api/qr/' + ID_PERFIL + '/imagen', alt: 'El código de este homenaje', width: 240, height: 240 }),{% endif %}
                 F.afuera('Imprimirlo', '/generar_qr/' + ID_PERFIL, '.btn-gold'),
                 {% if codigo_qr is defined and codigo_qr %}
@@ -6327,7 +6386,7 @@
             ], op);
         }
         // Sin dirección propia no se ofrece: un código impreso que no abre ya no se puede corregir.
-        F.parte('codigo', { titulo: 'El código para la placa', se_ve: h => publicado(h) && !!h.direccion_qr, abre: codigo });
+        F.parte('codigo', { titulo: 'El código para la placa', estado: h => porEntregar(h) ? CUANDO : '', se_ve: h => publicado(h) && (!!h.direccion_qr || porEntregar(h)), abre: codigo });
 
         // ──── La persona responsable ────
         const FALTA_NOMBRE = 'Falta el nombre de la persona responsable.', FALTA_TEL = 'Falta el teléfono de la persona responsable.', REVISA_TEL = 'Revisa el teléfono de la persona responsable.', FALTA_FRASE = 'Falta marcar la frase de arriba.';
@@ -6383,14 +6442,45 @@
         F.parte('responsable', { titulo: 'La persona responsable', estado: h => h.contacto_nombre || '', se_ve: h => F.deFamilia && LLAVE && publicado(h), abre: responsable });
 
         // ──── El plan ────
-        const planes = () => H.planes || [], sinPagar = h => !!h.pago && h.pago.estado === 'pendiente';
-        const elPlan = h => (planes().find(p => p.plan === h.plan) || {}).nombre || '';
+        const planes = () => (H.planes || []).slice().sort((a, b) => b.precio - a.precio), sinPagar = h => !!h.pago && h.pago.estado === 'pendiente';
+        // Uno trae todo lo del otro y algo más: ese va con su borde y su lista; el otro, en dos renglones. Igual que en Ventanas del asistente, que aquí no se carga.
+        const mejor = () => { const l = planes(); return l.length === 2 && !(l[0].no_incluye || []).length && (l[1].no_incluye || []).length ? l[0] : null; };
+        const DIBUJO = { fotos: 'fotos', portadas: 'portada', audio: 'voz', mapa: 'lugar', temas: 'colores', video_portada: 'video', arbol_pdf: 'arbol' };
+        const renglon = (k, t) => { const i = t.indexOf(': '); return n('li', [F.icono(DIBUJO[k] || 'listo'), n('span', [n('b', i < 0 ? t : t.slice(0, i)), i < 0 ? '' : n('span', t.slice(i + 2))].filter(Boolean))]); };
+        const luz = () => n('i.vuelta', { 'aria-hidden': 'true' }, n('i'));
+        // Sin «otro» no se compara con nada: es lo que ya tiene.
+        const lujo = (p, otro) => n('ul.lujo', [renglon('fotos', 'Hasta ' + p.fotos + ' fotos' + (otro ? ': en el ' + otro.nombre + ' caben ' + otro.fotos : '')), renglon('portadas', p.portadas + ' fotos arriba: van pasando al abrir el homenaje')]
+            .concat((p.incluye_largo || []).map((t, i) => renglon((p.incluye_claves || [])[i], t))));
+        function detalle(p) {
+            const minuscula = t => t.charAt(0).toLocaleLowerCase('es') + t.slice(1), ninguna = l => (l.length > 1 ? l.slice(0, -1).join(', ') + ' ni ' : '') + l[l.length - 1];
+            const no = (p.no_incluye || []).map(minuscula), otro = planes().find(x => x.plan !== p.plan);
+            return (p === mejor() ? [n('p.ademas', 'Todo lo del ' + otro.nombre + ', y además:'), lujo(p, otro)] : [
+                n('p', 'Lo esencial, con hasta ' + p.fotos + ' fotos y ' + (p.portadas === 1 ? 'una foto' : p.portadas + ' fotos') + ' arriba.'), no.length ? n('p.no-trae', 'No trae ' + ninguna(no) + '.') : ''
+            ]).filter(Boolean);
+        }
+        // Hasta cuándo lo ven todos. Sin publicar todavía no corre ningún día.
+        function plazo(h) {
+            const luego = ' Después lo verá solo la familia, hasta que se pague. No se borra nada.';
+            if (h.estado === 'borrador') return 'Puedes publicarlo primero y pagar después.' + (h.diasParaPagar > 0 ? ' Desde que lo publicas hay ' + h.diasParaPagar + ' días.' + luego : '');
+            if (!h.pago.hasta) return '';
+            return h.a_la_vista ? 'Todos lo pueden ver hasta el ' + F.conLetras(h.pago.hasta) + '.' + luego : publicado(h) ? 'Por ahora lo ve solo la familia, hasta que se pague. No se ha borrado nada.' : '';
+        }
+        // El que ya se pagó: lo que tiene, hasta cuándo va y qué pasa después. No hay nada que escoger, y por eso nada se mueve.
+        function planPagado(op) {
+            const p = H.pago, suyo = p.trae, valor = p.estado === 'pagado' && p.precio_largo;
+            const tiene = suyo ? n('section.plan.mejor', [luz(), n('h3', suyo.nombre), valor && n('p.valor', valor), n('p.ademas', 'Esto es lo que tienes:'), lujo(suyo)].filter(Boolean)) : n('p', p.plan_nombre + ': ' + valor + '.');
+            const va = [p.pagado_texto && n('p', p.pagado_texto + '.'), p.al_vencer && n('p', p.al_vencer),
+                p.renovar && n('p', 'Si quieres cambiar de plan, dilo en el mismo mensaje.'), p.renovar && F.afuera('Renovar por WhatsApp', p.renovar, '.btn-gold')];
+            // Si hay que renovar, eso va de primero: debajo de la lista no se alcanzaba a ver.
+            F.abre('El plan', (p.renovar && suyo ? va.concat(tiene) : [tiene].concat(va)).concat(boton('Volver', p.renovar ? 'btn-texto' : 'btn-gold', () => Ventana.cierra())), op);
+        }
         function plan(op) {
-            const dias = H.diasParaPagar, varios = planes().length > 1, estado = queda();
+            if (!planes().length) return planPagado(op);
+            const debe = sinPagar(H), varios = planes().length > 1, alto = mejor(), estado = queda();
             let guardando = false;
             function deEste(p) {
-                if (H.plan === p.plan) return n('button.btn.btn-secondary', { type: 'button', 'aria-disabled': 'true' }, 'Este es el que tienes');
-                if (sinPagar(H)) { const b = boton('Escoger ' + p.nombre, 'btn-secondary', () => escoge(p, b)); return b; }
+                if (H.plan === p.plan && H.plan_escogido) return n('button.btn.btn-secondary', { type: 'button', 'aria-disabled': 'true' }, 'Este es el que tienes');
+                if (debe) { const b = boton('Escoger ' + p.nombre, 'btn-secondary', () => escoge(p, b)); return b; }
                 const subir = H.pago && H.pago.subir;
                 return subir && subir.plan === p.plan && H.pago.whatsapp ? F.afuera('Pasar a ' + p.nombre + ': son ' + subir.diferencia_texto + ' más', H.pago.whatsapp) : null;
             }
@@ -6410,20 +6500,28 @@
                 }
                 guardando = false;
             }
-            F.abre('Cuánto cuesta', [
-                n('p', 'Es un solo pago, por Nequi. Puedes crearlo y publicarlo primero, y pagar después.' + (dias > 0 ? ' Desde que lo publicas hay ' + dias + ' días. Si para entonces no se ha pagado, lo verá solo la familia hasta que se pague. No se borra nada.' : '')),
-                n('div.planes', planes().map(p => n('section.plan', [
-                    n('h3', p.nombre), n('p.valor', p.precio_texto),
-                    n('ul', ['Hasta ' + p.fotos + ' fotos', p.portadas === 1 ? '1 foto arriba' : p.portadas ? p.portadas + ' fotos arriba' : ''].concat(p.incluye || []).filter(Boolean).map(x => n('li', x))),
-                    deEste(p)
-                ].filter(Boolean)))),
-                n('p', (varios ? 'Los dos traen' : 'También trae') + ': foto principal, historia, frase, mensajes, velas, árbol familiar en la pantalla, el código para imprimir, el enlace para compartir, y cambiar todo cuando quieras.'),
-                boton('Volver', 'btn-gold', () => Ventana.cierra())
+            const suyo = debe && H.plan_escogido, paga = suyo && publicado(H) && H.pago.whatsapp;
+            F.abre('El plan', [
+                debe && n('p', suyo ? 'Tienes el plan ' + H.pago.plan_nombre + ': ' + H.pago.precio_largo + '.' : 'Falta escoger el plan.'),
+                n('p', debe ? ('Se paga por Nequi. ' + plazo(H)).trim() : 'Este homenaje ya está pagado, con el plan ' + H.pago.plan_nombre + '.' + (H.pago.pagado_hasta ? ' ' + H.pago.pagado_texto + '. Si pasas a ' + H.pago.subir.nombre + ', esa fecha no cambia.' : '')),
+                paga && F.afuera('Escribirnos por WhatsApp', paga, '.btn-gold'),
+                debe && n('p', 'Hasta pagar puedes cambiar de plan.'),
+                // La luz, solo para quien no ha escogido: al que ya escogió no se le insiste.
+                n('div.planes' + (alto ? '.desigual' : '') + (H.plan_escogido ? '' : '.brilla'), planes().map(p => { const m = p === alto; return n('section.plan' + (m ? '.mejor' : ''), [m && luz(), n('h3', p.nombre), m && n('span.sello', 'El más completo'), n('p.valor', p.precio_largo)].concat(detalle(p), deEste(p)).filter(Boolean)); })),
+                n('p', (varios ? 'Los dos traen' : 'También trae') + ': foto principal, historia, frase, mensajes, velas, árbol familiar en la pantalla, el código para la placa, el enlace para compartir, y cambiar todo cuando quieras.'),
+                H.textoVencer && n('p', H.textoVencer),
+                debe && n('p', 'El código te lo entregamos cuando se reciba el pago.'),
+                boton('Volver', paga ? 'btn-texto' : 'btn-gold', () => Ventana.cierra())
             ], Object.assign({ clase: varios ? 'ancha' : '' }, op));
         }
         // La franja solo dice hasta cuándo lo ven todos; lo que pasa después se cuenta aquí.
-        const comoVa = h => elPlan(h) + (sinPagar(h) && h.a_la_vista && h.pago.hasta ? '. Todos lo pueden ver hasta el ' + F.conLetras(h.pago.hasta) + '. Después lo verá solo la familia, hasta que se pague. No se borra nada.' : '');
-        F.parte('plan', { titulo: 'El plan', estado: comoVa, se_ve: h => F.deFamilia && LLAVE && planes().length > 0 && (sinPagar(h) || !!(h.pago && h.pago.subir)), abre: plan });
+        function comoVa(h) {
+            if (!sinPagar(h)) return h.pago ? h.pago.plan_nombre + (h.pago.pagado_texto ? '. ' + h.pago.pagado_texto + '.' + (h.pago.renovar ? ' ' + h.pago.al_vencer : '') : '') : '';
+            if (!h.plan_escogido) return 'Falta escoger el plan.';
+            return h.pago.plan_nombre + ': ' + h.pago.precio_largo + '.' + (h.a_la_vista ? ' ' + plazo(h) : '');
+        }
+        const conPlanes = h => planes().length > 0 && (sinPagar(h) || !!h.pago.subir);
+        F.parte('plan', { titulo: 'El plan', estado: comoVa, se_ve: h => F.deFamilia && LLAVE && !!h.pago && (conPlanes(h) || !!h.pago.pagado_texto || !!h.pago.trae), abre: plan });
 
         // ──── Dejarlo solo para la familia ────
         function ocultar(op) {

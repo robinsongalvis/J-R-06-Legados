@@ -16,7 +16,7 @@ import secrets
 import threading
 import unicodedata
 
-from sqlalchemy import DateTime, bindparam, func, insert, or_, select, text
+from sqlalchemy import Date, DateTime, and_, bindparam, case, func, insert, literal, null, or_, select, text, update
 from sqlalchemy.exc import IntegrityError
 
 import database
@@ -364,7 +364,7 @@ def crear_borrador(llave: str, nombres: str, apellidos: str = "") -> tuple:
                     pin_familia="", pin_hash="sin-clave", pin_debil=0,
                     foto_perfil="", foto_portada="", audio_voz="",
                     fechas="", biografia="", en_memoria_de="", cancion_favorita="", paso="",
-                    estado_pago="pendiente", plan=planes.PLAN_INICIAL,
+                    estado_pago="pendiente", plan="",      # vacío: todavía nadie lo ha escogido
                     fecha_creacion=ahora, ultima_edicion=ahora))
                 return hecho.inserted_primary_key[0], True
         except IntegrityError:
@@ -430,6 +430,7 @@ _ORDENES = {
     "publicar": _orden("""UPDATE perfiles SET estado='publicado', publicado_en=:ahora, autorizacion_en=:ahora,
        autorizacion_por=:quien, autorizacion_version=:version,
        contacto_nombre=:nombre, contacto_telefono=:telefono, contacto_confirmado=0,
+       plan=coalesce(nullif(plan,''),:plan),
        identificador=:definitivo, identificador_anterior=:anterior, ultima_edicion=:ahora
  WHERE id=:id AND creado_por='familia' AND estado='borrador' AND publicado_en IS NULL
    AND coalesce(pin_hash,'') NOT IN ('', 'sin-clave')"""),
@@ -497,6 +498,8 @@ def _valores_de_publicar(conn, perfil_id, ahora, valores, final_nuevo):
         "anterior": fila.identificador if definitivo != fila.identificador else "",
         "nombre": valores["nombre"], "telefono": valores["telefono"], "version": valores["version"],
         "quien": f"{valores['nombre']}, {valores['telefono']}",
+        # Quien publica sin haber escogido (una página vieja que quedó abierta) no se frena por eso.
+        "plan": planes.PLAN_INICIAL,
     }
 
 
@@ -571,6 +574,18 @@ _W1 = _orden("""UPDATE perfiles SET plan=:plan
    AND coalesce(estado,'')<>'borrando'""")
 
 
+def lo_que_usa(perfil) -> list:
+    """Las funciones que ya puso en su homenaje: al bajar de plan, las que el nuevo no trae dejan de mostrarse."""
+    p = perfil
+    usa = {
+        "audio": bool(p.audio_voz),
+        "mapa": any((p.mapa_lat, p.mapa_lng, p.mapa_direccion, p.mapa_descripcion)),
+        "temas": (p.tema_visual or "noche") != "noche",
+        "video_portada": "/video/upload/" in (p.foto_portada or ""),
+    }
+    return [f for f, si in usa.items() if si]
+
+
 def cambiar_plan(conn, perfil_id: int, plan: str) -> None:
     """La familia escoge otro plan. Va en la transacción de quien la llama.
 
@@ -587,14 +602,92 @@ def cambiar_plan(conn, perfil_id: int, plan: str) -> None:
     fotos = conn.execute(select(func.count(database.FotoGaleria.id))
                          .where(database.FotoGaleria.perfil_id == perfil_id)).scalar()
     portadas = [u for u in (p.foto_portada or "").split(",") if u.strip()]
-    usa = {
-        "audio": bool(p.audio_voz),
-        "mapa": any((p.mapa_lat, p.mapa_lng, p.mapa_direccion, p.mapa_descripcion)),
-        "temas": (p.tema_visual or "noche") != "noche",
-        "video_portada": any("/video/upload/" in u for u in portadas),
-    }
-    if fotos > trae["fotos"] or len(portadas) > trae["portadas"] or any(si and f not in trae["funciones"] for f, si in usa.items()):
+    if fotos > trae["fotos"] or len(portadas) > trae["portadas"] or set(lo_que_usa(p)) - trae["funciones"]:
         raise Choque("Este homenaje ya tiene cosas que no caben en ese plan. Escríbenos y te ayudamos.")
+
+
+# ==========================================
+# EL PAGO, DESDE EL PANEL
+# ==========================================
+# Se arman con las columnas del modelo y no con text(): SQLite guarda mal un día escrito a mano
+# (CAST('2027-12-27' AS DATE) da 2027), y así cada base recibe la fecha a su manera.
+
+# El plan que se le cobra: uno vacío o que ya no existe cuenta como el inicial, igual que en planes.
+_PLAN_HOY = case((_Perfil.plan.in_(tuple(planes.PLANES)), _Perfil.plan), else_=planes.PLAN_INICIAL)
+
+
+def _se_renuevan(desde) -> dict:
+    """{plan: hasta qué día quedaría pagado si se paga desde ese día}. Solo los que se pagan cada tanto."""
+    return {c: planes.sumar_meses(desde, p["meses"]) for c, p in planes.PLANES.items() if p["meses"]}
+
+
+def _vio_un_solo_pago():
+    """Los publicados antes de ANUAL_DESDE, que en Colombia empieza a las 5 de la mañana UTC."""
+    empieza = datetime.datetime.combine(planes.ANUAL_DESDE, datetime.time()) - planes._COLOMBIA
+    return func.coalesce(_Perfil.publicado_en < literal(empieza, DateTime), False)
+
+
+def anotar_gestion(perfil_id: int, contacto_nombre: str = None, contacto_telefono: str = None, contacto_email: str = None,
+                   notas_internas: str = None, estado_pago: str = None, plan: str = None, ahora=None,
+                   estado_visto: str = None, plan_visto: str = None) -> None:
+    """Lo que el dueño guarda en la ventana «Pago». Los datos van ya revisados; None deja lo que había.
+
+    `estado_visto` y `plan_visto` son los que tenía en pantalla: si ya cambiaron, Choque y no se guarda nada.
+
+    La fecha hasta la que queda pagado se pone en la misma orden, al pasar a pagado. Guardar otra vez
+    lo mismo no la mueve, y cambiar de plan tampoco: paga la diferencia y sigue hasta el mismo día.
+    """
+    P = _Perfil
+    pagara = literal(estado_pago) if estado_pago is not None else func.coalesce(P.estado_pago, "")
+    tendra = literal(plan) if plan is not None else _PLAN_HOY
+    nuevas = _se_renuevan(dia_colombia(ahora))
+    tiene_fecha = and_(_PLAN_HOY.in_(tuple(nuevas)), P.pagado_hasta.is_not(None))
+    hasta = case(
+        (or_(func.coalesce(P.creado_por, "") != "familia", pagara != "pagado"), null()),
+        (and_(P.estado_pago == "pagado", or_(_PLAN_HOY == tendra, tiene_fecha)), P.pagado_hasta),
+        (_vio_un_solo_pago(), null()),
+        *[(tendra == c, literal(fecha, Date)) for c, fecha in nuevas.items()],
+        else_=null())
+    vinieron = {"contacto_nombre": contacto_nombre, "contacto_telefono": contacto_telefono, "contacto_email": contacto_email,
+                "notas_internas": notas_internas, "estado_pago": estado_pago, "plan": plan}
+    valores = {"pagado_hasta": hasta, **{campo: v for campo, v in vinieron.items() if v is not None}}
+    if contacto_telefono is not None:       # con un número nuevo todavía no se ha hablado
+        valores["contacto_confirmado"] = case((func.coalesce(P.contacto_telefono, "") == contacto_telefono, P.contacto_confirmado), else_=0)
+    esta = [P.id == perfil_id, func.coalesce(P.estado, "") != "borrando"]
+    donde = list(esta)
+    if estado_visto is not None:            # comparados como los muestra el panel
+        donde.append(case((P.estado_pago.in_(("pagado", "cortesia")), P.estado_pago), else_="pendiente") == estado_visto)
+    if plan_visto is not None:
+        donde.append(_PLAN_HOY == plan_visto)
+    with database.engine.begin() as conn:
+        if not conn.execute(update(P).where(*donde).values(valores)).rowcount:
+            if conn.execute(select(P.id).where(*esta)).first():
+                raise Choque(CAMBIO_HACE_UN_MOMENTO)
+            raise NoEsta()
+
+
+def renovar(perfil_id: int, vista: datetime.date, ahora=None) -> datetime.date:
+    """Un periodo más. Dentro del plazo cuenta desde el día que tenía; después, desde hoy: el tiempo en pausa no se cobra.
+
+    `vista` es la fecha que el dueño tenía en pantalla: por ella, dos toques suman una sola vez.
+    """
+    hoy = dia_colombia(ahora)
+    P, nuevas = _Perfil, _se_renuevan(vista if hoy <= vista + datetime.timedelta(days=planes.DIAS_PARA_PAGAR) else hoy)
+    with database.engine.begin() as conn:
+        if nuevas:
+            conn.execute(update(P).where(
+                P.id == perfil_id, P.creado_por == "familia", P.estado_pago == "pagado", P.pagado_hasta == vista,
+                func.coalesce(P.estado, "") != "borrando", _PLAN_HOY.in_(tuple(nuevas)), ~_vio_un_solo_pago()
+            ).values(pagado_hasta=case(*[(_PLAN_HOY == c, literal(f, Date)) for c, f in nuevas.items()], else_=P.pagado_hasta)))
+        fila = conn.execute(select(P.estado, P.creado_por, P.estado_pago, P.plan, P.publicado_en, P.pagado_hasta)
+                            .where(P.id == perfil_id)).first()
+    if fila is None or fila.estado == "borrando":
+        raise NoEsta()
+    if planes.vence_el(fila) is None:
+        raise Choque("Este homenaje no se vence: no hay nada que renovar.")
+    if fila.pagado_hasta not in nuevas.values():
+        raise Choque(CAMBIO_HACE_UN_MOMENTO)
+    return fila.pagado_hasta
 
 
 _L8 = _orden("""UPDATE perfiles SET ultima_edicion=:ahora WHERE id=:id AND coalesce(estado,'')<>'borrando'""")

@@ -1,6 +1,7 @@
 """Quién puede qué: la guardia, los permisos y los frenos (pruebas 1, 2 y 4 a 10 de ESPEC_SERVIDOR.md)."""
 
 import asyncio
+import datetime
 import hashlib
 import time
 
@@ -12,8 +13,10 @@ from peticiones import CON_CLAVE, EN_REVISION, NO_ESTA, PIN, SE_QUITO, SIN_PERMI
 SOLO_EN_PANEL = "Eso se hace desde el panel."
 DE_ANTES = "PIN familiar requerido o incorrecto"
 SIN_PLAN = "Esto no viene incluido en este homenaje. Si lo necesitas, escríbenos por WhatsApp."
+SIN_VENCER = "Este homenaje no se vence: no hay nada que renovar."
 CAMBIO = "Este homenaje cambió hace un momento. Vuelve a abrirlo."
 OTRO_SITIO = "Abre el homenaje en su propia página para cambiarlo."
+HACE_40 = datetime.date.today() - datetime.timedelta(days=40)
 
 # Lo que se hace mirando o dejando algo, sin ser de la familia.
 DE_VISITA = {
@@ -32,6 +35,7 @@ DEL_PLAN = {("POST", "/subir_audio_voz/{identificador}"), ("PUT", "/api/mapa/{id
 PUERTA, RECORDAR, RECONOCER = ("/api/verificar_pin/{identificador}", "/api/familia/recordar/{identificador}",
                                "/api/familia/reconocer/{identificador}")
 REPORTAR, RETIRAR = "/api/reportar/{identificador}", ("PUT", "/api/admin/estado/{identificador}")
+RENOVAR, CODIGO = ("PUT", "/api/admin/renovar/{identificador}"), "/generar_qr/{identificador}"
 SUBIDAS = {"/cambiar_foto_perfil/{identificador}", "/cambiar_foto_portada/{identificador}", "/subir_fotos/{identificador}",
            "/subir_audio_voz/{identificador}", "/api/familiar/foto/{identificador}"}
 MOMENTO = "/agregar_momento/{identificador}"      # toma el homenaje para que no quede dos veces
@@ -80,12 +84,12 @@ def prueba_1_el_tiempo_tampoco_lo_dice():
         return pide(c, metodo, direccion, valores).status_code, len(hechas)
     event.listen(database.engine, "before_cursor_execute", anota)
     try:
-        for estado in ("borrador", "borrando", "guardado", "retirado"):
-            valores = p.numeros(siembra(estado, **CON_CLAVE))
+        for estado in ("borrador", "borrando", "guardado", "retirado", "en_pausa"):
+            valores = p.numeros(_siembra(estado) if estado == "en_pausa" else siembra(estado, **CON_CLAVE))
             for metodo, direccion in p.con_parametro():
                 if direccion.startswith("/api/admin/"):
                     continue
-                if direccion == PUERTA and estado in ("guardado", "retirado"):
+                if direccion == PUERTA and estado in ("guardado", "retirado", "en_pausa"):
                     continue              # ahí sí se dice: es por donde vuelve a entrar la familia
                 uno, otro = cuantas(metodo, direccion, valores), cuantas(metodo, direccion, p.INVENTADO)
                 assert uno == otro and uno[0] == 404, (estado, metodo, direccion, uno, otro, hechas)
@@ -126,6 +130,8 @@ def _esperado(estado, papel, metodo, direccion):
             return 404, "Memorial no encontrado." if "gestion" in direccion else NO_ESTA
         if ruta == RETIRAR and estado == "borrador":
             return 409, CAMBIO                # nadie lo está viendo: no hay qué retirar (2.2)
+        if ruta == RENOVAR:
+            return (200, None) if estado == "en_pausa" else (409, SIN_VENCER)      # es el único pagado; las fechas están en prueba_anual
         # Aquí no hay correo ni WhatsApp configurado, y el botón de probarlos lo dice.
         return 400 if "probar_aviso" in direccion else 200, None
 
@@ -142,6 +148,9 @@ def _esperado(estado, papel, metodo, direccion):
             return 403, EN_REVISION
     if direccion == REPORTAR and (antes or estado == "borrando"):
         return 404, NO_ESTA                  # en los de antes se pide por WhatsApp (4.5)
+
+    if direccion == CODIGO and estado == "borrador":
+        return 404, NO_ESTA                  # sin publicar no hay código, ni para quien lo está haciendo
 
     # Mientras se borra no se le puede guardar nada más, ni desde el panel.
     if estado == "borrando" and not lee and (direccion.startswith(("/api/homenajes/", "/api/familia/")) or direccion in SUBIDAS | {PUERTA, MOMENTO}):
@@ -174,7 +183,6 @@ def _esperado(estado, papel, metodo, direccion):
 
 def _siembra(estado):
     """Uno en ese estado, con clave; los de antes, con un celular ya reconocido."""
-    import datetime
     ahora, dias = datetime.datetime.utcnow(), datetime.timedelta
     if estado.startswith("antes"):
         llave = hashlib.md5(f"{time.time()}".encode()).hexdigest()
@@ -190,10 +198,11 @@ def _siembra(estado):
         "retirado": lambda: siembra("retirado", estado_previo="publicado", **CON_CLAVE),
         "borrando": lambda: siembra("borrando", llave_hash="", **CON_CLAVE),
         "vencido": lambda: siembra("publicado", publicado_en=ahora - dias(days=40), **CON_CLAVE),
+        "en_pausa": lambda: siembra("publicado", estado_pago="pagado", pagado_hasta=HACE_40, **CON_CLAVE),
     }[estado]()
 
 
-ESTADOS = ("borrador", "publicado", "oculto", "quitado", "retirado", "borrando", "vencido", "antes", "antes_retirado")
+ESTADOS = ("borrador", "publicado", "oculto", "quitado", "retirado", "borrando", "vencido", "en_pausa", "antes", "antes_retirado")
 
 
 def _recorre(estados):
@@ -215,6 +224,8 @@ def _recorre(estados):
                         mas = {"json": {"fechas": "1948 - 2023"}}      # «paso» no es de los de antes
                     if "gestion" in direccion and estado.startswith("antes"):
                         mas = {"json": {c: v for c, v in p.cuerpo(metodo, direccion)["json"].items() if c != "plan"}}
+                    if (metodo, direccion) == RENOVAR and estado == "en_pausa":
+                        mas = {"json": {"hasta": str(HACE_40)}}        # la fecha que se está viendo en el panel
                     r = pide(c, metodo, direccion, valores, **mas)
                     codigo, texto = _esperado(estado, papel, metodo, direccion)
                     vistas += 1
@@ -236,6 +247,11 @@ def _recorre(estados):
 def prueba_2_familia_abiertos():
     """2. Cada ruta con cada papel: borrador, publicado, oculto y con el pago vencido."""
     _recorre(("borrador", "publicado", "oculto", "vencido"))
+
+
+def prueba_2_familia_en_pausa():
+    """2. Lo mismo en uno que se venció y no se renovó."""
+    _recorre(("en_pausa",))
 
 
 def prueba_2_familia_cerrados():

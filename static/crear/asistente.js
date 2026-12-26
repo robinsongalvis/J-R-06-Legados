@@ -8,9 +8,9 @@
   const hoja = $('hojaMia'), cajon = $('cajon'), preguntas = $('preguntas'), lineaEstado = $('estado'), publi = $('publicado'), una = $('unaCosa'), asis = $('asistente');
   const FASES = ['guia', 'asistente', 'publicado', 'unaCosa'];
   const CURVA_PANEL = 'cubic-bezier(0.32,0.72,0,1)', CURVA_MUEVE = 'cubic-bezier(0.77,0,0.175,1)';
-  const TRAMO = { nombre: 1, nacio: 2, fallecio: 2, foto: 3, 'mas-fotos': 3, frase: 4, historia: 4, clave: 5, responsable: 5, publicar: 5 };
+  const TRAMO = { nombre: 1, nacio: 2, fallecio: 2, foto: 3, 'mas-fotos': 3, frase: 4, historia: 4, clave: 5, responsable: 5, plan: 5, publicar: 5 };
   const NO_ABRIO = 'No alcanzó a abrir. Revisa la señal y toca otra vez.';
-  const DE_GRUPO = { nombre: 'nombre', fechas: 'nacio', frase: 'frase', historia: 'historia', recuerdo: 'historia', responsable: 'responsable', clave: 'clave' };
+  const DE_GRUPO = { nombre: 'nombre', fechas: 'nacio', frase: 'frase', historia: 'historia', recuerdo: 'historia', responsable: 'responsable', plan: 'plan', clave: 'clave' };
   const computador = () => innerWidth >= 900 && innerHeight >= 560;
   const conFoto = r => !!(r.hayFoto || r.foto);
 
@@ -117,10 +117,12 @@
 
   function atrasDe(paso, r) {
     if (paso === 'frase') return conFoto(r) ? 'mas-fotos' : 'foto';
-    const i = Registro.PASOS.indexOf(paso);
-    return i > 0 ? Registro.PASOS[i - 1] : 'inicio';
+    const l = susPasos(), i = l.indexOf(paso);
+    return i > 0 ? l[i - 1] : 'inicio';
   }
-  const adelanteDe = paso => Registro.PASOS[Registro.PASOS.indexOf(paso) + 1];
+  /* Sin precios puestos no hay plan que escoger: esa pregunta no sale. */
+  const susPasos = () => Registro.PASOS.filter(p => p !== 'plan' || Registro.escogePlan(reg));
+  const adelanteDe = paso => { const l = susPasos(); return l[l.indexOf(paso) + 1]; };
 
   function sueltaPantalla() {
     if (c) c.viva = false;
@@ -168,7 +170,7 @@
       falla: (campo, e, texto, botones) => { Comun.falla(campo, e, texto, botones); acomoda(); requestAnimationFrame(() => aLaVista(e.lastElementChild || e)); },
       tarjeta: p => { if (mio.viva) { Object.assign(parcial, p); pintaTarjeta(); } },
       pie: hay => { $('btnSalir').textContent = hay ? 'Guardar y salir' : 'Salir'; },
-      precio: async (o, conPlan) => { const que = await Ventanas.precio(o, conPlan ? mio.reg : undefined); await quieta(); if (que === 'cambio' && mio.viva) { mio.repite(); dice('Listo. El cambio quedó guardado.', { firme: true }); } },
+      precio: async o => { await Ventanas.precio(o); await quieta(); },
       acomoda: () => { if (mio.viva) acomoda(); },
       acepta: () => { if (mio.viva) acepta(); },
       alQuitar: fn => { limpiezas.push(fn); },
@@ -211,6 +213,7 @@
   /* op: {reg, vista, k, lado: 1 adelante, -1 atrás, 0 en el mismo sitio, texto, error, telon} */
   function muestra(paso, op) {
     const primera = fase !== 'asistente', otro = reg !== op.reg;
+    if (paso === 'plan' && !Registro.escogePlan(op.reg)) { paso = 'publicar'; reemplaza(Object.assign({}, ahora(), { que: 'paso-publicar' })); }
     sueltaPantalla();
     reg = op.reg; pasoDe = paso; parcial = {}; tocoAlgo = false; sucia = false;
     if (otro) { hoja.classList.remove('con-luz'); lineaFoto = null; }
@@ -308,7 +311,7 @@
     if (!r || !pantalla) return;
     const t = pantalla.tarjeta || {}, f = Preguntas.fotoDe(r);
     ['nombre', 'fechas', 'frase'].forEach(q => hoja.classList.toggle('pide-' + q, t.pide === q));
-    hoja.classList.toggle('grande', !!t.grande); hoja.classList.toggle('escondida', !!t.escondida); hoja.classList.toggle('todo', !!t.todo);
+    hoja.classList.toggle('grande', !!t.grande); hoja.classList.toggle('escondida', !!t.escondida); hoja.classList.toggle('todo', !!t.todo); hoja.classList.toggle('arriba', !!t.arriba);
     Tarjeta.pinta(hoja, Object.assign({
       nombre: Registro.nombre(r), fechas: r.datos.fechas, frase: r.datos.frase, historia: r.datos.historia,
       foto: t.foto || f.foto, recorte: t.foto ? t.recorte : f.recorte
@@ -394,6 +397,7 @@
     if (!r) return;
     if (e.que === 'guardando') { if (!linea.malo || linea.reintenta) dice('Guardando…', { suave: true, esperaRed: true }); }
     else if (e.que === 'guardado') {
+      if (linea.malo && linea.vuelta === 'plan') return;   // «Guardado» encima taparía por qué no quedó el que escogió
       if (porAceptar()) { if (linea.suave) dice(''); }
       else if (foto && lineaFoto) dice(lineaFoto[0], lineaFoto[1]);
       else dice(Foto.cola.faltan(reg, 'perfil') ? Foto.textos.guardando() : 'Guardado', { suave: true });
@@ -426,7 +430,7 @@
   /* Al abrir un homenaje viejo se muestra lo del aparato. Si el servidor tenía algo más nuevo, se vuelve a pintar. */
   let huella = '';
   const huellaDe = r => JSON.stringify([r.datos, r.foto, r.tieneClave]);
-  function llegoDistinto() { const antes = huella; huella = huellaDe(registro()); return !!antes && antes !== huella && !!c && c.viva && c.vista === pasoDe && ['nombre', 'nacio', 'fallecio', 'foto', 'frase', 'historia', 'responsable'].indexOf(pasoDe) >= 0; }
+  function llegoDistinto() { const antes = huella; huella = huellaDe(registro()); return !!antes && antes !== huella && !!c && c.viva && c.vista === pasoDe && ['nombre', 'nacio', 'fallecio', 'foto', 'frase', 'historia', 'responsable', 'plan'].indexOf(pasoDe) >= 0; }
 
   /* El recuerdo que el servidor no aceptó vuelve a sus campos, tal como estaba. */
   function corrige(e) {
@@ -725,12 +729,16 @@
     const quieto = Tarjeta.sinViaje(), suya = Tarjeta.arma(n('div.hoja')), h1 = n('h1.tarda', { tabindex: '-1' }, 'El homenaje de ' + (r.datos.nombres.length < 17 ? r.datos.nombres.replace(/ /g, '\u00a0') : r.datos.nombres) + ' ya se puede visitar.');
     const envia = boton('Enviar el homenaje', 'btn-gold', () => Comun.enviar(Comun.mensajeHomenaje(nombre, d.enlace_visitas), { publico: true, titulo: 'Enviar el homenaje', antes: envia }));
     estadoFoto = n('div.estado', { role: 'status' });
+    const pago = d.pago || {}, porPagar = pago.estado === 'pendiente' && pago.valor_texto && pago.whatsapp;
+    const hasta = pago.hasta && pago.hasta.split('-'), dia = hasta && new Date(+hasta[0], hasta[1] - 1, +hasta[2]).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' });
     const acciones = n('div.acciones.tarda', [
       envia, n('a.btn.btn-secondary', { href: d.url }, 'Ver el homenaje'),
       boton('Copiar el enlace', 'btn-secondary', async () => { suelto.hidden = false; copiado.textContent = await Comun.copiaYDice(d.enlace_visitas, suelto, true); if (/copiado/.test(copiado.textContent)) suelto.hidden = true; }),
       n('a.btn.btn-secondary', { href: d.url + '#cambiar' }, 'Cambiar algo'), suelto, copiado, estadoFoto,
+      porPagar && n('p.entera', 'Falta el pago: ' + pago.valor_texto + ' por Nequi.' + (dia ? ' Tienes hasta el ' + dia + '.' : '')),
+      porPagar && n('a.btn.btn-texto.entera', { href: pago.whatsapp, target: '_blank', rel: 'noopener' }, 'Escribirnos por WhatsApp'),
       n('a.btn.btn-texto.entera', { href: d.url + '#permiso' }, 'Guardar el enlace privado para otro celular')
-    ]);
+    ].filter(Boolean));
     const f = Preguntas.fotoDe(r);
     Tarjeta.pinta(suya, { nombre: nombre, fechas: r.datos.fechas, frase: r.datos.frase, historia: '', foto: f.foto, recorte: f.recorte });
     publi.textContent = ''; publi.append(suya, h1, acciones);
