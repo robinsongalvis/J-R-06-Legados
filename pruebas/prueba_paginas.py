@@ -1,6 +1,7 @@
 """Lo que reciben la portada, la página de un homenaje, /familia y /privacidad, y los enlaces que se entregan."""
 import glob
 import html
+import io
 import json
 import os
 import re
@@ -8,6 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import base
 import peticiones as p
+from PIL import Image
 
 from base import siembra
 from peticiones import con_clave, con_llave, dice, en_el_panel, extrano, limpia_frenos
@@ -67,6 +69,20 @@ def prueba_5_la_portada():
     assert _abre(extrano(), "/", "legados")["misHomenajes"] == []
     with base.cambia(m, CREAR_ABIERTO=False):
         assert _abre(c, "/", "legados")["creacionAbierta"] is False
+
+
+def prueba_5_la_vista_previa_del_enlace():
+    """5. Lo que muestra WhatsApp al pegar el enlace: nombre, texto y una imagen liviana que mide lo que dice."""
+    c = base.cliente()
+    for url in ("/", "/crear"):
+        texto = dice(c.get(url), 200)
+        dichas = dict(re.findall(r'<meta (?:property|name)="((?:og|twitter):[^"]+)" content="([^"]*)">', texto[:8000]))
+        assert dichas["og:title"].startswith("Legados Angels") and len(dichas["og:description"]) > 40, dichas
+        imagen = dichas["og:image"]
+        assert imagen == dichas["og:image:secure_url"] == dichas["twitter:image"] and imagen.startswith("https://"), dichas
+        r = c.get(urlsplit(imagen).path)
+        assert (r.status_code, r.headers["content-type"], len(r.content) < 200_000) == (200, "image/jpeg", True), len(r.content)
+        assert Image.open(io.BytesIO(r.content)).size == (int(dichas["og:image:width"]), int(dichas["og:image:height"])), dichas
 
 
 def prueba_5_los_datos_no_se_salen_del_guion():

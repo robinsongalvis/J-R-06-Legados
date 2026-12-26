@@ -6,16 +6,29 @@
     <meta name="theme-color" content="#0a0a0f">
     <title>Legados Angels - Trascendiendo Contigo</title>
     
-    <meta property="og:title" content="Legados Angels - Trascendiendo Contigo">
-    <meta property="og:description" content="Un espacio donde los recuerdos siguen vivos. Transforma las historias de tus seres queridos en un legado eterno que viaja contigo.">
-    <meta property="og:image" content="{{ sitio }}/static/fotos/portada-compartir.jpg?v=FastAPI"> 
+    <!-- Vista previa del enlace en WhatsApp. La imagen va liviana, de 1200 x 630 y con el nombre al centro:
+         en el celular la recortan en cuadro. Si la cambias, cámbiale también el nombre al archivo, porque
+         WhatsApp guarda la que ya vio. -->
+    {% set compartir = {"titulo": "Legados Angels - Trascendiendo Contigo", "imagen": sitio ~ "/static/fotos/enlace.jpg",
+        "texto": "Un espacio donde los recuerdos siguen vivos. Crea el homenaje de tu ser querido con sus fotos, su historia y los mensajes de su familia."} %}
+    <meta property="og:title" content="{{ compartir.titulo }}">
+    <meta property="og:description" content="{{ compartir.texto }}">
+    <meta property="og:image" content="{{ compartir.imagen }}">
+    <meta property="og:image:secure_url" content="{{ compartir.imagen }}">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Legados Angels">
     <meta property="og:url" content="{{ sitio }}/">
     <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Legados Angels">
+    <meta property="og:locale" content="es_CO">
+    <meta name="description" content="{{ compartir.texto }}">
 
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Legados Angels - Trascendiendo Contigo">
-    <meta name="twitter:description" content="Un espacio donde los recuerdos siguen vivos. Transforma las historias en un legado eterno.">
-    <meta name="twitter:image" content="{{ sitio }}/static/fotos/portada-compartir.jpg?v=FastAPI">
+    <meta name="twitter:title" content="{{ compartir.titulo }}">
+    <meta name="twitter:description" content="{{ compartir.texto }}">
+    <meta name="twitter:image" content="{{ compartir.imagen }}">
 
     <script>
         window.LEGADOS = {{ legados|tojson }};

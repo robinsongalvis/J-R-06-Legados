@@ -5,6 +5,7 @@ venv/
 *.db
 static/fotos/*
 !static/fotos/portada-compartir.jpg
+!static/fotos/enlace.jpg
 !static/fotos/escaner.png
 !static/fotos/escaner.webp
 .DS_Store
