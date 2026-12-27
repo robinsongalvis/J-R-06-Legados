@@ -55,6 +55,7 @@
             --sobre-acento: #1a1408; /* texto encima del acento */
             --rojo: #c0392b; /* errores y borrar */
             --llama: #e9a83f; /* la vela encendida, igual en los cinco temas */
+            --llama-rgb: 233, 168, 63; --llama-clara: #fff1cf; --llama-azul: 118, 156, 255; /* las capas de la llama dibujada */
             --borde-control: rgba(0,0,0,0.16); /* el borde de un botón secundario */
 
             /* Cormorant tiene la x muy baja: a igual tamaño se ve un tercio más
@@ -395,7 +396,8 @@
         .btn-candle { background: var(--accent); border: 1px solid transparent; color: var(--sobre-acento); padding: var(--esp-2) var(--esp-5); border-radius: var(--radio-pastilla); font-family: var(--letra-texto); font-weight: 600; font-size: var(--txt-3); cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 48px; }
         .btn-candle.lit { background: rgba(var(--acento-rgb), var(--tinte-velo)); border-color: rgba(var(--acento-rgb), var(--tinte-borde)); cursor: default; transform: none; color: var(--text-main); }
         .candle-icon { font-size: var(--ico-2); color: currentColor; transition: color var(--mov-base) var(--curva), text-shadow var(--mov-base) var(--curva); }
-        .btn-candle.lit .candle-icon { color: var(--llama); text-shadow: 0 0 10px rgba(233, 168, 63, 0.45); animation: flicker 3s ease-in-out infinite alternate; }
+        .btn-candle.lit .candle-icon { display: none; }
+        .btn-candle.lit .llama, .vela-card .llama { display: inline-block; }
         .candle-count-text { margin-top: var(--esp-2); font-size: var(--txt-2); color: var(--text-light); }
         @keyframes flicker { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.8; transform: scale(1.05); } }
 
@@ -795,7 +797,7 @@
         .velas-muro-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: var(--esp-4); --por-fila: 3; }
         @media (min-width: 400px) { .velas-muro-grid { --por-fila: 4; } }
         .vela-card { background: var(--card-bg); border-radius: var(--radio); padding: var(--esp-3) var(--esp-2); text-align: center; border: 1px solid var(--border-soft); display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 0 0 calc((100% - 12px * (var(--por-fila) - 1)) / var(--por-fila)); }
-        .vela-flame { font-size: var(--ico-3); color: var(--llama); filter: drop-shadow(0 0 6px rgba(233, 168, 63, 0.4)); animation: flickerVela 3s infinite alternate ease-in-out; line-height: 1; }
+        .vela-flame { font-size: var(--ico-3); line-height: 1; }
         @keyframes flickerVela { 0%,100% { transform: scale(1) rotate(-2deg); } 50% { transform: scale(1.08) rotate(2deg); } }
         .vela-nombre { font-size: var(--txt-1); font-weight: 600; color: var(--text-main); word-break: break-word; line-height: 1.2; }
         .vela-mensaje { font-size: var(--txt-1); color: var(--text-light); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -1416,6 +1418,40 @@
         body .crear .interruptor { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); width: 100%; min-height: 48px; text-align: left; border: 0; background: none; font: inherit; cursor: pointer; }
         body .crear .interruptor b { flex: none; padding: var(--esp-1) var(--esp-3); border-radius: var(--radio-pastilla); background: rgba(var(--acento-rgb), var(--tinte-velo)); color: var(--text-light); font-weight: 600; }
         body .crear .interruptor[aria-checked="true"] b { background: rgba(var(--acento-rgb), var(--tinte-borde)); color: var(--text-main); }
+        /* ==========================================
+           LAS VELAS: LA LLAMA, EL ENCENDIDO Y EL SONIDO
+           Una sola llama de degradados para el botón, el muro y el aniversario. Lo que late va en CSS, solo
+           transform y opacity; lo de una vez lo hace velas.js. Con movimiento reducido queda quieta con su halo.
+           ========================================== */
+        .llama { position: relative; display: none; width: 1em; height: 1.4em; vertical-align: middle; pointer-events: none; transform-origin: 50% 100%; --fase: 0s; }
+        /* En el botón ocupa lo que ocupaba el glifo (1 em): el cuerpo sobresale por arriba y el botón no crece al encender. */
+        .btn-candle .llama { font-size: var(--ico-2); margin: -0.2em 0; }
+        .llama-halo, .llama-onda, .llama-cuerpo, .llama-nucleo, .llama-base { position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto; display: block; transform-origin: 50% 100%; }
+        /* El halo es más ancho que la llama: se centra con left, porque con right y margin auto el navegador lo corre. */
+        .llama-halo, .llama-onda { width: 2.6em; height: 2.6em; left: calc(50% - 1.3em); right: auto; bottom: -0.55em; background: radial-gradient(circle closest-side, rgba(var(--llama-rgb), 0.38), rgba(var(--llama-rgb), 0.14) 55%, transparent); }
+        .btn-candle .llama-halo, .btn-candle .llama-onda { width: 2.2em; height: 2.2em; left: calc(50% - 1.1em); bottom: -0.4em; }
+        .llama-halo { opacity: 0.8; }
+        .llama-onda { opacity: 0; }
+        .llama-cuerpo { width: 1em; height: 1.4em; background: radial-gradient(ellipse 26% 100% at 50% 100%, var(--llama) 0%, rgba(var(--llama-rgb), 0.6) 55%, transparent 100%), radial-gradient(ellipse 50% 44% at 50% 64%, #ffd27a 0%, var(--llama) 40%, rgba(var(--llama-rgb), 0.5) 70%, transparent 100%); }
+        .llama-nucleo { width: 0.46em; height: 0.78em; bottom: 0.06em; background: radial-gradient(ellipse 50% 95% at 50% 100%, var(--llama-clara) 0%, rgba(255, 241, 207, 0.7) 45%, transparent 100%); }
+        .llama-base { width: 0.6em; height: 0.34em; background: radial-gradient(ellipse 50% 90% at 50% 100%, rgba(var(--llama-azul), 0.75), rgba(var(--llama-azul), 0.25) 60%, transparent 100%); }
+        /* Periodos distintos (5 / 2,2 / 2,2 / 1,8 / 2,2 s) y ninguno de 3 s: el envoltorio se mece y el cuerpo vacila, los dos con
+           paradas desiguales y sin alternate (±1,5° y ±1°; juntos, 1,5 px como mucho), así la silueta no vuelve a la misma postura
+           ni a los 3 ni a los 6 s, que es lo que el ojo cuenta. flickerVela (3 s, simétrico) sigue en la hoja principal, ya sin uso. */
+        .llama.arde { animation: llamaMece 5s ease-in-out infinite; animation-delay: var(--fase); }
+        .llama.arde .llama-cuerpo { animation: llamaVacila 2.2s ease-in-out infinite; animation-delay: var(--fase); }
+        .llama.arde .llama-halo { animation: flicker 2.2s ease-in-out infinite alternate; animation-delay: var(--fase); }
+        .llama.arde .llama-nucleo { animation: llamaRespira 1.8s ease-in-out infinite alternate; animation-delay: var(--fase); }
+        .llama.arde .llama-base { animation: llamaRespira 2.2s ease-in-out infinite alternate-reverse; animation-delay: var(--fase); }
+        @keyframes llamaMece { 0% { transform: rotate(0deg); } 14% { transform: rotate(1.5deg); } 31% { transform: rotate(-0.9deg); } 47% { transform: rotate(1.2deg); } 62% { transform: rotate(-1.5deg); } 80% { transform: rotate(0.7deg); } 100% { transform: rotate(0deg); } }
+        @keyframes llamaVacila { 0% { transform: scale(1) rotate(-0.6deg); } 18% { transform: scale(1.06) rotate(0.8deg); } 37% { transform: scale(1.02) rotate(-1deg); } 58% { transform: scale(1.08) rotate(0.5deg); } 79% { transform: scale(1.03) rotate(1deg); } 100% { transform: scale(1) rotate(-0.6deg); } }
+        @keyframes llamaRespira { from { transform: scaleY(0.94); opacity: 0.85; } to { transform: scaleY(1.06); opacity: 1; } }
+        html.sin-foco .llama.arde > i { animation-play-state: paused; }      /* más específico que el shorthand animation de arriba */
+        html.sin-foco .llama.arde { animation-play-state: paused; }
+        /* El calor del encendido: por encima de todo, nunca recibe toques, llega al 0,2 y se va. */
+        #calorVela { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 16000; pointer-events: none; display: none; opacity: 0; background: radial-gradient(ellipse 90% 70% at 50% 70%, rgba(var(--llama-rgb), 0.9), rgba(var(--llama-rgb), 0.35) 55%, transparent 100%); }
+        #contadorVelas { display: inline-block; font-variant-numeric: tabular-nums; }
+        .btn-sonido-vela { display: flex; align-items: center; gap: 6px; margin-top: var(--esp-2); background: transparent; border: 1px solid var(--borde-control); color: var(--text-light); border-radius: var(--radio-pastilla); padding: var(--esp-1) var(--esp-3); font-family: var(--letra-texto); font-size: var(--txt-2); min-height: 44px; cursor: pointer; }
     </style>
 {% if con_permiso %}    <link rel="stylesheet" href="/static/crear/comun.css{% if version_estatica is defined %}?v={{ version_estatica('crear/comun.css') }}{% endif %}">
 {% endif %}</head>
@@ -1449,6 +1485,7 @@
 
     <div id="avisoPagina" class="aviso" role="status" aria-live="polite"></div>
     <div id="avisoLectores" class="solo-lectores" aria-live="polite"></div>
+    <div id="calorVela" aria-hidden="true"></div>
     <!-- El velo del día: la misma experiencia a pantalla completa, una vez al día por aparato. Lo abre y lo cierra Conmemora. -->
     {% if conm and conm.hoy and conm.frases %}
     <div id="conmemoraVelo" class="conmemora-velo{% if conm.hoy == 'cumpleanos' %} de-cumpleanos{% endif %}" role="dialog" aria-modal="true" aria-labelledby="conmemoraTitulo">
@@ -1461,7 +1498,7 @@
             <p class="conmemora-mensaje">{{ conm.frases.mensaje }}</p>
             <div class="conmemora-gestos">
                 {% for g in conm.frases.gestos %}
-                {% if g == 'vela' %}<button type="button" class="btn-candle conmemora-vela{% if not loop.first %} segundo{% endif %}" onclick="Conmemora.vela(this)"{% if not conm.velas_caben %} disabled{% endif %}><i class="fas fa-fire candle-icon" aria-hidden="true"></i><span>Encender una vela</span></button>
+                {% if g == 'vela' %}<button type="button" class="btn-candle conmemora-vela{% if not loop.first %} segundo{% endif %}" aria-pressed="false" onclick="Conmemora.vela(this)"{% if not conm.velas_caben %} disabled{% endif %}><i class="fas fa-fire candle-icon" aria-hidden="true"></i><span class="llama arde" aria-hidden="true"><i class="llama-halo"></i><i class="llama-onda"></i><i class="llama-cuerpo"></i><i class="llama-nucleo"></i><i class="llama-base"></i></span><span>Encender una vela</span></button>
                 {% elif g == 'flor' %}<button type="button" class="btn-elegant conmemora-flor{% if not loop.first %} segundo{% endif %}" onclick="Conmemora.flor(this)"{% if not conm.velas_caben %} disabled{% endif %}><i class="fas fa-spa" aria-hidden="true"></i><span>Dejar una flor</span></button>
                 {% else %}<button type="button" class="btn-elegant conmemora-recuerdo{% if not loop.first %} segundo{% endif %}" onclick="Conmemora.recuerdo(this)"{% if not conm.velas_caben %} disabled{% endif %}><i class="fas fa-pen-fancy" aria-hidden="true"></i><span>Dejar un recuerdo</span></button>{% endif %}
                 {% endfor %}
@@ -1563,7 +1600,7 @@
             <p class="conmemora-mensaje">{{ conm.frases.mensaje }}</p>
             <div class="conmemora-gestos">
                 {% for g in conm.frases.gestos %}
-                {% if g == 'vela' %}<button type="button" class="btn-candle conmemora-vela{% if not loop.first %} segundo{% endif %}" onclick="Conmemora.vela(this)"{% if not conm.velas_caben %} disabled{% endif %}><i class="fas fa-fire candle-icon" aria-hidden="true"></i><span>Encender una vela</span></button>
+                {% if g == 'vela' %}<button type="button" class="btn-candle conmemora-vela{% if not loop.first %} segundo{% endif %}" aria-pressed="false" onclick="Conmemora.vela(this)"{% if not conm.velas_caben %} disabled{% endif %}><i class="fas fa-fire candle-icon" aria-hidden="true"></i><span class="llama arde" aria-hidden="true"><i class="llama-halo"></i><i class="llama-onda"></i><i class="llama-cuerpo"></i><i class="llama-nucleo"></i><i class="llama-base"></i></span><span>Encender una vela</span></button>
                 {% elif g == 'flor' %}<button type="button" class="btn-elegant conmemora-flor{% if not loop.first %} segundo{% endif %}" onclick="Conmemora.flor(this)"{% if not conm.velas_caben %} disabled{% endif %}><i class="fas fa-spa" aria-hidden="true"></i><span>Dejar una flor</span></button>
                 {% else %}<button type="button" class="btn-elegant conmemora-recuerdo{% if not loop.first %} segundo{% endif %}" onclick="Conmemora.recuerdo(this)"{% if not conm.velas_caben %} disabled{% endif %}><i class="fas fa-pen-fancy" aria-hidden="true"></i><span>Dejar un recuerdo</span></button>{% endif %}
                 {% endfor %}
@@ -1671,20 +1708,22 @@
         <div class="velas-muro-section" data-aos="fade-up">
             <div class="velas-muro-header">
                 <h2 class="velas-muro-title">Velas</h2>
-                <p class="candle-count-text{% if not velas %} en-cero{% endif %}">
+                <p class="candle-count-text{% if not velas %} en-cero{% endif %}" aria-live="polite" aria-atomic="true">
                     <i class="fas fa-fire" style="color:var(--llama); margin-right: var(--esp-1);"></i>
                     <span id="contadorVelas">{{ velas }}</span> <span id="palabrasVelas">{% if velas == 1 %}vela ilumina{% else %}velas iluminan{% endif %}</span> este {% if de_familia %}homenaje{% else %}memorial{% endif %}
                 </p>
             </div>
 
             <div class="candle-container">
-                <button id="btnEncenderVela" class="btn-candle" onclick="encenderVela()"{% if velas_apagadas %} disabled{% endif %}>
-                    <i class="fas fa-fire candle-icon"></i>
+                <button id="btnEncenderVela" class="btn-candle" aria-pressed="false" onclick="encenderVela()"{% if velas_apagadas %} disabled{% endif %}>
+                    <i class="fas fa-fire candle-icon" aria-hidden="true"></i>
+                    <span class="llama arde" aria-hidden="true"><i class="llama-halo"></i><i class="llama-onda"></i><i class="llama-cuerpo"></i><i class="llama-nucleo"></i><i class="llama-base"></i></span>
                     <span id="textoVela">Encender una vela</span>
                 </button>
                 <button class="btn-encender-muro" onclick="abrirModal('candleModal')"{% if velas_apagadas %} disabled{% endif %}>
                     <i class="fas fa-feather-alt"></i> Dedicarla con tu nombre y un mensaje
                 </button>
+                <button type="button" id="btnSonidoVela" class="btn-sonido-vela" aria-label="Sonido de la vela" aria-pressed="true" onclick="SonidoVela.cambiar()"{% if velas_apagadas %} disabled{% endif %}><i class="fas fa-volume-up" aria-hidden="true"></i><span>Con sonido</span></button>
             </div>
             {% if velas_apagadas and hom.estado == 'borrador' %}<p class="todavia-no">Cuando lo publiques, aquí podrán encender velas y dejar mensajes.</p>{% endif %}
 
@@ -2471,12 +2510,14 @@
         document.addEventListener('DOMContentLoaded', () => {
             const btnVela = document.getElementById('btnEncenderVela');
             if (yaEncendida(localStorage.getItem('vela_' + ID_PERFIL))) {
-                btnVela.classList.add('lit'); document.getElementById('textoVela').innerText = "Vela encendida";
+                btnVela.classList.add('lit'); btnVela.setAttribute('aria-pressed', 'true'); document.getElementById('textoVela').innerText = "Vela encendida";
             }
         });
 
         function cuentaVelas(n) {
-            document.getElementById('contadorVelas').innerText = n;
+            const contador = document.getElementById('contadorVelas');
+            if (String(n) === contador.textContent) return;      // la región viva no anuncia dos veces lo mismo
+            contador.innerText = n;
             document.getElementById('palabrasVelas').innerText = n === 1 ? 'vela ilumina' : 'velas iluminan';
             document.querySelector('.candle-count-text').classList.toggle('en-cero', !n);
         }
@@ -2485,20 +2526,31 @@
             const contadorVelas = document.getElementById('contadorVelas');
             if (yaEncendida(localStorage.getItem('vela_' + ID_PERFIL))) return;
             const textoAntes = document.getElementById('textoVela').innerText;
-            btnVela.classList.add('lit'); document.getElementById('textoVela').innerText = "Vela encendida";
-            cuentaVelas(parseInt(contadorVelas.innerText) + 1);
+            btnVela.classList.add('lit'); btnVela.setAttribute('aria-pressed', 'true'); document.getElementById('textoVela').innerText = "Vela encendida";
+            cuentaVelas(parseInt(contadorVelas.innerText) + 1); subeContador();
             localStorage.setItem('vela_' + ID_PERFIL, marcaDeVela());
-            if (navigator.vibrate) navigator.vibrate([30, 50, 30]);
+            // Todo lo que se ve pasa en el toque, sin esperar al servidor; la del aniversario nace con ella. El sonido
+            // va de último y solo programa (o espera a que la llama esté pintada si su contexto no existe todavía).
+            document.querySelectorAll('#btnEncenderVela .llama, .conmemora-vela .llama').forEach(nacerLlama);
+            calorDePantalla(); SonidoVela.sonar(() => yaEncendida(localStorage.getItem('vela_' + ID_PERFIL)));
+            if (navigator.vibrate) navigator.vibrate(12);
             // Con señal mala se vuelve a intentar a 1 s y a 3 s con la misma señal: el servidor no la suma dos veces.
             const una = senalDeVela(), pide = () => fetch(`/api/encender_vela/${ID_PERFIL}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ una: una }) }).then(res => { if (!res.ok) throw res; return res.json(); });
             const insiste = n => pide().catch(e => { if (n >= 2 || (e && e.status && e.status < 500)) throw e; return new Promise(s => setTimeout(s, n ? 3000 : 1000)).then(() => insiste(n + 1)); });
             insiste(0).then(data => { cuentaVelas(data.velas); if (DE_FAMILIA) avisar('Tu vela quedó encendida.'); })
                 .catch(() => {
-                    // No quedó guardada: se apaga, para que se pueda volver a intentar.
-                    btnVela.classList.remove('lit'); document.getElementById('textoVela').innerText = textoAntes;
+                    // No quedó guardada: la llama se apaga con un fundido, nunca de un corte, y al final vuelve el botón,
+                    // para que se pueda volver a intentar.
                     cuentaVelas(Math.max(0, parseInt(contadorVelas.innerText) - 1));
                     localStorage.removeItem('vela_' + ID_PERFIL);
                     avisar('No se pudo encender la vela. Revisa tu conexión e inténtalo de nuevo.');
+                    const vuelve = () => {
+                        if (yaEncendida(localStorage.getItem('vela_' + ID_PERFIL))) return;      // la volvieron a encender mientras se apagaba
+                        btnVela.classList.remove('lit'); btnVela.setAttribute('aria-pressed', 'false'); document.getElementById('textoVela').innerText = textoAntes;
+                    };
+                    const llamas = document.querySelectorAll('#btnEncenderVela .llama, .conmemora-vela .llama');
+                    llamas.forEach((l, i) => apagarLlama(l, i === 0 ? vuelve : null));
+                    if (!llamas.length) vuelve();
                 });
         }
 
@@ -3549,7 +3601,7 @@
         // =====================================
         // 🕯️ MURO DE VELAS
         // =====================================
-        function cargarVelasMuro() {
+        function cargarVelasMuro(nacida) {
             fetch(`/api/velas_muro/${ID_PERFIL}`)
                 .then(r => r.json())
                 .then(data => {
@@ -3562,19 +3614,24 @@
                         return;
                     }
                     if (empty) empty.style.display = 'none';
-                    grid.innerHTML = data.velas.map(v => {
+                    grid.innerHTML = data.velas.map((v, i) => {
                         const horas = parseInt(v.horas_restantes) || 0;
                         const tiempo = horas >= 48 ? `${Math.floor(horas/24)}d restantes` : `${horas}h restantes`;
                         const nombreSafe = escapeHTML(v.nombre || 'Anónimo');
                         const msg = v.mensaje ? `<div class="vela-mensaje">“${escapeHTML(v.mensaje)}”</div>` : '';
                         return `<div class="vela-card">
-                            <span class="vela-flame"><i class="fas fa-fire"></i></span>
+                            <span class="vela-flame llama" aria-hidden="true" style="--fase:${i % 6 ? '-' + (i % 6) * 0.5 + 's' : '0s'}"><i class="llama-halo"></i><i class="llama-onda"></i><i class="llama-cuerpo"></i><i class="llama-nucleo"></i><i class="llama-base"></i></span>
                             <div class="vela-nombre">${nombreSafe}</div>
                             ${msg}
                             <div class="vela-tiempo">${tiempo}</div>
                             ${isFamilyAdmin && window.quitarVela && v.id ? `<button type="button" class="quitar-suyo solo-familia" onclick="quitarVela(${Number(v.id)})" aria-label="Quitar la vela de ${nombreSafe}">Quitar</button>` : ''}
                         </div>`;
                     }).join('');
+                    vigilaVelas(grid);
+                    if (nacida) {
+                        const primera = grid.querySelector('.vela-card .llama');
+                        if (primera) { nacerLlama(primera); calorDePantalla(); subeContador(); SonidoVela.sonar(); }
+                    }
                 }).catch(() => {});
         }
 
@@ -3583,6 +3640,7 @@
             const mensaje = document.getElementById('vela_mensaje').value.trim();
             const duracion = parseInt(document.getElementById('vela_duracion').value);
             const btn = document.getElementById('btnEncenderVelaMuro');
+            SonidoVela.prepara();      // desde el toque, que es cuando el iPhone deja despertar el sonido, pero después de pintar
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Encendiendo...';
             btn.disabled = true;
             fetch(`/api/velas_muro/${ID_PERFIL}`, {
@@ -3595,8 +3653,8 @@
                     r.json().then(d => { cuentaVelas(d.velas_total); if (DE_FAMILIA) avisar('Tu vela quedó encendida.'); });
                     document.getElementById('vela_nombre').value = '';
                     const m = document.getElementById('vela_mensaje'); m.value = ''; avisarEspacioRestante(m);
-                    cargarVelasMuro();
-                    if (navigator.vibrate) navigator.vibrate([30, 50, 30]);
+                    cargarVelasMuro(true);
+                    if (navigator.vibrate) navigator.vibrate(12);
                 } else {
                     avisar(r.status === 429 ? porQueNo(429) : 'No se pudo encender la vela. Revisa tu conexión e inténtalo de nuevo.');
                 }
@@ -4825,7 +4883,7 @@
             function sincronizaVela() {
                 if (!suya) return;
                 const lit = suya.classList.contains('lit');
-                todos('conmemora-vela').forEach(b => { b.classList.toggle('lit', lit); b.querySelector('span').textContent = lit ? 'Vela encendida' : 'Encender una vela'; });
+                todos('conmemora-vela').forEach(b => { b.classList.toggle('lit', lit); b.setAttribute('aria-pressed', lit ? 'true' : 'false'); b.querySelector('span:not(.llama)').textContent = lit ? 'Vela encendida' : 'Encender una vela'; });
             }
             if (suya) new MutationObserver(sincronizaVela).observe(suya, { attributes: true, attributeFilter: ['class'] });
             function vela(b) {
@@ -4883,6 +4941,151 @@
                 setTimeout(() => { if (!otraCosaAbierta()) abre(); }, msDeToken('--mov-suave', 400));
             });
             return { abre: abre, cierra: cierra, vela: vela, flor: flor, recuerdo: recuerdo };
+        })();
+    </script>
+    <script>
+        // ──── Las velas: el encendido y el sonido ────
+        // Lo de una sola vez va con element.animate y no con clases de CSS: se interrumpe con cancel(), no deja
+        // estado y la regla global de movimiento reducido no lo toca, así que se decide aquí. Tiempos y curvas, de la hoja.
+        const TOKENS_VELA = getComputedStyle(document.documentElement);
+        const CURVA_VELA = TOKENS_VELA.getPropertyValue('--curva').trim() || 'ease-in-out';
+        const CURVA_VELA_LLEGADA = TOKENS_VELA.getPropertyValue('--curva-llegada').trim() || 'ease-in-out';
+        const MS_VELA_SUAVE = 1000 * (parseFloat(TOKENS_VELA.getPropertyValue('--mov-suave')) || 0.4);
+        const MS_VELA_BASE = 1000 * (parseFloat(TOKENS_VELA.getPropertyValue('--mov-base')) || 0.25);
+        // La mitad de confirmar un toque: para entonces la llama ya se pintó, aun con la CPU frenada, y el sonido
+        // sigue cayendo dentro del nacer (400 ms).
+        const MS_VELA_TRAS_PINTAR = 500 * (parseFloat(TOKENS_VELA.getPropertyValue('--mov-rapido')) || 0.16);
+
+        // Las de una vez son las que no vienen de la hoja (las CSS traen animationName).
+        const deUnaVez = llama => llama.getAnimations({ subtree: true }).filter(a => !a.animationName);
+        // Nace de una chispa en la mecha y el halo se abre una vez; con movimiento reducido, solo un fundido.
+        // Si se estaba apagando, ese fundido se cancela y vuelve a nacer.
+        function nacerLlama(llama) {
+            if (!llama || !llama.animate) return;
+            deUnaVez(llama).forEach(a => a.cancel());
+            if (MOVIMIENTO_REDUCIDO.matches) { llama.animate([{ opacity: 0 }, { opacity: 1 }], { duration: MS_VELA_SUAVE, easing: CURVA_VELA }); return; }
+            llama.animate([{ opacity: 0, transform: 'scale(0.6)' }, { opacity: 1, transform: 'scale(1)' }], { duration: MS_VELA_SUAVE, easing: CURVA_VELA });
+            const onda = llama.querySelector('.llama-onda');
+            if (onda) onda.animate([{ opacity: 0.7, transform: 'scale(0.55)' }, { opacity: 0, transform: 'scale(1.6)' }], { duration: 1200, easing: CURVA_VELA });
+        }
+        // Si el servidor dijo que no, la llama se apaga con un fundido y nunca de un corte (también con movimiento
+        // reducido: es solo opacidad); alFinal corre cuando ya no se ve, para quitar .lit entonces.
+        function apagarLlama(llama, alFinal) {
+            if (!llama || !llama.animate) { if (alFinal) alFinal(); return; }
+            deUnaVez(llama).forEach(a => a.cancel());
+            const a = llama.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MS_VELA_SUAVE, easing: CURVA_VELA });
+            if (alFinal) a.onfinish = alFinal;
+        }
+
+        // Un calor muy leve recorre la pantalla: una vez por toque.
+        let calorAndando = null;
+        function calorDePantalla() {
+            const capa = document.getElementById('calorVela');
+            if (!capa || !capa.animate || MOVIMIENTO_REDUCIDO.matches) return;
+            if (calorAndando) calorAndando.cancel();
+            capa.style.display = 'block';
+            const a = capa.animate([{ opacity: 0 }, { opacity: 0.2, offset: 0.3 }, { opacity: 0 }], { duration: 1600, easing: 'ease-in-out' });
+            calorAndando = a;
+            const apaga = () => { if (calorAndando === a) { calorAndando = null; capa.style.display = 'none'; } };
+            a.onfinish = apaga; a.oncancel = apaga;
+        }
+        // El contador sube un poco; la corrección que luego manda el servidor no se mueve.
+        function subeContador() {
+            const c = document.getElementById('contadorVelas');
+            if (!c || !c.animate || MOVIMIENTO_REDUCIDO.matches) return;
+            c.animate([{ opacity: 0.3, transform: 'translateY(0.45em)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: MS_VELA_BASE, easing: CURVA_VELA_LLEGADA });
+        }
+
+        // Solo arden las que se ven: las del muro, la del botón y las del aniversario (sin observador se quedan con
+        // el .arde del HTML y todas las del muro arden); con la pestaña oculta se pausa todo lo que late.
+        const observadorVelas = window.IntersectionObserver ? new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('arde', e.isIntersecting)), { rootMargin: '60px 0px' }) : null;
+        let vigiladasMuro = [];
+        function vigilaVelas(grid) {
+            const llamas = grid.querySelectorAll('.vela-card .llama');
+            if (!observadorVelas) { llamas.forEach(l => l.classList.add('arde')); return; }
+            vigiladasMuro.forEach(l => observadorVelas.unobserve(l));      // las tarjetas de antes ya no están
+            vigiladasMuro = Array.from(llamas);
+            vigiladasMuro.forEach(l => observadorVelas.observe(l));
+        }
+        document.addEventListener('DOMContentLoaded', () => { if (observadorVelas) document.querySelectorAll('#btnEncenderVela .llama, .conmemora-vela .llama').forEach(l => observadorVelas.observe(l)); });
+        document.addEventListener('visibilitychange', () => document.documentElement.classList.toggle('sin-foco', document.hidden));
+
+        // El sonido se dibuja en el navegador, sin archivos: una chispa de fósforo y un aliento cálido, 0,78 s.
+        // Solo suena al encender y solo si la persona no lo apagó en este aparato.
+        window.SonidoVela = (function () {
+            const LLAVE = 'sonido_vela';
+            let ctx = null;
+            const guarda = valor => { try { return valor === undefined ? localStorage.getItem(LLAVE) : (valor === null ? localStorage.removeItem(LLAVE) : localStorage.setItem(LLAVE, valor)); } catch (e) { return null; } };
+            const permitido = () => guarda() !== 'no';
+            function ruido(c, segundos) {
+                const n = Math.round(c.sampleRate * segundos), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+                for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+                const f = c.createBufferSource(); f.buffer = buf; return f;
+            }
+            // Programa el sonido en cualquier contexto (también uno sin salida, para medirlo) desde t0.
+            function tocaEn(c, t0) {
+                const maestro = c.createGain(); maestro.gain.value = 0.9; maestro.connect(c.destination);
+                const chispa = ruido(c, 0.12), fChispa = c.createBiquadFilter(), gChispa = c.createGain();
+                fChispa.type = 'bandpass'; fChispa.frequency.value = 2600; fChispa.Q.value = 1.4;
+                gChispa.gain.setValueAtTime(0, t0); gChispa.gain.linearRampToValueAtTime(0.45, t0 + 0.004); gChispa.gain.exponentialRampToValueAtTime(0.001, t0 + 0.10);
+                chispa.connect(fChispa); fChispa.connect(gChispa); gChispa.connect(maestro); chispa.start(t0); chispa.stop(t0 + 0.78);
+                const soplo = ruido(c, 0.6), fSoplo = c.createBiquadFilter(), gSoplo = c.createGain();
+                fSoplo.type = 'lowpass'; fSoplo.frequency.value = 420; fSoplo.Q.value = 0.7;
+                gSoplo.gain.setValueAtTime(0, t0 + 0.03); gSoplo.gain.linearRampToValueAtTime(0.08, t0 + 0.12); gSoplo.gain.exponentialRampToValueAtTime(0.001, t0 + 0.70);
+                soplo.connect(fSoplo); fSoplo.connect(gSoplo); gSoplo.connect(maestro); soplo.start(t0 + 0.03); soplo.stop(t0 + 0.78);
+                const calor = c.createOscillator(), gCalor = c.createGain();
+                calor.type = 'sine'; calor.frequency.setValueAtTime(165, t0 + 0.03); calor.frequency.exponentialRampToValueAtTime(148, t0 + 0.60);
+                gCalor.gain.setValueAtTime(0, t0 + 0.03); gCalor.gain.linearRampToValueAtTime(0.06, t0 + 0.15); gCalor.gain.exponentialRampToValueAtTime(0.001, t0 + 0.72);
+                calor.connect(gCalor); gCalor.connect(maestro); calor.start(t0 + 0.03); calor.stop(t0 + 0.78);
+            }
+            // El contexto se crea dentro de un gesto (el iPhone lo exige) y se reusa. Sin API: silencio.
+            function listo() {
+                if (!permitido()) return null;
+                try {
+                    const Contexto = window.AudioContext || window.webkitAudioContext;
+                    if (!Contexto) return null;
+                    if (!ctx) ctx = new Contexto();
+                    if (ctx.state === 'suspended') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+                } catch (e) { ctx = null; }
+                return ctx;
+            }
+            // Crear el contexto cuesta (unos 220 ms en Chromium sin salida de audio): nunca dentro del toque. Nace en un rato
+            // ocioso después de cargar la página (nunca antes de 1,5 s, nunca con la página oculta) y queda suspendido; el toque
+            // solo lo despierta con resume(), dentro del gesto, y programa el sonido ahí mismo (7 ms).
+            function creaOcioso() {
+                if (ctx || !permitido()) return;
+                if (document.hidden) { document.addEventListener('visibilitychange', enOcio, { once: true }); return; }
+                try {
+                    const Contexto = window.AudioContext || window.webkitAudioContext;
+                    if (!Contexto) return;
+                    ctx = new Contexto();
+                    if (ctx.state === 'running' && ctx.suspend) { const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); }
+                } catch (e) { ctx = null; }
+            }
+            function enOcio() { if (window.requestIdleCallback) requestIdleCallback(creaOcioso, { timeout: 3000 }); else setTimeout(creaOcioso, 300); }
+            if (document.readyState === 'complete') setTimeout(enOcio, 1500); else window.addEventListener('load', () => setTimeout(enOcio, 1500));
+            // Si por lo que sea el contexto no existe en el toque, se crea en un temporizador corto, que sigue contando como
+            // gesto (Safari lo hereda hasta 1 s; Chrome recuerda el primer toque). `sigue` dice si la vela todavía está
+            // encendida cuando vence el temporizador: si el servidor ya dijo que no, nada suena.
+            function sonar(sigue) {
+                if (!permitido()) return;
+                const toca = () => { if (sigue && !sigue()) return; const c = listo(); if (c) { try { SonidoVela.tocaEn(c, c.currentTime); } catch (e) { /* sin sonido, sin error */ } } };
+                if (ctx) toca(); else setTimeout(toca, MS_VELA_TRAS_PINTAR);
+            }
+            // El muro suena cuando el servidor dice que sí: el contexto se despierta (o se crea tras pintar) desde el toque,
+            // que es cuando el iPhone lo permite.
+            function prepara() { if (!permitido()) return; if (ctx) listo(); else setTimeout(listo, MS_VELA_TRAS_PINTAR); }
+            function pinta() {
+                const b = document.getElementById('btnSonidoVela');
+                if (!b) return;
+                const con = permitido();
+                b.setAttribute('aria-pressed', con ? 'true' : 'false');
+                b.querySelector('i').className = 'fas ' + (con ? 'fa-volume-up' : 'fa-volume-mute');
+                b.querySelector('span').textContent = (con ? 'Con' : 'Sin') + ' sonido';
+            }
+            function cambiar() { guarda(permitido() ? 'no' : null); pinta(); }
+            document.addEventListener('DOMContentLoaded', pinta);
+            return { tocaEn: tocaEn, listo: listo, prepara: prepara, sonar: sonar, cambiar: cambiar, pinta: pinta };
         })();
     </script>
     {% if hom and not con_permiso %}<link rel="stylesheet" href="/static/crear/comun.css{% if version_estatica is defined %}?v={{ version_estatica('crear/comun.css') }}{% endif %}">{% endif %}
