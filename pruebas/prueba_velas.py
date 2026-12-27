@@ -18,9 +18,10 @@ PLANTILLA = os.path.join(base.REPO, "templates", "perfil.html")
 with open(os.path.join(base.AQUI, "contrato.json"), encoding="utf-8") as _f:
     RUTAS = {(r["metodo"], r["direccion"]): r for r in json.load(_f)["rutas"]}
 LLAMA = '<span class="llama arde" aria-hidden="true"><i class="llama-halo"></i><i class="llama-onda"></i><i class="llama-cuerpo"></i><i class="llama-nucleo"></i><i class="llama-base"></i></span>'
-# Los textos de siempre siguen con el mismo conteo que en lo publicado (578592b), más los tres nuevos.
-TEXTOS = {"Encender una vela": 4, "Vela encendida": 3, "Dedicarla con tu nombre y un mensaje": 1, "Tu vela quedó encendida.": 2,
-          "No se pudo encender la vela. Revisa tu conexión e inténtalo de nuevo.": 3, "Con sonido": 1, "Sin sonido": 0, "Sonido de la vela": 1}
+# Los textos de siempre siguen con el mismo conteo que en lo publicado (578592b), más los nuevos; desde el paso 27 (la
+# ceremonia) el botón encendido dice «Dedicarla con tu nombre» (capa, al cargar y al tocar) y «Vela encendida» queda solo en el aniversario.
+TEXTOS = {"Encender una vela": 4, "Vela encendida": 1, "Dedicarla con tu nombre y un mensaje": 0, "Dedicarla con tu nombre": 3, "Tu vela quedó encendida.": 2,
+          "No se pudo encender la vela. Revisa tu conexión e inténtalo de nuevo.": 3, "Con sonido": 1, "Sin sonido": 0, "Sonido de la vela": 1, "Una luz que permanece en su memoria": 1}
 _cuenta = [0]
 
 
@@ -54,9 +55,9 @@ def _propiedades(cuadros):
 # 1. LA PLANTILLA
 # ==========================================
 def prueba_1_la_llama_esta_en_los_tres_sitios():
-    """1. La misma llama de cinco capas en el botón, en los dos botones del aniversario y en la plantilla del muro; el glifo con sombra se fue."""
+    """1. La misma llama de cinco capas en el botón, en los dos botones del aniversario, en la ceremonia y en la plantilla del muro; el glifo con sombra se fue."""
     t = _plantilla()
-    _ok("llama en el botón y en el aniversario", t.count(LLAMA), 3)
+    _ok("llama en el botón, en el aniversario y en la ceremonia", t.count(LLAMA), 4)
     _ok("en el botón principal, después del glifo", '<i class="fas fa-fire candle-icon" aria-hidden="true"></i>\n                    ' + LLAMA + '\n                    <span id="textoVela">' in t, True)
     _ok("en el aniversario, dentro del botón y con su estado", t.count('aria-pressed="false" onclick="Conmemora.vela(this)"{% if not conm.velas_caben %} disabled{% endif %}><i class="fas fa-fire candle-icon" aria-hidden="true"></i>' + LLAMA), 2)
     _ok("en el muro, con su fase", t.count("""<span class="vela-flame llama" aria-hidden="true" style="--fase:${i % 6 ? '-' + (i % 6) * 0.5 + 's' : '0s'}"><i class="llama-halo"></i>"""), 1)
@@ -67,7 +68,7 @@ def prueba_1_la_llama_esta_en_los_tres_sitios():
                   # vuelta 1: el envoltorio se mece a 5 s y se pausa con la pestaña oculta; el botón no crece; solo arden las que se ven; estado para el lector
                   "@keyframes llamaMece", ".llama.arde { animation: llamaMece 5s ease-in-out infinite; animation-delay: var(--fase); }", "html.sin-foco .llama.arde { animation-play-state: paused; }",
                   ".btn-candle .llama { font-size: var(--ico-2); margin: -0.2em 0; }", "forEach(l => observadorVelas.observe(l))", "observadorVelas.unobserve(l)",
-                  'aria-pressed="false" onclick="encenderVela()"', "btnVela.setAttribute('aria-pressed', 'true')", "btnVela.setAttribute('aria-pressed', 'false')", "b.setAttribute('aria-pressed', lit ? 'true' : 'false')",
+                  'aria-pressed="false" onclick="tocarVela()"', "btnVela.removeAttribute('aria-pressed')", "btnVela.setAttribute('aria-pressed', 'false')", "b.setAttribute('aria-pressed', lit ? 'true' : 'false')",
                   "if (ctx) toca(); else setTimeout(toca, MS_VELA_TRAS_PINTAR);", "SonidoVela.sonar(() => yaEncendida(localStorage.getItem('vela_' + ID_PERFIL)))",
                   # retoques: el cuerpo vacila con paradas desiguales a 2,2 s, sin alternate; el contexto de audio nace en un rato ocioso y el toque solo lo despierta
                   "@keyframes llamaVacila", ".llama.arde .llama-cuerpo { animation: llamaVacila 2.2s ease-in-out infinite; animation-delay: var(--fase); }",
@@ -174,7 +175,7 @@ def _servidor(puerto, registro):
 
 
 def prueba_5_en_chromium():
-    """5. Al tocar encender nace la llama de inmediato y suena una sola vez después de pintar; con el altavoz apagado no suena; con movimiento reducido solo opacidad; si el servidor dice que no se apaga con un fundido; con 60 velas arden solo las que se ven."""
+    """5. Al tocar encender la ceremonia abre y a los 300 ms suena una sola vez con la llama grande; la del botón espera escondida hasta cerrar y nace entonces; con el altavoz apagado no suena; con movimiento reducido solo opacidad; si el servidor dice que no se apaga con un fundido; con 60 velas (la familia las ve todas) arden solo las que se ven."""
     lib, node = _taller("compat", "lib.js"), shutil.which("node")
     if not lib or not node:
         raise base.Omitida("aquí no está el Chromium del taller (S/compat/lib.js) o no está node")
@@ -209,9 +210,10 @@ def prueba_5_en_chromium():
     e = r["encendido"]
     _ok("sin errores de página", (e["errores"], r["servidorNo"]["errores"], r["muro60"]["errores"]), ([], [], []))
     _ok("antes del toque: apagada, no pulsada; el contexto de audio ya nació en un rato ocioso y nada sonó", (e["antes"]["lit"], e["antes"]["pressed"], e["antes"]["audio"]["construcciones"], e["antes"]["audio"]["toca"]), (False, "false", 1, 0))
-    _ok("al tocar: contador +1, encendida y pulsada, la llama se muestra y nace con dos animaciones, calor en pantalla",
-        (e["al_tocar"]["contador"], e["al_tocar"]["lit"], e["al_tocar"]["pressed"], e["al_tocar"]["llama"] != "none", e["al_tocar"]["unaVez"], e["al_tocar"]["calor"]), (e["antes"]["contador"] + 1, True, "true", True, 2, "block"))
-    _ok("suena una sola vez, en el toque mismo (el contexto ya existía: sigue siendo 1, solo se despierta), 1 tocaEn", (e["sonido"]["construcciones"], e["sonido"]["toca"], e["sonido"]["tocaMs"] is not None and e["sonido"]["tocaMs"] <= 50), (1, 1, True))
+    _ok("al tocar: contador +1, encendida sin estado pulsado, la capa abierta; la llama del botón se muestra pero espera escondida (opacidad 0, sin nacer); sin calor",
+        (e["al_tocar"]["contador"], e["al_tocar"]["lit"], e["al_tocar"]["pressed"], e["al_tocar"]["capa"], e["al_tocar"]["llama"] != "none", e["al_tocar"]["opacidadInline"], e["al_tocar"]["unaVez"], e["al_tocar"]["calor"]), (e["antes"]["contador"] + 1, True, None, True, True, "0", 0, "none"))
+    _ok("suena una sola vez, a los 300 ms (0 a los 250), con la llama grande naciendo; el contexto ya existía: sigue siendo 1", (e["sonido"]["construcciones"], e["sonido"]["toca"], e["a250"]["toca"], e["sonido"]["tocaMs"] is not None and 280 <= e["sonido"]["tocaMs"] <= 700, e["sonido"]["llamaGrande"] >= 2), (1, 1, 0, True, True))
+    _ok("al cerrar la ceremonia la llama del botón nace (dos animaciones, opacidad propia) y la capa se va", (e["al_final"]["unaVez"], e["al_final"]["opacidadInline"], e["al_final"]["capa"]), (2, "", False))
     _ok("al tocar de nuevo sigue en 1, laten las cuatro capas y el envoltorio se mece", (e["otra_vez"]["construcciones"], e["otra_vez"]["toca"], [c for c in e["otra_vez"]["capas"] if c], e["otra_vez"]["envoltorio"]),
         (1, 1, [["flicker:running"], ["llamaVacila:running"], ["llamaRespira:running"], ["llamaRespira:running"]], ["llamaMece:running"]))
     a = r["apagado"]
@@ -220,10 +222,10 @@ def prueba_5_en_chromium():
     _ok("si el servidor dice que no: la llama nació igual y se va con un fundido, todavía encendida mientras se apaga", (f["antes"]["lit"], f["fundido"]["lit"], f["fundido"]["llama"] != "none", f["fundido"]["unaVez"] >= 1), (False, True, True, True))
     _ok("y al final vuelve el botón: sin .lit, no pulsado, el texto y el contador de antes, sin llama ni animaciones",
         (f["final"]["lit"], f["final"]["pressed"], f["final"]["texto"], f["final"]["contador"], f["final"]["llama"], f["final"]["animaciones"]), (False, "false", "Encender una vela", f["antes"]["contador"], "none", 0))
-    _ok("el sonido fue parte del toque (el contexto ya existía) y nada suena al apagar: el mismo tocaEn durante el fundido y al final", (f["final"]["audio"]["construcciones"], f["fundido"]["audio"]["toca"], f["final"]["audio"]["toca"]), (1, 1, 1))
+    _ok("el no llegó antes de la chispa (300 ms): nada sonó, ni al apagar", (f["final"]["audio"]["construcciones"], f["fundido"]["audio"]["toca"], f["final"]["audio"]["toca"]), (1, 0, 0))
     m = r["reducido"]
-    _ok("con movimiento reducido: una sola animación y solo opacity, sin calor, contador quieto", (m["n"], m["props"], m["calor"], m["contador"]), (1, ["opacity"], "none", 0))
-    _ok("y después nada anda y el cuerpo no se transforma", (m["despues"]["andando"], m["despues"]["transform"], m["despues"]["calor"]), (0, "none", "none"))
+    _ok("con movimiento reducido: la llama grande nace con una sola animación y solo opacity, sin calor, contador quieto", (m["n"], m["props"], m["calor"], m["contador"]), (1, ["opacity"], "none", 0))
+    _ok("y al cerrar la del botón igual: una, solo opacity; después nada anda y el cuerpo no se transforma", (m["boton"]["n"], m["boton"]["props"], m["despues"]["andando"], m["despues"]["transform"], m["despues"]["calor"]), (1, ["opacity"], 0, "none", "none"))
     w = r["muro60"]
     _ok("60 velas pintadas y arriba de la página ninguna arde, ni la del botón", (w["arriba"]["tarjetas"], w["arriba"]["arden"], w["arriba"]["boton"]), (60, 0, 0))
     _ok("en medio del muro arden solo las que entran en pantalla (+60 px)", (w["enMedio"]["malas"], w["enMedio"]["arden"] == w["enMedio"]["enPantalla"], 0 < w["enMedio"]["arden"] < 60), (0, True, True))

@@ -392,13 +392,13 @@
         .dates { font-size: var(--txt-3); color: var(--text-light); letter-spacing: 0.04em; font-variant-numeric: lining-nums tabular-nums; font-weight: 500; }
         .memory-of { font-family: var(--letra-titulo); font-style: italic; color: var(--accent-text); margin-top: var(--esp-2); font-size: var(--txt-5); word-wrap: break-word; font-weight: 500; line-height: 1.3; }
 
-        .candle-container { margin: var(--esp-5) auto var(--esp-2); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .candle-container { margin: var(--esp-3) auto 0; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: var(--esp-2); }
         .btn-candle { background: var(--accent); border: 1px solid transparent; color: var(--sobre-acento); padding: var(--esp-2) var(--esp-5); border-radius: var(--radio-pastilla); font-family: var(--letra-texto); font-weight: 600; font-size: var(--txt-3); cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 48px; }
         .btn-candle.lit { background: rgba(var(--acento-rgb), var(--tinte-velo)); border-color: rgba(var(--acento-rgb), var(--tinte-borde)); cursor: default; transform: none; color: var(--text-main); }
         .candle-icon { font-size: var(--ico-2); color: currentColor; transition: color var(--mov-base) var(--curva), text-shadow var(--mov-base) var(--curva); }
         .btn-candle.lit .candle-icon { display: none; }
         .btn-candle.lit .llama, .vela-card .llama { display: inline-block; }
-        .candle-count-text { margin-top: var(--esp-2); font-size: var(--txt-2); color: var(--text-light); }
+        .candle-count-text { margin-top: var(--esp-2); font-size: var(--txt-3); font-weight: 600; color: var(--accent-text); }
         @keyframes flicker { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.8; transform: scale(1.05); } }
 
         @media (min-width: 768px) { .name { font-size: 48px; } }
@@ -408,7 +408,7 @@
         .system-modal > :focus { outline: none; }
         /* Pantallas pequeñas: hero más compacto para acercar el contenido */
         @media (max-width: 420px) {
-            .candle-container { margin: var(--esp-4) auto var(--esp-2); }
+            .candle-container { margin: var(--esp-3) auto 0; }
             .main-info { padding-top: var(--esp-2); }
         }
 
@@ -794,9 +794,9 @@
            🕯️ MURO DE VELAS
            ========================================== */
         .velas-muro-section { padding: var(--esp-2) var(--esp-4) var(--esp-7); width: 100%; }
-        .velas-muro-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: var(--esp-4); --por-fila: 3; }
-        @media (min-width: 400px) { .velas-muro-grid { --por-fila: 4; } }
-        .vela-card { background: var(--card-bg); border-radius: var(--radio); padding: var(--esp-3) var(--esp-2); text-align: center; border: 1px solid var(--border-soft); display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 0 0 calc((100% - 12px * (var(--por-fila) - 1)) / var(--por-fila)); }
+        .velas-muro-grid { display: grid; grid-template-columns: repeat(var(--por-fila), minmax(0, 1fr)); gap: 12px; --por-fila: 3; }
+        @media (min-width: 600px) { .velas-muro-grid { --por-fila: 4; } }
+        .vela-card { background: var(--card-bg); border-radius: var(--radio); padding: var(--esp-3) var(--esp-2); text-align: center; border: 1px solid var(--border-soft); display: flex; flex-direction: column; align-items: center; gap: 5px; position: relative; min-width: 0; }
         .vela-flame { font-size: var(--ico-3); line-height: 1; }
         @keyframes flickerVela { 0%,100% { transform: scale(1) rotate(-2deg); } 50% { transform: scale(1.08) rotate(2deg); } }
         .vela-nombre { font-size: var(--txt-1); font-weight: 600; color: var(--text-main); word-break: break-word; line-height: 1.2; }
@@ -805,7 +805,7 @@
         .velas-muro-header { text-align: center; margin-bottom: var(--esp-3); }
         .velas-muro-title { font-family: var(--letra-titulo); font-size: var(--txt-6); color: var(--text-main); margin: 0; font-weight: 600; line-height: 1.1; }
         .btn-encender-muro { display: flex; align-items: center; justify-content: center; gap: 8px; margin: var(--esp-2) auto 0; background: var(--card-bg); border: 1px solid var(--borde-control); color: var(--text-main); border-radius: var(--radio-pastilla); padding: var(--esp-2) var(--esp-4); font-size: var(--txt-3); font-weight: 500; cursor: pointer; min-height: 44px; }
-        .velas-empty { text-align: center; padding: var(--esp-5) var(--esp-4); color: var(--text-light); font-size: var(--txt-3); }
+        .velas-empty { text-align: center; padding: var(--esp-2) 0; color: var(--text-light); font-size: var(--txt-2); line-height: 1.5; }
 
         /* ==========================================
            🗺️ MAPA DEL ÚLTIMO DESCANSO
@@ -1451,7 +1451,7 @@
         /* El calor del encendido: por encima de todo, nunca recibe toques, llega al 0,2 y se va. */
         #calorVela { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 16000; pointer-events: none; display: none; opacity: 0; background: radial-gradient(ellipse 90% 70% at 50% 70%, rgba(var(--llama-rgb), 0.9), rgba(var(--llama-rgb), 0.35) 55%, transparent 100%); }
         #contadorVelas { display: inline-block; font-variant-numeric: tabular-nums; }
-        .btn-sonido-vela { display: flex; align-items: center; gap: 6px; margin-top: var(--esp-2); background: transparent; border: 1px solid var(--borde-control); color: var(--text-light); border-radius: var(--radio-pastilla); padding: var(--esp-1) var(--esp-3); font-family: var(--letra-texto); font-size: var(--txt-2); min-height: 44px; cursor: pointer; }
+        .btn-sonido-vela { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; flex: none; background: transparent; border: 1px solid var(--borde-control); color: var(--text-light); border-radius: 50%; font-size: var(--ico-1); cursor: pointer; }
         /* ==========================================
            LA FOTO ABIERTA: ACERCAR, MOVER Y DOBLE TOQUE
            El movimiento lo escribe galeria.js en transform; aquí solo lo que acompaña al gesto.
@@ -1460,6 +1460,38 @@
         .lb-content-area.en-gesto .lightbox-img { will-change: transform; }
         .lb-content-area.acercada { cursor: grab; }
         .lb-content-area.moviendo { cursor: grabbing; }
+        /* ==========================================
+           LA CEREMONIA DE LA VELA Y EL MURO COMPACTO
+           La capa vive siempre en el DOM (visibility, no display: nada se desplaza). Su reposo es el cuadro final:
+           llama puesta, luz y chispas a cero, mensaje y opciones a la vista; las clases de etapa tapan lo que todavía
+           no llega y santuario.js anima «desde» con element.animate, solo transform y opacity, así cancelar deja el final.
+           ========================================== */
+        .santuario { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 11800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--esp-4); padding: var(--esp-4); background: rgba(0, 0, 0, 0.6); visibility: hidden; opacity: 0; pointer-events: none; transition: opacity var(--mov-base) var(--curva), visibility var(--mov-base) var(--curva); }
+        /* Al abrir solo se funde la opacidad: visible al instante, así el foco llega en el toque mismo (con visibility en
+           transición la capa sigue hidden hasta el cuadro siguiente). Al cerrar manda la regla de arriba: hidden al final. */
+        .santuario.show { visibility: visible; opacity: 1; pointer-events: auto; transition: opacity var(--mov-base) var(--curva); }
+        .santuario:focus { outline: none; }
+        .santuario-escena { position: relative; font-size: var(--ico-4); width: 9em; height: 9em; display: flex; align-items: flex-end; justify-content: center; }
+        .santuario-vela { position: relative; display: flex; flex-direction: column; align-items: center; margin-bottom: 1.5em; }
+        .santuario .llama { display: inline-block; }
+        /* Escondida, la llama grande no late: su bucle no gasta cuadros mientras nadie la ve. */
+        .santuario:not(.show) .llama.arde, .santuario:not(.show) .llama.arde > i { animation-play-state: paused; }
+        .santuario-mecha { display: block; width: 0.08em; height: 0.28em; margin-top: -0.08em; border-radius: var(--radio-pastilla); background: #3a2a1a; }
+        .santuario-cuerpo { display: block; width: 1.1em; height: 2.4em; border-top-left-radius: var(--radio-chico); border-top-right-radius: var(--radio-chico); background: linear-gradient(90deg, var(--llama-clara), #efe3cb 55%, #d8c7a6); }
+        .santuario-luz { position: absolute; left: calc(50% - 4.5em); top: calc(50% - 4.5em); width: 9em; height: 9em; border-radius: 50%; opacity: 0; background: radial-gradient(circle closest-side, rgba(var(--llama-rgb), 0.55), rgba(var(--llama-rgb), 0.18) 55%, transparent); }
+        .santuario-chispa { position: absolute; left: calc(50% - 2px); bottom: 4.6em; width: 4px; height: 4px; border-radius: 50%; background: var(--llama-clara); opacity: 0; }
+        .santuario-texto { margin: 0; max-width: 20ch; font-family: var(--letra-titulo); font-size: var(--txt-5); line-height: 1.25; color: var(--llama-clara); text-align: center; text-wrap: balance; }
+        .santuario-opciones { display: flex; flex-direction: column; align-items: center; gap: var(--esp-2); }
+        /* Cada pieza que entra es su propia capa de pintura: al llegar su opacidad a 1 no se crea ni destruye una capa, que costaba un layout en plena ceremonia. */
+        .santuario-escena, .santuario-texto, .santuario-opciones { isolation: isolate; }
+        .santuario-cerrar { min-height: 44px; padding: var(--esp-2) var(--esp-4); background: transparent; border: 1px solid rgba(255, 241, 207, 0.4); border-radius: var(--radio-pastilla); color: var(--llama-clara); font-family: var(--letra-texto); font-size: var(--txt-3); cursor: pointer; }
+        .santuario.apagada .llama { opacity: 0; }
+        .santuario.callada .santuario-texto { opacity: 0; }
+        .santuario.sin-opciones .santuario-opciones { opacity: 0; pointer-events: none; }
+        /* Encendida, el botón sigue siendo un botón: abre la ventana para dedicarla. */
+        #btnEncenderVela.lit { cursor: pointer; }
+        .velas-mas { margin: var(--esp-3) 0 0; font-size: var(--txt-2); color: var(--text-light); text-align: center; }
+        .vela-card.mia { border-color: rgba(var(--acento-rgb), var(--tinte-pleno)); }
     </style>
 {% if con_permiso %}    <link rel="stylesheet" href="/static/crear/comun.css{% if version_estatica is defined %}?v={{ version_estatica('crear/comun.css') }}{% endif %}">
 {% endif %}</head>
@@ -1494,6 +1526,18 @@
     <div id="avisoPagina" class="aviso" role="status" aria-live="polite"></div>
     <div id="avisoLectores" class="solo-lectores" aria-live="polite"></div>
     <div id="calorVela" aria-hidden="true"></div>
+    <div id="santuarioVela" class="santuario apagada callada sin-opciones" role="dialog" aria-modal="true" aria-labelledby="santuarioTexto" tabindex="-1">
+        <div class="santuario-escena" aria-hidden="true">
+            <i class="santuario-luz"></i>
+            <span class="santuario-vela"><span class="llama arde" aria-hidden="true"><i class="llama-halo"></i><i class="llama-onda"></i><i class="llama-cuerpo"></i><i class="llama-nucleo"></i><i class="llama-base"></i></span><i class="santuario-mecha"></i><i class="santuario-cuerpo"></i></span>
+            <i class="santuario-chispa"></i><i class="santuario-chispa"></i><i class="santuario-chispa"></i><i class="santuario-chispa"></i>
+        </div>
+        <p id="santuarioTexto" class="santuario-texto">Una luz que permanece en su memoria</p>
+        <div class="santuario-opciones">
+            <button type="button" class="btn-candle santuario-dedicar" onclick="Santuario.dedicar()"><i class="fas fa-feather-alt" aria-hidden="true"></i> Dedicarla con tu nombre</button>
+            <button type="button" class="santuario-cerrar" onclick="Santuario.cierra()">Así está bien</button>
+        </div>
+    </div>
     <!-- El velo del día: la misma experiencia a pantalla completa, una vez al día por aparato. Lo abre y lo cierra Conmemora. -->
     {% if conm and conm.hoy and conm.frases %}
     <div id="conmemoraVelo" class="conmemora-velo{% if conm.hoy == 'cumpleanos' %} de-cumpleanos{% endif %}" role="dialog" aria-modal="true" aria-labelledby="conmemoraTitulo">
@@ -1718,24 +1762,12 @@
                 <h2 class="velas-muro-title">Velas</h2>
                 <p class="candle-count-text{% if not velas %} en-cero{% endif %}" aria-live="polite" aria-atomic="true">
                     <i class="fas fa-fire" style="color:var(--llama); margin-right: var(--esp-1);"></i>
-                    <span id="contadorVelas">{{ velas }}</span> <span id="palabrasVelas">{% if velas == 1 %}vela ilumina{% else %}velas iluminan{% endif %}</span> este {% if de_familia %}homenaje{% else %}memorial{% endif %}
+                    <span id="contadorVelas">{{ velas }}</span> <span id="palabrasVelas">{% if velas == 1 %}persona ha encendido{% else %}personas han encendido{% endif %}</span> una vela
                 </p>
             </div>
 
-            <div class="candle-container">
-                <button id="btnEncenderVela" class="btn-candle" aria-pressed="false" onclick="encenderVela()"{% if velas_apagadas %} disabled{% endif %}>
-                    <i class="fas fa-fire candle-icon" aria-hidden="true"></i>
-                    <span class="llama arde" aria-hidden="true"><i class="llama-halo"></i><i class="llama-onda"></i><i class="llama-cuerpo"></i><i class="llama-nucleo"></i><i class="llama-base"></i></span>
-                    <span id="textoVela">Encender una vela</span>
-                </button>
-                <button class="btn-encender-muro" onclick="abrirModal('candleModal')"{% if velas_apagadas %} disabled{% endif %}>
-                    <i class="fas fa-feather-alt"></i> Dedicarla con tu nombre y un mensaje
-                </button>
-                <button type="button" id="btnSonidoVela" class="btn-sonido-vela" aria-label="Sonido de la vela" aria-pressed="true" onclick="SonidoVela.cambiar()"{% if velas_apagadas %} disabled{% endif %}><i class="fas fa-volume-up" aria-hidden="true"></i><span>Con sonido</span></button>
-            </div>
-            {% if velas_apagadas and hom.estado == 'borrador' %}<p class="todavia-no">Cuando lo publiques, aquí podrán encender velas y dejar mensajes.</p>{% endif %}
-
             <div id="velasMuroGrid" class="velas-muro-grid"></div>
+            <p id="velasMas" class="velas-mas" hidden></p>
             {# El vacío no puede negar a quien ya pasó. El encabezado dice "N velas
                iluminan este memorial" con el contador acumulado, y el muro solo
                muestra las dedicadas que siguen vigentes: decir "sé el primero"
@@ -1743,7 +1775,6 @@
                hubo velas, el vacío explica la caducidad en vez de contradecirla. #}
             {% if not velas_apagadas %}
             <div id="velasEmpty" class="velas-empty" style="display:none;">
-                <i class="fas fa-fire" style="font-size:var(--ico-3); color:var(--accent); opacity:0.4; display:block; margin-bottom: var(--esp-2);"></i>
                 {% if velas > 0 %}
                 Las velas dedicadas brillan tres días y luego descansan.<br>
                 Dedica la tuya y quedará con tu nombre.
@@ -1752,6 +1783,15 @@
                 {% endif %}
             </div>
             {% endif %}
+            <div class="candle-container">
+                <button id="btnEncenderVela" class="btn-candle" aria-pressed="false" onclick="tocarVela()"{% if velas_apagadas %} disabled{% endif %}>
+                    <i class="fas fa-fire candle-icon" aria-hidden="true"></i>
+                    <span class="llama arde" aria-hidden="true"><i class="llama-halo"></i><i class="llama-onda"></i><i class="llama-cuerpo"></i><i class="llama-nucleo"></i><i class="llama-base"></i></span>
+                    <span id="textoVela">Encender una vela</span>
+                </button>
+                <button type="button" id="btnSonidoVela" class="btn-sonido-vela" aria-label="Sonido de la vela" aria-pressed="true" onclick="SonidoVela.cambiar()"{% if velas_apagadas %} disabled{% endif %}><i class="fas fa-volume-up" aria-hidden="true"></i><span class="solo-lectores">Con sonido</span></button>
+            </div>
+            {% if velas_apagadas and hom.estado == 'borrador' %}<p class="todavia-no">Cuando lo publiques, aquí podrán encender velas y dejar mensajes.</p>{% endif %}
         </div>
 
         {# ─────────────────────────────────────────────────────────
@@ -2518,7 +2558,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             const btnVela = document.getElementById('btnEncenderVela');
             if (yaEncendida(localStorage.getItem('vela_' + ID_PERFIL))) {
-                btnVela.classList.add('lit'); btnVela.setAttribute('aria-pressed', 'true'); document.getElementById('textoVela').innerText = "Vela encendida";
+                btnVela.classList.add('lit'); btnVela.removeAttribute('aria-pressed'); document.getElementById('textoVela').innerText = "Dedicarla con tu nombre";
             }
         });
 
@@ -2526,22 +2566,23 @@
             const contador = document.getElementById('contadorVelas');
             if (String(n) === contador.textContent) return;      // la región viva no anuncia dos veces lo mismo
             contador.innerText = n;
-            document.getElementById('palabrasVelas').innerText = n === 1 ? 'vela ilumina' : 'velas iluminan';
+            document.getElementById('palabrasVelas').innerText = n === 1 ? 'persona ha encendido' : 'personas han encendido';
             document.querySelector('.candle-count-text').classList.toggle('en-cero', !n);
         }
+        // El botón único: la primera vez enciende (con su ceremonia); ya encendida, abre la ventana para dedicarla.
+        // Si la ceremonia está abierta, otro toque solo la salta: un fetch, una ceremonia.
+        function tocarVela() { if (window.Santuario && Santuario.abierta()) return Santuario.salta(); if (yaEncendida(localStorage.getItem('vela_' + ID_PERFIL))) abrirModal('candleModal'); else encenderVela(); }
         function encenderVela() {
             const btnVela = document.getElementById('btnEncenderVela');
             const contadorVelas = document.getElementById('contadorVelas');
             if (yaEncendida(localStorage.getItem('vela_' + ID_PERFIL))) return;
             const textoAntes = document.getElementById('textoVela').innerText;
-            btnVela.classList.add('lit'); btnVela.setAttribute('aria-pressed', 'true'); document.getElementById('textoVela').innerText = "Vela encendida";
-            cuentaVelas(parseInt(contadorVelas.innerText) + 1); subeContador();
+            btnVela.classList.add('lit'); btnVela.removeAttribute('aria-pressed'); document.getElementById('textoVela').innerText = "Dedicarla con tu nombre";
+            cuentaVelas(parseInt(contadorVelas.innerText) + 1);
             localStorage.setItem('vela_' + ID_PERFIL, marcaDeVela());
             // Todo lo que se ve pasa en el toque, sin esperar al servidor; la del aniversario nace con ella. El sonido
             // va de último y solo programa (o espera a que la llama esté pintada si su contexto no existe todavía).
-            document.querySelectorAll('#btnEncenderVela .llama, .conmemora-vela .llama').forEach(nacerLlama);
-            calorDePantalla(); SonidoVela.sonar(() => yaEncendida(localStorage.getItem('vela_' + ID_PERFIL)));
-            if (navigator.vibrate) navigator.vibrate(12);
+            Santuario.enciende(btnVela);      // la ceremonia: sonido, vibración y la llama del botón en su momento
             // Con señal mala se vuelve a intentar a 1 s y a 3 s con la misma señal: el servidor no la suma dos veces.
             const una = senalDeVela(), pide = () => fetch(`/api/encender_vela/${ID_PERFIL}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ una: una }) }).then(res => { if (!res.ok) throw res; return res.json(); });
             const insiste = n => pide().catch(e => { if (n >= 2 || (e && e.status && e.status < 500)) throw e; return new Promise(s => setTimeout(s, n ? 3000 : 1000)).then(() => insiste(n + 1)); });
@@ -2549,6 +2590,7 @@
                 .catch(() => {
                     // No quedó guardada: la llama se apaga con un fundido, nunca de un corte, y al final vuelve el botón,
                     // para que se pueda volver a intentar.
+                    Santuario.interrumpe();
                     cuentaVelas(Math.max(0, parseInt(contadorVelas.innerText) - 1));
                     localStorage.removeItem('vela_' + ID_PERFIL);
                     avisar('No se pudo encender la vela. Revisa tu conexión e inténtalo de nuevo.');
@@ -3602,17 +3644,18 @@
                     const empty = document.getElementById('velasEmpty');
                     if (!grid) return;
                     if (!data.velas || data.velas.length === 0) {
-                        grid.innerHTML = '';
+                        grid.innerHTML = ''; Santuario.sobran(0);
                         if (empty) empty.style.display = 'block';
                         return;
                     }
                     if (empty) empty.style.display = 'none';
-                    grid.innerHTML = data.velas.map((v, i) => {
+                    const velas = Santuario.ordena(data.velas);
+                    grid.innerHTML = velas.map((v, i) => {
                         const horas = parseInt(v.horas_restantes) || 0;
-                        const tiempo = horas >= 48 ? `${Math.floor(horas/24)}d restantes` : `${horas}h restantes`;
+                        const tiempo = (v.mia ? 'Tu vela · ' : '') + (horas >= 48 ? `${Math.floor(horas/24)}d restantes` : `${horas}h restantes`);
                         const nombreSafe = escapeHTML(v.nombre || 'Anónimo');
                         const msg = v.mensaje ? `<div class="vela-mensaje">“${escapeHTML(v.mensaje)}”</div>` : '';
-                        return `<div class="vela-card">
+                        return `<div class="vela-card${v.mia ? ' mia' : ''}">
                             <span class="vela-flame llama" aria-hidden="true" style="--fase:${i % 6 ? '-' + (i % 6) * 0.5 + 's' : '0s'}"><i class="llama-halo"></i><i class="llama-onda"></i><i class="llama-cuerpo"></i><i class="llama-nucleo"></i><i class="llama-base"></i></span>
                             <div class="vela-nombre">${nombreSafe}</div>
                             ${msg}
@@ -3620,10 +3663,10 @@
                             ${isFamilyAdmin && window.quitarVela && v.id ? `<button type="button" class="quitar-suyo solo-familia" onclick="quitarVela(${Number(v.id)})" aria-label="Quitar la vela de ${nombreSafe}">Quitar</button>` : ''}
                         </div>`;
                     }).join('');
-                    vigilaVelas(grid);
+                    vigilaVelas(grid); Santuario.sobran(data.velas.length - velas.length);
                     if (nacida) {
                         const primera = grid.querySelector('.vela-card .llama');
-                        if (primera) { nacerLlama(primera); calorDePantalla(); subeContador(); SonidoVela.sonar(); }
+                        if (primera) { Santuario.incorpora(primera.closest('.vela-card')); nacerLlama(primera); calorDePantalla(); subeContador(); SonidoVela.sonar(); }
                     }
                 }).catch(() => {});
         }
@@ -3646,7 +3689,7 @@
                     r.json().then(d => { cuentaVelas(d.velas_total); if (DE_FAMILIA) avisar('Tu vela quedó encendida.'); });
                     document.getElementById('vela_nombre').value = '';
                     const m = document.getElementById('vela_mensaje'); m.value = ''; avisarEspacioRestante(m);
-                    cargarVelasMuro(true);
+                    Santuario.recuerdaMia(nombre, duracion); cargarVelasMuro(true);
                     if (navigator.vibrate) navigator.vibrate(12);
                 } else {
                     avisar(r.status === 429 ? porQueNo(429) : 'No se pudo encender la vela. Revisa tu conexión e inténtalo de nuevo.');
@@ -5079,6 +5122,128 @@
             function cambiar() { guarda(permitido() ? 'no' : null); pinta(); }
             document.addEventListener('DOMContentLoaded', pinta);
             return { tocaEn: tocaEn, listo: listo, prepara: prepara, sonar: sonar, cambiar: cambiar, pinta: pinta };
+        })();
+    </script>
+    <script>
+        // ──── La ceremonia de la vela: por etapas, interrumpible, solo transform y opacity ────
+        // El reposo del CSS de la capa es el cuadro final; cada etapa quita la clase que tapaba y anima «desde» con
+        // element.animate, sin fill (salvo backwards donde hay delay). Saltar es cancelar todo: lo que queda es el final.
+        // Los tiempos viven aquí, como en velas.js; las curvas y duraciones base salen de la hoja.
+        window.Santuario = (function () {
+            const LLAVE_MIA = 'vela_muro_' + ID_PERFIL;
+            const ETAPAS = ['apagada', 'callada', 'sin-opciones'];
+            const ANCHO_CUATRO = window.matchMedia ? window.matchMedia('(min-width: 600px)') : null;      // el mismo corte que la hoja
+            let capa = null, relojes = [], abierta = false, lista = false, inertAntes = false, origen = null, miaReciente = null;
+            const A = (el, cuadros, ms, curva, extra) => el.animate(cuadros, Object.assign({ duration: ms, easing: curva }, extra || {}));
+            const en = (ms, f) => relojes.push(setTimeout(f, ms));
+            const limpia = () => { relojes.forEach(clearTimeout); relojes = []; };
+            const pieza = sel => capa.querySelector(sel);
+            // Lo de una vez de la capa: sin las transiciones de CSS del velo (getAnimations también las trae).
+            const deUnaVezCapa = () => deUnaVez(capa).filter(a => !a.transitionProperty);
+            const llamasDePagina = () => document.querySelectorAll('#btnEncenderVela .llama, .conmemora-vela .llama');
+            const guarda = valor => { try { return valor === undefined ? localStorage.getItem(LLAVE_MIA) : localStorage.setItem(LLAVE_MIA, valor); } catch (e) { return null; } };
+            const esFamilia = () => typeof isFamilyAdmin !== 'undefined' && !!isFamilyAdmin;
+            const porFila = () => ANCHO_CUATRO && ANCHO_CUATRO.matches ? 4 : 3;
+            document.addEventListener('DOMContentLoaded', () => { capa = document.getElementById('santuarioVela'); });
+
+            // Lo de hoy, sin capa: nace la llama del botón, calor, sonido y vibración en el toque mismo.
+            function sinCeremonia() {
+                llamasDePagina().forEach(nacerLlama); subeContador();
+                calorDePantalla(); SonidoVela.sonar(() => yaEncendida(localStorage.getItem('vela_' + ID_PERFIL)));
+                if (navigator.vibrate) navigator.vibrate(12);
+            }
+            function enciende(btn) {
+                if (!capa || !capa.animate || document.hidden) return sinCeremonia();
+                if (abierta) return;
+                limpia(); abierta = true; lista = false;
+                origen = document.activeElement && document.activeElement.matches && document.activeElement.matches('button') ? document.activeElement : btn;
+                ETAPAS.forEach(c => capa.classList.add(c));
+                llamasDePagina().forEach(l => { l.style.opacity = '0'; });      // nace cuando se levanta el velo, no debajo
+                const cont = document.querySelector('.container');
+                if (cont) { inertAntes = cont.inert; cont.inert = true; }
+                capa.inert = false;      // el velo del aniversario deja inerte a todo lo que no es él; la ceremonia va encima
+                capa.classList.add('show'); capa.focus({ preventScroll: true });
+                const escena = pieza('.santuario-escena'), llama = pieza('.santuario-vela .llama'), luz = pieza('.santuario-luz'), texto = pieza('.santuario-texto'), opciones = pieza('.santuario-opciones');
+                const reducido = MOVIMIENTO_REDUCIDO.matches;
+                // La escena solo se funde: con un transform andando, el cambio de clase de los 300 ms le costaba un layout.
+                if (!reducido) A(escena, [{ opacity: 0 }, { opacity: 1 }], MS_VELA_SUAVE, CURVA_VELA);
+                // 300 ms: la chispa. Antes de esto, saltar no suena ni vibra: la persona tiene prisa.
+                en(300, () => { capa.classList.remove('apagada'); nacerLlama(llama); SonidoVela.sonar(() => yaEncendida(localStorage.getItem('vela_' + ID_PERFIL))); if (navigator.vibrate) navigator.vibrate(12); });
+                if (reducido) {
+                    en(800, () => { capa.classList.remove('callada'); A(texto, [{ opacity: 0 }, { opacity: 1 }], MS_VELA_SUAVE, CURVA_VELA); });
+                    en(1200, () => { capa.classList.remove('sin-opciones'); A(opciones, [{ opacity: 0 }, { opacity: 1 }], MS_VELA_SUAVE, CURVA_VELA); lista = true; });
+                    return;
+                }
+                en(600, () => A(luz, [{ opacity: 0, transform: 'scale(0.4)' }, { opacity: 0.9, transform: 'scale(1)', offset: 0.35 }, { opacity: 0, transform: 'scale(1.6)' }], 1200, 'ease-in-out'));
+                en(700, () => capa.querySelectorAll('.santuario-chispa').forEach((chispa, i) => {
+                    const dx = [-0.6, -0.2, 0.3, 0.7][i] || 0;
+                    A(chispa, [{ opacity: 0, transform: 'translate(0, 0)' }, { opacity: 0.75, offset: 0.25 }, { opacity: 0, transform: 'translate(' + dx + 'em, -3.2em)' }], 1500, CURVA_VELA, { delay: 180 * i, fill: 'backwards' });
+                }));
+                en(1100, () => { capa.classList.remove('callada'); A(texto, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'translateY(0)' }], MS_VELA_SUAVE, CURVA_VELA_LLEGADA); });
+                en(1700, () => { capa.classList.remove('sin-opciones'); A(opciones, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'translateY(0)' }], MS_VELA_SUAVE, CURVA_VELA_LLEGADA); lista = true; });
+            }
+            // Todo al cuadro final: llama, mensaje y opciones puestos, nada en camino.
+            function salta() {
+                if (!abierta || lista) return;
+                limpia(); ETAPAS.forEach(c => capa.classList.remove(c));
+                deUnaVezCapa().forEach(a => a.cancel()); lista = true;
+            }
+            function levanta() {
+                limpia(); abierta = false; lista = false;
+                capa.classList.remove('show');
+                const cont = document.querySelector('.container');
+                if (cont) cont.inert = inertAntes;
+                const btn = origen && document.contains(origen) ? origen : document.getElementById('btnEncenderVela');
+                if (btn) btn.focus({ preventScroll: true });
+                en(MS_VELA_BASE, () => ETAPAS.forEach(c => capa.classList.add(c)));      // ya escondida, queda lista para la próxima
+            }
+            function cierra() {
+                if (!abierta) return;
+                levanta();
+                // La llama del botón nace cuando se levanta el velo; el contador ya cambió en el toque y ahora hace su gesto.
+                llamasDePagina().forEach(l => { l.style.opacity = ''; nacerLlama(l); });
+                subeContador();
+            }
+            function dedicar() { cierra(); abrirModal('candleModal'); }
+            // El servidor dijo que no en plena ceremonia: se va sin mensaje; el catch de hoy apaga, avisa y devuelve el botón.
+            function interrumpe() {
+                if (!abierta) return;
+                deUnaVezCapa().forEach(a => a.cancel());
+                levanta();
+                llamasDePagina().forEach(l => { l.style.opacity = ''; });
+            }
+            function incorpora(tarjeta) {
+                if (!tarjeta || !tarjeta.animate) return;
+                if (MOVIMIENTO_REDUCIDO.matches) A(tarjeta, [{ opacity: 0 }, { opacity: 1 }], MS_VELA_SUAVE, CURVA_VELA);
+                else A(tarjeta, [{ opacity: 0, transform: 'scale(0.92)' }, { opacity: 1, transform: 'scale(1)' }], MS_VELA_SUAVE, CURVA_VELA);
+            }
+            // El servidor no devuelve el id al dedicar: se recuerda nombre y duración y en la siguiente lista se reconoce la
+            // más nueva que coincide y todavía tiene casi todo su tiempo. El id queda en el aparato.
+            function recuerdaMia(nombre, duracion) { miaReciente = { nombre: nombre, duracion: parseInt(duracion) || 0 }; }
+            function ordena(velas) {
+                let id = guarda();
+                if (miaReciente) {
+                    const v = velas.find(x => x.nombre === miaReciente.nombre && parseInt(x.duracion_horas) === miaReciente.duracion && parseInt(x.horas_restantes) >= miaReciente.duracion - 1);
+                    if (v && v.id) { id = String(v.id); guarda(id); }
+                    miaReciente = null;
+                }
+                const lista = velas.slice(), i = id ? lista.findIndex(x => String(x.id) === id) : -1;
+                if (i > 0) lista.unshift(lista.splice(i, 1)[0]);
+                if (i >= 0) lista[0].mia = true;
+                return esFamilia() ? lista : lista.slice(0, porFila() * 2);      // la visita ve dos filas; la familia quita velas desde la lista entera
+            }
+            function sobran(n) {
+                const p = document.getElementById('velasMas');
+                if (!p) return;
+                p.hidden = !(n > 0);
+                if (n > 0) p.textContent = n === 1 ? 'Y otra persona mantiene viva su luz.' : 'Y otras ' + n + ' personas mantienen viva su luz.';
+            }
+            // Un toque fuera de los botones o Escape: antes de lista, salta; después, cierra. Con la pestaña oculta, salta.
+            document.addEventListener('click', e => { if (abierta && capa.contains(e.target) && !e.target.closest('button')) { if (lista) cierra(); else salta(); } });
+            document.addEventListener('keydown', e => { if (abierta && e.key === 'Escape') { e.stopPropagation(); if (lista) cierra(); else salta(); } }, true);
+            document.addEventListener('visibilitychange', () => { if (abierta && document.hidden) salta(); });
+            if (ANCHO_CUATRO) { const f = () => { if (document.getElementById('velasMuroGrid')) cargarVelasMuro(); }; if (ANCHO_CUATRO.addEventListener) ANCHO_CUATRO.addEventListener('change', f); else if (ANCHO_CUATRO.addListener) ANCHO_CUATRO.addListener(f); }
+            return { enciende: enciende, salta: salta, cierra: cierra, dedicar: dedicar, interrumpe: interrumpe, incorpora: incorpora, recuerdaMia: recuerdaMia, ordena: ordena, sobran: sobran, abierta: () => abierta };
         })();
     </script>
     <script>
