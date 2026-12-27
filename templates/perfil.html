@@ -548,12 +548,12 @@
         
         .lb-content-area { 
             flex: 1; display: flex; align-items: center; justify-content: center; position: relative; 
-            overflow: hidden; width: 100%; touch-action: pinch-zoom pan-x;
+            overflow: hidden; width: 100%; touch-action: none;
         }
         .lightbox-img { 
             max-width: 100%; max-height: 100%; object-fit: contain; 
-            transform: scale(1); scale: 0.96; transition: transform var(--mov-base) var(--curva-llegada), scale var(--mov-base) var(--curva), opacity var(--mov-rapido) var(--curva); 
-            touch-action: pinch-zoom; will-change: transform;
+            transform: scale(1); scale: 0.96; transition: scale var(--mov-base) var(--curva), opacity var(--mov-rapido) var(--curva); 
+            touch-action: none; -webkit-user-drag: none; user-select: none;
         }
 
         .lb-footer-panel { 
@@ -1452,6 +1452,14 @@
         #calorVela { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 16000; pointer-events: none; display: none; opacity: 0; background: radial-gradient(ellipse 90% 70% at 50% 70%, rgba(var(--llama-rgb), 0.9), rgba(var(--llama-rgb), 0.35) 55%, transparent 100%); }
         #contadorVelas { display: inline-block; font-variant-numeric: tabular-nums; }
         .btn-sonido-vela { display: flex; align-items: center; gap: 6px; margin-top: var(--esp-2); background: transparent; border: 1px solid var(--borde-control); color: var(--text-light); border-radius: var(--radio-pastilla); padding: var(--esp-1) var(--esp-3); font-family: var(--letra-texto); font-size: var(--txt-2); min-height: 44px; cursor: pointer; }
+        /* ==========================================
+           LA FOTO ABIERTA: ACERCAR, MOVER Y DOBLE TOQUE
+           El movimiento lo escribe galeria.js en transform; aquí solo lo que acompaña al gesto.
+           will-change solo mientras algo se mueve (en-gesto); el cursor solo se ve con ratón.
+           ========================================== */
+        .lb-content-area.en-gesto .lightbox-img { will-change: transform; }
+        .lb-content-area.acercada { cursor: grab; }
+        .lb-content-area.moviendo { cursor: grabbing; }
     </style>
 {% if con_permiso %}    <link rel="stylesheet" href="/static/crear/comun.css{% if version_estatica is defined %}?v={{ version_estatica('crear/comun.css') }}{% endif %}">
 {% endif %}</head>
@@ -2747,8 +2755,7 @@
         }
 
         function resetZoom() {
-            const img = document.getElementById('lightbox-img');
-            img.style.transform = 'scale(1)';
+            VisorFoto.reposo();
         }
 
         function interactuarFotoGrid(fotoId, htmlElement) {
@@ -2873,23 +2880,6 @@
             });
         }
 
-        let lbTouchTime = 0;
-        document.getElementById('lb-content-area').addEventListener('click', function(e) {
-            if(e.target.closest('.lightbox-prev') || e.target.closest('.lightbox-next')) return;
-            
-            if (lbTouchTime === 0) {
-                lbTouchTime = new Date().getTime();
-                setTimeout(() => { lbTouchTime = 0; }, 300);
-            } else {
-                if (((new Date().getTime()) - lbTouchTime) < 300) {
-                    e.preventDefault();
-                    // Un solo corazón: likearFotoActual ya pone el suyo la primera vez.
-                    if (localStorage.getItem('liked_foto_' + galeriaDB[indexImagenActual].id)) mostrarCorazonLike();
-                    else likearFotoActual();
-                    lbTouchTime = 0;
-                }
-            }
-        });
 
         function toggleCajaComentario() {
             let box = document.getElementById('lb-input-group');
@@ -2931,6 +2921,7 @@
         // scale(1) de resetZoom(). O sea que la escala siempre valía 1 y el guard
         // no frenaba nada. En celular las flechas están ocultas y el swipe es la
         // única forma de navegar, así que el gesto perdido se sentía doble.
+        if (!window.PointerEvent) {
         let touchstartXLB = 0, touchstartYLB = 0;
         let isMultiTouchLB = false;
 
@@ -2954,12 +2945,14 @@
             );
             if (dir) cambiarImagenLightbox(dir);
         }, {passive: true});
+        }
         
         document.addEventListener('keydown', function(e) { 
             if (document.getElementById('lightbox').classList.contains('show')) { 
                 if (e.key !== 'Escape' && e.target.closest('input, textarea')) return;
-                if (e.key === 'ArrowRight') cambiarImagenLightbox(1); 
-                if (e.key === 'ArrowLeft') cambiarImagenLightbox(-1); 
+                if (e.key === 'ArrowRight') VisorFoto.acercada() ? VisorFoto.tecla(e.key) : cambiarImagenLightbox(1); 
+                if (e.key === 'ArrowLeft') VisorFoto.acercada() ? VisorFoto.tecla(e.key) : cambiarImagenLightbox(-1); 
+                if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && VisorFoto.acercada()) { e.preventDefault(); VisorFoto.tecla(e.key); } 
                 if (e.key === 'Escape') cerrarLightbox(); 
             } 
         });
@@ -5086,6 +5079,202 @@
             function cambiar() { guarda(permitido() ? 'no' : null); pinta(); }
             document.addEventListener('DOMContentLoaded', pinta);
             return { tocaEn: tocaEn, listo: listo, prepara: prepara, sonar: sonar, cambiar: cambiar, pinta: pinta };
+        })();
+    </script>
+    <script>
+        // ──── La foto abierta: acercar con dos dedos, mover y doble toque ────
+        // El motor del árbol (punteros en un Map, pellizco con ancla, banda elástica, resorte crítico) en su propio cierre:
+        // la foto va de 1 a 4 con topes elásticos, acercada se mueve 1:1 y a tamaño normal el dedo pasa de foto como hoy.
+        // Solo escribe transform; la geometría se lee al empezar el gesto, nunca por cuadro. Sin Pointer Events no se instala.
+        const VisorFoto = (function () {
+            const zona = document.getElementById('lb-content-area'), img = document.getElementById('lightbox-img');
+            const DESACELERA = 0.998, BANDA = 0.55, TOPE = 4, ASIENTA = 1.15;      // por debajo de ASIENTA, al soltar la foto se asienta en 1
+            if (!window.PointerEvent || !zona || !img) return { reposo: () => { if (img) img.style.transform = 'scale(1)'; }, acercada: () => false, tecla: () => {}, ultimaVelocidad: () => ({ vx: 0, vy: 0 }), estado: () => null };
+            // s escala; tx, ty el centro de la foto respecto al del escenario, ya a escala; vx, vy, vs velocidades.
+            let s = 1, tx = 0, ty = 0, vx = 0, vy = 0, vs = 0, modo = 'quieto', espera = false, W = 0, H = 0, w = 0, h = 0, rz = null;
+            const punteros = new Map(); let inicio = null, pellizco = null, bajada = null, toque = null, historia = [];
+            let raf = 0, t0 = 0, anim = null, tokens = null, ultimaV = { vx: 0, vy: 0 }, clasesDe = '';
+            const fase = { x: '', y: '', s: '' }, meta = { x: 0, y: 0, s: 1 };
+            function lee() {      // tiempos y curva de la hoja, una sola vez
+                if (!tokens) { const cs = getComputedStyle(document.documentElement); tokens = { curva: cs.getPropertyValue('--curva').trim() || 'ease-in-out', base: 1000 * (parseFloat(cs.getPropertyValue('--mov-base')) || 0.25), omega: 2 * Math.PI / (parseFloat(cs.getPropertyValue('--mov-suave')) || 0.4) }; }
+                return tokens;
+            }
+            const reducido = () => typeof MOVIMIENTO_REDUCIDO !== 'undefined' && MOVIMIENTO_REDUCIDO.matches;
+            // La caja a escala 1 (offset* no mira el transform); sin caja todavía, el gesto espera.
+            function mide() { W = zona.clientWidth; H = zona.clientHeight; rz = zona.getBoundingClientRect(); w = img.offsetWidth; h = img.offsetHeight; return w > 0 && h > 0; }
+            const punto = e => ({ x: e.clientX - rz.left, y: e.clientY - rz.top });
+            const lim = k => ({ x: Math.max(0, (k * w - W) / 2), y: Math.max(0, (k * h - H) / 2) });
+            const recorta = (v, l) => Math.min(l, Math.max(-l, v));
+            const banda1 = (d, k) => d * BANDA * k / (k + BANDA * Math.abs(d));      // la de Apple: nunca llega a k
+            const banda = (v, l, k) => Math.abs(v) <= l ? v : Math.sign(v) * (l + banda1(Math.abs(v) - l, k));
+            const restringe = k => k > TOPE ? TOPE + banda1(k - TOPE, 1) : k < 1 ? 1 - banda1(1 - Math.max(0.2, k), 0.5) : k;
+            const transformDe = (k, x, y) => 'translate(' + x + 'px, ' + y + 'px) scale(' + k + ')';
+            function pinta() { img.style.transform = s === 1 && !tx && !ty ? 'scale(1)' : transformDe(s, tx, ty); }
+            // Las clases solo se escriben cuando cambian: will-change mientras algo se mueve, el cursor con ratón.
+            function clases() {
+                const q = (s > 1.01 ? 'a' : '') + (punteros.size && s > 1.01 && !espera ? 'm' : '') + ((punteros.size && !espera) || raf || anim ? 'g' : '');
+                if (q === clasesDe) return; clasesDe = q;
+                zona.classList.toggle('acercada', q.includes('a')); zona.classList.toggle('moviendo', q.includes('m')); zona.classList.toggle('en-gesto', q.includes('g'));
+            }
+            function termina() { if (!punteros.size && !raf && !anim) modo = 'quieto'; clases(); }
+            function para() { if (raf) cancelAnimationFrame(raf); raf = 0; vx = vy = vs = 0; fase.x = fase.y = fase.s = ''; }
+            // Un toque nuevo toma la foto donde está: se lee la animación del doble toque y se cancela; el bucle se para.
+            function interrumpe() {
+                if (anim) {
+                    const a = anim; anim = null;
+                    try { const m = new (window.DOMMatrix || window.WebKitCSSMatrix)(getComputedStyle(img).transform); if (m.a > 0) { s = m.a; tx = m.e; ty = m.f; } } catch (e) { /* queda el destino */ }
+                    a.cancel(); pinta();
+                }
+                para();
+            }
+            // El bucle, solo mientras algo se mueve. Impulso: v' = v·0,998^dt (1.000 px/s recorren 499 px); al cruzar el
+            // límite pasa al resorte desde el límite con su velocidad. Resorte crítico con ω = 2π/--mov-suave: sin rebote.
+            function paso(t) {
+                const dtMs = Math.min(50, Math.max(0, t - t0)), dt = Math.min(0.032, dtMs / 1000), om = lee().omega, l = lim(s), p = { x: tx, y: ty, s: s }, v = { x: vx, y: vy, s: vs }; t0 = t;
+                for (const e of ['x', 'y']) if (fase[e] === 'impulso') {
+                    const v2 = v[e] * Math.pow(DESACELERA, dtMs); p[e] += (v[e] + v2) / 2 * dtMs / 1000; v[e] = v2;
+                    if (Math.abs(p[e]) > l[e]) { p[e] = Math.sign(p[e]) * l[e]; v[e] = recorta(v2, 2000); meta[e] = p[e]; fase[e] = 'resorte'; modo = 'resorte'; }
+                    else if (Math.abs(v2) < 20) { v[e] = 0; fase[e] = ''; }
+                }
+                for (const e of ['x', 'y', 's']) if (fase[e] === 'resorte') {
+                    const d = p[e] - meta[e], c = (v[e] + om * d) * dt, z = Math.exp(-om * dt);
+                    p[e] = meta[e] + (d + c) * z; v[e] = (v[e] - om * c) * z;
+                    if (Math.abs(p[e] - meta[e]) < (e === 's' ? 0.002 : 0.5) && Math.abs(v[e]) < (e === 's' ? 0.02 : 20)) { p[e] = meta[e]; v[e] = 0; fase[e] = ''; }
+                }
+                tx = p.x; ty = p.y; s = p.s; vx = v.x; vy = v.y; vs = v.s; pinta();
+                if (fase.x || fase.y || fase.s) raf = requestAnimationFrame(paso); else { raf = 0; termina(); }
+            }
+            function arranca() { if (!(fase.x || fase.y || fase.s)) return termina(); modo = fase.s || fase.x === 'resorte' || fase.y === 'resorte' ? 'resorte' : 'impulso'; clases(); if (!raf) { t0 = performance.now(); raf = requestAnimationFrame(paso); } }
+            // Al soltar: fuera de [1,15; 4] la escala vuelve a 1 o a 4 (y t a su sitio, con el ancla f del pellizco): lo casi
+            // normal se asienta en 1 para que deslizar siga pasando de foto. Si no, cada eje fuera del límite vuelve con
+            // resorte y dentro sigue con impulso. Con movimiento reducido, salto y sin impulso.
+            function suelta(v, f) {
+                vx = v.vx; vy = v.vy; vs = 0; ultimaV = { vx: vx, vy: vy };
+                const fuera = s < ASIENTA || s > TOPE, k = fuera ? (s < ASIENTA ? 1 : TOPE) : s, l = lim(k);
+                meta.s = k; meta.x = recorta(fuera && f ? f.fx - W / 2 - f.ux * k : tx, l.x); meta.y = recorta(fuera && f ? f.fy - H / 2 - f.uy * k : ty, l.y);
+                if (reducido()) { s = k; tx = meta.x; ty = meta.y; vx = vy = 0; pinta(); return termina(); }
+                if (fuera) { vx = vy = 0; fase.s = fase.x = fase.y = 'resorte'; return arranca(); }
+                fase.x = Math.abs(tx) > l.x ? 'resorte' : Math.abs(vx) >= 20 ? 'impulso' : '';
+                fase.y = Math.abs(ty) > l.y ? 'resorte' : Math.abs(vy) >= 20 ? 'impulso' : '';
+                arranca();
+            }
+            // La velocidad del dedo: la última muestra contra la más vieja de los últimos 100 ms; si se quedó quieto, cero.
+            function velocidad() {
+                const n = historia.length, ahora = performance.now();
+                if (n < 2 || ahora - historia[n - 1][0] > 100) return { vx: 0, vy: 0 };
+                let i = n - 1; while (i > 0 && historia[n - 1][0] - historia[i - 1][0] <= 100) i--;
+                const a = historia[i], b = historia[n - 1], dt = Math.max(1, b[0] - a[0]);
+                return i === n - 1 ? { vx: 0, vy: 0 } : { vx: recorta((b[1] - a[1]) / dt * 1000, 4000), vy: recorta((b[2] - a[2]) / dt * 1000, 4000) };
+            }
+            // Acerca hacia un punto p del escenario: lo que estaba bajo p sigue bajo p.
+            function hacia(p, k) { const ux = (p.x - W / 2 - tx) / s, uy = (p.y - H / 2 - ty) / s, l = lim(k); return { s: k, tx: recorta(p.x - W / 2 - ux * k, l.x), ty: recorta(p.y - H / 2 - uy * k, l.y) }; }
+            // El doble toque no es resorte: animate desde donde está hasta el destino, ya escrito (al terminar no hay salto).
+            function dobleToque(p) {
+                const desde = transformDe(s, tx, ty), m = s > 1.01 ? { s: 1, tx: 0, ty: 0 } : hacia(p, 2.5);
+                s = m.s; tx = m.tx; ty = m.ty; pinta();
+                if (img.animate && !reducido()) { const a = anim = img.animate([{ transform: desde }, { transform: transformDe(s, tx, ty) }], { duration: lee().base, easing: lee().curva }); a.onfinish = a.oncancel = () => { if (anim === a) anim = null; termina(); }; }
+                termina();
+            }
+            zona.addEventListener('wheel', e => {
+                e.preventDefault();      // siempre: con Ctrl el navegador acercaría la página entera
+                if (!mide()) return;
+                interrumpe();
+                const dy = e.deltaY * (e.deltaMode === 1 ? 16 : 1);      // una muesca de rueda (100) da 1,284; con Ctrl nunca más de 1,4 por evento
+                let k = Math.min(TOPE, Math.max(1, s * Math.min(1.4, Math.max(0.7, Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0025))))));
+                if (dy > 0 && k < ASIENTA) k = 1;      // alejando, lo casi normal se asienta en 1 (como al soltar el pellizco)
+                const m = hacia(punto(e), k); s = m.s; tx = m.tx; ty = m.ty; pinta(); termina();
+            }, { passive: false });
+            function tecla(k) {      // con la foto acercada las flechas la recorren: el único camino sin ratón ni dedos
+                const d = { ArrowRight: [-40, 0], ArrowLeft: [40, 0], ArrowDown: [0, -40], ArrowUp: [0, 40] }[k];
+                if (!d || !mide()) return;
+                interrumpe(); const l = lim(s); tx = recorta(tx + d[0], l.x); ty = recorta(ty + d[1], l.y); pinta(); termina();
+            }
+            zona.addEventListener('dragstart', e => e.preventDefault());
+            zona.addEventListener('gesturestart', e => e.preventDefault());      // Safari viejo, sin touch-action
+            function captura(e) { try { zona.setPointerCapture(e.pointerId); } catch (x) { /* ya se levantó */ } }
+            zona.addEventListener('pointerdown', e => {
+                if ((e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('.lightbox-prev, .lightbox-next') || punteros.size >= 2) return;
+                if (!punteros.size && !espera) {
+                    if (!mide()) espera = true;
+                    else {
+                        interrumpe();      // la geometría ya está leída: solo ahora se escribe algo
+                        const q = punto(e), ahora = performance.now();
+                        bajada = { t: ahora, x: q.x, y: q.y, movio: false, doble: !!toque && ahora - toque.t <= 400 && Math.hypot(q.x - toque.x, q.y - toque.y) <= 24 };      // 400 ms: tocar con calma también cuenta
+                        inicio = { fx: q.x, fy: q.y, tx: tx, ty: ty }; historia = [[ahora, tx, ty]]; modo = 'tocando';
+                    }
+                }
+                punteros.set(e.pointerId, espera ? null : punto(e)); captura(e);
+                if (!espera && punteros.size === 2) {      // el segundo dedo: ancla en el punto medio; si la escala venía volviendo, se queda donde va
+                    para(); const [a, b] = [...punteros.values()], fx = (a.x + b.x) / 2, fy = (a.y + b.y) / 2;
+                    pellizco = { s0: s, d0: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), ux: (fx - W / 2 - tx) / s, uy: (fy - H / 2 - ty) / s, fx: fx, fy: fy };
+                    modo = 'pellizco'; bajada = null; historia = [];
+                }
+                clases();
+            });
+            zona.addEventListener('pointermove', e => {
+                if (!punteros.has(e.pointerId) || espera) return;
+                if (e.pointerType === 'mouse' && !e.buttons) return soltar(e);      // se soltó fuera de la ventana
+                const q = punto(e); punteros.set(e.pointerId, q);
+                if (pellizco) {      // lo que estaba entre los dedos sigue entre los dedos; juntos, los dedos también la mueven
+                    const [a, b] = [...punteros.values()], fx = (a.x + b.x) / 2, fy = (a.y + b.y) / 2;
+                    s = restringe(pellizco.s0 * Math.hypot(a.x - b.x, a.y - b.y) / pellizco.d0);
+                    const l = lim(s); tx = banda(fx - W / 2 - pellizco.ux * s, l.x, W); ty = banda(fy - H / 2 - pellizco.uy * s, l.y, H);
+                    pellizco.fx = fx; pellizco.fy = fy;
+                    return pinta();
+                }
+                if (!inicio) return;
+                const dx = q.x - inicio.fx, dy = q.y - inicio.fy;
+                if (bajada && !bajada.movio && Math.hypot(q.x - bajada.x, q.y - bajada.y) > 10) bajada.movio = true;
+                const k = fase.s ? meta.s : s;      // mientras la escala vuelve con resorte (quedó un dedo del pellizco) manda su destino
+                if (k > 1.01) {      // acercada se mueve desde el primer movimiento, sin histéresis: no hay nada que decidir
+                    modo = 'mover'; const l = lim(k), x = banda(inicio.tx + dx, l.x, W), y = banda(inicio.ty + dy, l.y, H);
+                    if (raf) { tx += x - meta.x; ty += y - meta.y; meta.x = x; meta.y = y; fase.x = fase.y = 'resorte'; } else { tx = x; ty = y; }      // con el bucle andando, foto y destino se corren juntos: 1:1 y lo que faltaba por volver sigue volviendo
+                    historia.push([performance.now(), tx, ty]); if (historia.length > 8) historia.shift();
+                    pinta(); return clases();
+                }
+                // A tamaño normal la foto no acompaña al dedo (pasar de foto sigue con su fundido); a los 10 px se decide.
+                if (modo === 'tocando' && Math.hypot(dx, dy) >= 10 && Math.abs(dx) > Math.abs(dy)) modo = 'pasar';
+            });
+            function soltar(e) {
+                if (!punteros.has(e.pointerId)) return;
+                const q = punteros.get(e.pointerId); punteros.delete(e.pointerId);
+                if (espera) { if (!punteros.size) espera = false; return termina(); }
+                if (pellizco && punteros.size === 1) {      // queda un dedo: sigue como gesto nuevo, contado desde donde la foto va a quedar
+                    const f = pellizco, r = [...punteros.values()][0]; pellizco = null;
+                    if (s < ASIENTA || s > TOPE) suelta({ vx: 0, vy: 0 }, f);      // la escala vuelve con resorte; ese dedo ya mueve o ya pasa de foto
+                    inicio = { fx: r.x, fy: r.y, tx: fase.s ? meta.x : tx, ty: fase.s ? meta.y : ty }; historia = [[performance.now(), tx, ty]];
+                    modo = (fase.s ? meta.s : s) > 1.01 ? 'mover' : 'tocando'; return;
+                }
+                if (punteros.size) return;
+                const ahora = performance.now(), cancelado = e.type !== 'pointerup', b = bajada, fue = modo;
+                const dx = inicio ? q.x - inicio.fx : 0, dy = inicio ? q.y - inicio.fy : 0;
+                modo = 'quieto'; inicio = null; bajada = null; pellizco = null;
+                if (b && !b.movio && ahora - b.t <= 500 && !cancelado) {      // un toque; dos seguidos y cerca, doble toque
+                    toque = b.doble ? null : { t: ahora, x: q.x, y: q.y };
+                    return b.doble ? dobleToque(q) : termina();
+                }
+                toque = null;
+                if (fue === 'pasar') { termina(); if (!hayZoomNativo()) { const dir = direccionSwipe(dx, dy); if (dir) cambiarImagenLightbox(dir); } return; }
+                suelta(cancelado ? { vx: 0, vy: 0 } : velocidad(), null);
+            }
+            zona.addEventListener('pointerup', soltar); zona.addEventListener('pointercancel', soltar); zona.addEventListener('lostpointercapture', soltar);
+            // Si cambia la ventana, la foto acercada se queda dentro de sus límites (salto). Si la foto nueva llega ya acercada
+            // (se pellizcó la anterior mientras cargaba) y no hay dedos, vuelve a 1: lo acercado era la otra.
+            function ajusta(e) {
+                if (s <= 1.01 || !document.getElementById('lightbox').classList.contains('show') || !mide()) return;
+                if (e && e.type === 'load' && !punteros.size) return reposo();
+                const l = lim(s); tx = recorta(tx, l.x); ty = recorta(ty, l.y); pinta();
+            }
+            window.addEventListener('resize', ajusta); img.addEventListener('load', ajusta);
+            // Al abrir, al pasar de foto y al cerrar todo vuelve a 1 (resetZoom llama aquí). Los dedos que quedaban abajo esperan.
+            function reposo() {
+                if (anim) { const a = anim; anim = null; a.cancel(); }
+                para(); s = 1; tx = ty = 0; inicio = null; pellizco = null; bajada = null; toque = null; historia = [];
+                img.style.transform = 'scale(1)'; espera = punteros.size > 0; modo = 'quieto'; clasesDe = '';
+                zona.classList.remove('en-gesto', 'acercada', 'moviendo');
+            }
+            return { reposo: reposo, acercada: () => s > 1.01, tecla: tecla, ultimaVelocidad: () => ultimaV,
+                     estado: () => ({ s: s, tx: tx, ty: ty, vx: vx, vy: vy, modo: espera ? 'esperando' : modo, punteros: punteros.size, bucle: !!raf, animacion: !!anim }) };
         })();
     </script>
     {% if hom and not con_permiso %}<link rel="stylesheet" href="/static/crear/comun.css{% if version_estatica is defined %}?v={{ version_estatica('crear/comun.css') }}{% endif %}">{% endif %}

@@ -486,6 +486,9 @@ class AnotaEdicion:
 # Sin /docs ni /openapi.json: le enseñan todas las rutas a cualquiera.
 app = FastAPI(title="Memorial Digital QR", dependencies=[Depends(guardia)],
               docs_url=None, redoc_url=None, openapi_url=None)
+# La página del homenaje pasa de medio mega; comprimida viaja en una cuarta parte. Solo lo que pesa más de 1 KB.
+from fastapi.middleware.gzip import GZipMiddleware
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 # La última que se agrega queda por fuera: el peso se mira antes que todo lo demás.
 app.add_middleware(AnotaEdicion)
 app.add_middleware(subidas.TopeDePeso)

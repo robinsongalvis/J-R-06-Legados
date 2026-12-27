@@ -106,21 +106,24 @@ def prueba_1_los_textos():
     _ok("palabras técnicas", [p for p in ("audio", "animaci", "activar", "desactivar", "mute") if p in visible.lower()], [])
 
 
-def prueba_2_sin_el_paso_25_es_identica_a_main():
-    """2. La cadena con SIN_VELAS=1 produce la página de main byte a byte (solo donde está el taller con disenio.py)."""
+ANTES_DEL_PASO = "578592b"      # el commit anterior a las velas: main ya las trae desde 4317754
+
+
+def prueba_2_sin_el_paso_25_es_identica_a_la_de_antes():
+    """2. La cadena con SIN_VELAS=1 produce byte a byte la página anterior al paso 25 (commit 578592b; solo donde está el taller con disenio.py)."""
     disenio = _taller("disenio.py")
     if not disenio or not shutil.which("git") or not shutil.which("python3"):
         raise base.Omitida("aquí no está el taller (S/disenio.py) o falta git")
-    de_main = subprocess.run(["git", "-C", base.REPO, "show", "main:templates/perfil.html"], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    if de_main.returncode:
-        raise base.Omitida("este repositorio no tiene la rama main a mano")
+    de_antes = subprocess.run(["git", "-C", base.REPO, "show", ANTES_DEL_PASO + ":templates/perfil.html"], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if de_antes.returncode:
+        raise base.Omitida("este repositorio no tiene a mano el commit " + ANTES_DEL_PASO)
     salida = os.path.join(base.CARPETA, "sin_velas.html")
     hecho = subprocess.run(["python3", disenio], cwd=os.path.dirname(disenio), env=dict(os.environ, SIN_VELAS="1", SALIDA=salida),
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True, timeout=300)
     assert hecho.returncode == 0, hecho.stdout[-800:]
     with open(salida, "rb") as f:
-        _ok("SIN_VELAS=1 idéntica a main", f.read() == de_main.stdout, True)
-    _ok("y la del repositorio es distinta de main (trae las velas)", open(PLANTILLA, "rb").read() == de_main.stdout, False)
+        _ok("SIN_VELAS=1 idéntica a la de antes del paso 25", f.read() == de_antes.stdout, True)
+    _ok("y la del repositorio es distinta (trae las velas)", open(PLANTILLA, "rb").read() == de_antes.stdout, False)
 
 
 def prueba_3_ningun_archivo_de_audio_ni_peticion_de_afuera():
