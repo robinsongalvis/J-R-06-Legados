@@ -416,8 +416,6 @@ def compone(nombres, apellidos="", fechas="", frase="", direccion="", aspecto="c
     gana = max(0, falta_trazo(alto_f, .0866) - gordo_claro) if lineas_f else 0
     trazo_f = dict(engorda=engorda + gana, aire=.012 + 1.6 * (abre(alto_f, FRASE) + gana / (alto_f / letras.alto(FRASE)))) if lineas_f else {}    # la r cursiva casi toca a la que sigue
     salto_f = alto_f * _salto(lineas_f, FRASE, 1.5)
-    if len(lineas_f) > 1:
-        salto_f = alto_f * _salto_escrito(lineas_f, FRASE, salto_f / alto_f, alto_f, separa, trazo_f["engorda"] + gordo_claro, trazo_f["aire"])
     # Los aires de la lámina, llevados a esta placa, que es más bajita: del nombre a los años, al separador, a la frase.
     aires = dict(anos=4.5, raya=4.7, frase=5.25) if p["anos"] else dict(raya=6.8, frase=5.1)
     if not lineas_f:
@@ -427,24 +425,35 @@ def compone(nombres, apellidos="", fechas="", frase="", direccion="", aspecto="c
     fijo = alto_a + (alto_f + salto_f * (len(lineas_f) - 1) if lineas_f else 0)
     libre = lambda k: piso - techo - fijo - sum(aires.values()) * e * k
     # Un nombre muy largo primero se come parte del aire. Por debajo del menor ya no se distingue de la frase.
-    menor = 1.2 * m.frase
-    for poco in (.9, .75, .6):
+    menor, pocos = 1.2 * m.frase, (.9, .75, .6)
+    for poco in pocos:
         cabe = lambda n, salto: libre(poco) / (1 + salto * (n - 1))
         lineas, alto_n, salto = _nombre(p, m, cabe)
         # La tilde de «Ángel» también guarda su distancia del borde y del filete.
         sale = -letras.mide(lineas[0], NOMBRE, 1 / letras.alto(NOMBRE))[1] - 1
         techo = max(m.techo, m.capsula_abajo + sale * alto_n)
         lineas, alto_n, salto = _nombre(p, m, cabe)
-        junto = salto
-        for _ in range(2 if len(lineas) > 1 and alto_n > 0 else 0):     # si por abrirlos se achica, se vuelve a contar
-            salto = _salto_escrito(lineas, NOMBRE, junto, alto_n, separa, **trazo_n(alto_n))
-            alto_n = min(alto_n, cabe(len(lineas), salto))
         if alto_n >= menor:
             break
     if alto_n < 2:                              # más chico, ni engordado llega su trazo a lo que el horno aguanta
         raise Aviso("Este nombre es muy largo y no cabe en la placa.", "nombre")
     if alto_n < menor:
         avisos.append("El nombre es muy largo y sale en letra chica. Se lee mejor " + ("en la de 11 x 15 cm, o " if tamano == "lapida" else "") + "con un solo nombre y un solo apellido.")
+    # Hasta aquí, el reparto aprobado: los renglones, el techo y el aviso ya están decididos. Solo ahora se abren los
+    # renglones que el esmalte juntaría. Si por abrirlos el nombre cae debajo del menor, se le come más aire, con la misma
+    # regla de arriba; y si ni así cabe, se achica. Nunca crece ni cambia cómo se parte, que es lo que pasaba cuando se
+    # abrían antes de escoger: la vuelta siguiente volvía a repartir con más campo.
+    if len(lineas_f) > 1:
+        salto_f = alto_f * _salto_escrito(lineas_f, FRASE, salto_f / alto_f, alto_f, separa, trazo_f["engorda"] + gordo_claro, trazo_f["aire"])
+        fijo = alto_a + alto_f + salto_f * (len(lineas_f) - 1)
+    junto, aprobado = salto, alto_n
+    for poco in pocos[pocos.index(poco):]:
+        alto_n = aprobado
+        for _ in range(2):                      # si por abrirlos se achica, cambia su trazo y se vuelve a contar
+            salto = _salto_escrito(lineas, NOMBRE, junto, alto_n, separa, **trazo_n(alto_n))
+            alto_n = min(alto_n, cabe(len(lineas), salto))
+        if alto_n >= menor:
+            break
     usa = alto_n * (1 + salto * (len(lineas) - 1))
     sobra = piso - techo - fijo - usa
     k = min(sobra / (sum(aires.values()) * e), 1.3)

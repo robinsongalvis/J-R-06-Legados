@@ -139,6 +139,8 @@ def prueba_la_pantalla():
         assert ("solo lo abre la familia" in r.text) == (not a_la_vista), quien
         assert ("está en pausa" in r.text) == (estado in ("en_pausa", "vencido")) and "suspendid" not in r.text and "vencid" not in r.text, quien
         assert ("dejarle un mensaje: https" in r.text) == a_la_vista, quien
+        # El iPhone que no sabe compartir abre otra pestaña con el archivo que ya tiene, nunca con la dirección del servidor.
+        assert ("window.open(listo.pestana, '_blank')" in r.text) == ('data-hace="imagen"' in r.text) and "target: '_blank'" not in r.text, quien
         assert "qrserver" not in r.text and "unpkg" not in r.text and "http://" not in r.text.replace("http://www.w3.org", "")
 
 
@@ -317,8 +319,9 @@ def prueba_68_la_direccion_es_la_del_sitio():
         m.codigo_para_papel.cache_clear()
         pagina = c.get(f"/perfil/{h.identificador}", headers=otro)
         # En el computador de quien programa va la dirección con que se abrió, aunque la escriban en mayúsculas o con usuario.
-        suyas = vistas[:]
-        for host, local in (("LOCALHOST:8000", "http://localhost:8000"), ("alguien@127.0.0.1", "http://127.0.0.1")):
+        # Con el esquema de la petición: el cliente de base.py habla https.
+        suyas, esquema = vistas[:], c.base_url.scheme
+        for host, local in (("LOCALHOST:8000", f"{esquema}://localhost:8000"), ("alguien@127.0.0.1", f"{esquema}://127.0.0.1")):
             assert c.get(f"/api/qr/{h.identificador}/vista", headers={"Host": host}).status_code == 200, host
             assert vistas.pop() == f"{local}/q/{codigo}", host
         assert vistas == suyas
@@ -352,6 +355,49 @@ def _entre_renglones(vueltas_arriba, vueltas_abajo):
     techo, piso = min(y for _, y in abajo) - .5, max(y for _, y in arriba) + .5
     abajo = [p for p in abajo if p[1] < piso]
     return min([9] + [((x - a) ** 2 + (y - b) ** 2) ** .5 for x, y in arriba if y > techo for a, b in abajo if abs(x - a) < 1])
+
+
+def prueba_abrir_los_renglones_no_cambia_el_reparto():
+    """Abrir los renglones que el esmalte juntaría va después del reparto aprobado: los mismos renglones, la frase y los
+    años del mismo tamaño, los mismos avisos, y el nombre nunca más grande. Si cae debajo del menor se come aire antes de
+    achicarse, así que no baja del menor mientras el aire alcance; en estas personas queda por encima del 90 %."""
+    m, visto, abiertas, chico = base.sitio(), [], 0, 1
+    de_verdad = m.placa._nombre
+
+    def anota(*a, **k):
+        r = de_verdad(*a, **k)
+        visto.append(r[0])
+        return r
+    sin_abrir = lambda lineas, letra, menor, *a, **k: menor         # el salto aprobado, que no sabe del engorde
+
+    def compone(abre, *persona):
+        del visto[:]
+        with base.cambia(m.placa, _nombre=anota, **({} if abre else {"_salto_escrito": sin_abrir})):
+            h = m.placa.compone(*persona)
+        return visto[-1], h["cotas"], h["avisos"]
+    personas = (("José Luis", "Pérez Jaimes", "Siempre en nuestro corazón, papá, y en cada rincón de la casa"),
+                ("Dora Inés", "Duarte Güiza", "Descansa en paz, que aquí te seguimos queriendo igual"),
+                ("Tomás", "Villamizar Villamizar Villamizar", "Fue bueno, fue alegre, fue nuestro y lo será toda la vida; aquí lo esperamos."),
+                ("Blanca Cecilia de las Mercedes", "Quiñónez Bohórquez viuda de Argüello", "Madre, abuela y bisabuela: gracias por tanto amor"),
+                ("Ángela Ágata", "Ángulo Ágreda", "Ángel que vuelas alto, cuídanos siempre desde el cielo"),
+                ("Luis Eduardo", "Aute Jiménez de la Espriella", "Trabajó la tierra y la tierra le respondió"),
+                ("Nohora", "Páez", "Con el amor de tus hijos Jorge, Gloria y Jhon Fredy"),
+                ("Concepción", "Echeverri de Echavarría", "Lo que hicimos juntos nadie nos lo quita, viejo querido"))
+    for aspecto in ("oscura", "clara"):
+        for tamano in m.placa.ASPECTOS[aspecto].tamanos:
+            for nombres, apellidos, frase in personas:
+                persona = nombres, apellidos, "1940 - 2020", frase, "https://j-r-legados.onrender.com/q/rbvc27", aspecto, tamano
+                (lineas, cotas, avisos), (aprobadas, de_antes, avisaba) = compone(True, *persona), compone(False, *persona)
+                quien = aspecto, tamano, nombres, apellidos
+                assert lineas == aprobadas and avisos == avisaba, (quien, lineas, aprobadas, avisos, avisaba)
+                for papel, c in de_antes.items():
+                    if "mayuscula" in c:
+                        queda = cotas[papel]["mayuscula"] / c["mayuscula"]
+                        assert (.9 - 1e-9 <= queda <= 1 + 1e-9) if papel.startswith("nombre") else abs(queda - 1) < 1e-9, (quien, papel, queda)
+                        chico = min(chico, queda)
+                abiertas += any(abs(cotas[p]["base"] - c["base"]) > 1e-6 for p, c in de_antes.items() if "base" in c)
+    assert abiertas >= 8, abiertas
+    print(f"           {abiertas} placas abiertas de {4 * len(personas)}; el nombre queda como poco al {100 * chico:.1f} %")
 
 
 def prueba_un_renglon_no_toca_al_de_abajo():

@@ -256,8 +256,8 @@ html.con-teclado .espera .placa { transition-delay: 0s; }
                 <fieldset class="grupo">
                     <legend>¿De qué tamaño?</legend>
                     <div class="opciones">
-                        <label><input class="solo-lectores" type="radio" name="tamano" value="lapida" checked><span class="cara"><span class="dibujito"><i></i></span><span><b>9&nbsp;x&nbsp;12&nbsp;cm</b><small>Opción compacta</small></span></span></label>
-                        <label><input class="solo-lectores" type="radio" name="tamano" value="piso"><span class="cara"><span class="dibujito grande"><i></i></span><span><b>11&nbsp;x&nbsp;15&nbsp;cm</b><small>Tamaño recomendado</small></span></span></label>
+                        <label><input class="solo-lectores" type="radio" name="tamano" value="lapida" checked><span class="cara"><span class="dibujito"><i></i></span><span><b>9&nbsp;x&nbsp;12&nbsp;cm</b><small>Compacta</small></span></span></label>
+                        <label><input class="solo-lectores" type="radio" name="tamano" value="piso"><span class="cara"><span class="dibujito grande"><i></i></span><span><b>11&nbsp;x&nbsp;15&nbsp;cm</b><small>Se lee desde más lejos</small></span></span></label>
                     </div>
                     <p class="para-que" id="sobre_la_medida" aria-live="polite" hidden></p>
                 </fieldset>
@@ -492,10 +492,16 @@ html.con-teclado .espera .placa { transition-delay: 0s; }
         const que = b.dataset.hace, dice = DICE[que.split('?')[0]], url = direccion(que), estado = $('.estado', b.parentElement);
         $$('.estado').forEach(p => { p.textContent = ''; p.classList.remove('mal'); });
         const di = (texto, esMalo) => { estado.textContent = texto; estado.classList.toggle('mal', !!esMalo); };
-        // Un iPhone que no sabe compartir archivos los abre en otra pestaña, donde está su botón de Compartir. Solo si ya
-        // llegó: si falla, en esa pestaña saldría un renglón de programa.
-        const seAbre = esIphone && !comparte;
-        if (seAbre && (hechos.get(url) || {}).archivo) { enlace(url, { target: '_blank', rel: 'noopener' }); di(dice.abre); return; }
+        // Un iPhone que no sabe compartir archivos los abre en otra pestaña, donde está su botón de Compartir. Con el
+        // archivo que ya se tiene, no con la dirección del servidor: la pestaña lo volvería a pedir, y una falla saldría
+        // ahí como un renglón de programa. Y solo si ya llegó: la pestaña abre en el toque, no después de una espera.
+        const seAbre = esIphone && !comparte, listo = hechos.get(url);
+        if (seAbre && listo && listo.archivo) {
+            listo.pestana = listo.pestana || URL.createObjectURL(listo.archivo);
+            const abrio = window.open(listo.pestana, '_blank');          // null si el navegador no la dejó abrir
+            di(abrio ? dice.abre : 'No se abrió. Toca otra vez.', !abrio);
+            return;
+        }
         ocupada = true;
         const demora = setTimeout(() => { b.classList.add('preparando'); $('#acciones').classList.add('ocupada'); di('Preparando, espera un momento.'); }, 250);
         try {
