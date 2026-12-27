@@ -194,6 +194,10 @@ def prueba_1_los_textos_de_la_seccion_y_de_las_experiencias():
         {"icono": "fa-dove", "titulo": "Su partida", "fecha": "2020", "detalle": "En 2026 se cumplen 6 años de su partida", "nota": ""}])
     _ok("mes y año", _fila(filas(recuerda("septiembre de 1951 – 9 de setiembre de 2024", D(2026, 6, 1)), D(2026, 6, 1)), "Su nacimiento")["fecha"], "septiembre de 1951")
     _ok("se cumple un año", _fila(filas(recuerda("1954 al 2025", D(2026, 6, 1)), D(2026, 6, 1)), "Su partida")["detalle"], "En 2026 se cumple un año de su partida")
+    # Partió este mismo año: pudo cumplir años antes de partir, así que no se dice «cumpliría»; el año anterior sí
+    _ok("solo años, partió este año", [(x["titulo"], x["detalle"]) for x in filas(recuerda("1954 al 2026", D(2026, 6, 1)), D(2026, 6, 1))],
+        [("Su nacimiento", ""), ("Su partida", "")])
+    _ok("solo años, partió el año pasado", _fila(filas(recuerda("1954 al 2025", D(2026, 6, 1)), D(2026, 6, 1)), "Su nacimiento")["detalle"], "En 2026 cumpliría 72 años")
     # Caen juntos: manda la partida y nombra el nacimiento
     d = recuerda("3 de junio de 1950 - 3 de junio de 2023", D(2026, 6, 3))
     f = frases(d, nombre, {})
@@ -372,11 +376,11 @@ def prueba_5_los_tres_campos_con_cada_papel():
     # Lo que se rechaza, con la frase del contrato
     h = siembra("publicado", **CON_CLAVE)
     c = con_clave(h)
-    dice(c.patch(f"/api/homenajes/{h.identificador}", json={"mensaje_aniversario": "a" * 301}), 400, "Sobra 1 letra.")
-    dice(c.patch(f"/api/homenajes/{h.identificador}", json={"mensaje_cumpleanos": "a" * 305}), 400, "Sobran 5 letras.")
+    dice(c.patch(f"/api/homenajes/{h.identificador}", json={"mensaje_aniversario": "a" * 201}), 400, "Sobra 1 letra.")
+    dice(c.patch(f"/api/homenajes/{h.identificador}", json={"mensaje_cumpleanos": "a" * 205}), 400, "Sobran 5 letras.")
     dice(c.patch(f"/api/homenajes/{h.identificador}", json={"conmemoraciones": "si"}), 400, p.GENERAL)
     dice(c.patch(f"/api/homenajes/{h.identificador}", json={"conmemoraciones": None}), 400, p.GENERAL)
-    dice(c.patch(f"/api/homenajes/{h.identificador}", json={"mensaje_aniversario": "a" * 300}), 200)
+    dice(c.patch(f"/api/homenajes/{h.identificador}", json={"mensaje_aniversario": "a" * 200}), 200)
     dice(c.patch(f"/api/homenajes/{h.identificador}", json={"mensaje_aniversario": " Te ​extrañamos\n mucho "}), 200)
     _ok("una línea limpia", base.fila(h.id).mensaje_aniversario, "Te extrañamos mucho")
     suyo = dice(c.get(f"/api/homenajes/{h.identificador}"), 200)

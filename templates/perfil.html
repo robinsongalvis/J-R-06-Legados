@@ -1463,7 +1463,7 @@
                 {% for g in conm.frases.gestos %}
                 {% if g == 'vela' %}<button type="button" class="btn-candle conmemora-vela{% if not loop.first %} segundo{% endif %}" onclick="Conmemora.vela(this)"{% if not conm.velas_caben %} disabled{% endif %}><i class="fas fa-fire candle-icon" aria-hidden="true"></i><span>Encender una vela</span></button>
                 {% elif g == 'flor' %}<button type="button" class="btn-elegant conmemora-flor{% if not loop.first %} segundo{% endif %}" onclick="Conmemora.flor(this)"{% if not conm.velas_caben %} disabled{% endif %}><i class="fas fa-spa" aria-hidden="true"></i><span>Dejar una flor</span></button>
-                {% else %}<button type="button" class="btn-elegant conmemora-recuerdo{% if not loop.first %} segundo{% endif %}" onclick="Conmemora.recuerdo(this)"{% if not conm.velas_caben %} disabled{% endif %}><i class="fas fa-pen-fancy" aria-hidden="true"></i><span>Escribir un recuerdo</span></button>{% endif %}
+                {% else %}<button type="button" class="btn-elegant conmemora-recuerdo{% if not loop.first %} segundo{% endif %}" onclick="Conmemora.recuerdo(this)"{% if not conm.velas_caben %} disabled{% endif %}><i class="fas fa-pen-fancy" aria-hidden="true"></i><span>Dejar un recuerdo</span></button>{% endif %}
                 {% endfor %}
             </div>
             <button type="button" class="btn-elegant segundo conmemora-entrar" id="btnConmemoraEntrar" onclick="Conmemora.cierra()">Entrar al homenaje</button>
@@ -1565,7 +1565,7 @@
                 {% for g in conm.frases.gestos %}
                 {% if g == 'vela' %}<button type="button" class="btn-candle conmemora-vela{% if not loop.first %} segundo{% endif %}" onclick="Conmemora.vela(this)"{% if not conm.velas_caben %} disabled{% endif %}><i class="fas fa-fire candle-icon" aria-hidden="true"></i><span>Encender una vela</span></button>
                 {% elif g == 'flor' %}<button type="button" class="btn-elegant conmemora-flor{% if not loop.first %} segundo{% endif %}" onclick="Conmemora.flor(this)"{% if not conm.velas_caben %} disabled{% endif %}><i class="fas fa-spa" aria-hidden="true"></i><span>Dejar una flor</span></button>
-                {% else %}<button type="button" class="btn-elegant conmemora-recuerdo{% if not loop.first %} segundo{% endif %}" onclick="Conmemora.recuerdo(this)"{% if not conm.velas_caben %} disabled{% endif %}><i class="fas fa-pen-fancy" aria-hidden="true"></i><span>Escribir un recuerdo</span></button>{% endif %}
+                {% else %}<button type="button" class="btn-elegant conmemora-recuerdo{% if not loop.first %} segundo{% endif %}" onclick="Conmemora.recuerdo(this)"{% if not conm.velas_caben %} disabled{% endif %}><i class="fas fa-pen-fancy" aria-hidden="true"></i><span>Dejar un recuerdo</span></button>{% endif %}
                 {% endfor %}
             </div>
             <button type="button" class="conmemora-volver" id="btnConmemoraVolver" hidden onclick="Conmemora.abre()">Volver a verlo</button>
@@ -6915,7 +6915,7 @@
                 const ahora = interruptor.getAttribute('aria-checked') !== 'true';
                 interruptor.setAttribute('aria-checked', String(ahora)); si.textContent = ahora ? 'Sí' : 'No';
             } }, [n('span', 'Recordar estas fechas todos los años'), si]);
-            const unaLinea = que => ({ type: 'text', maxlength: '300', autocomplete: 'off', autocapitalize: 'sentences', placeholder: FABRICA[que], value: puesto['mensaje_' + que] });
+            const unaLinea = que => ({ type: 'text', maxlength: '200', autocomplete: 'off', autocapitalize: 'sentences', placeholder: FABRICA[que], value: puesto['mensaje_' + que] });
             const aniv = F.campo('Lo que leerán el día de su partida', 'input', Object.assign(unaLinea('aniversario'), { enterkeyhint: 'next' }));
             const cumple = F.campo('Lo que leerán el día de su cumpleaños', 'input', Object.assign(unaLinea('cumpleanos'), { enterkeyhint: 'done' }));
             const e = F.caja();

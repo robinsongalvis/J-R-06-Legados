@@ -1916,7 +1916,7 @@ PASOS = ("nombre", "nacio", "fallecio", "foto", "mas-fotos", "frase", "historia"
 # Letras que caben en cada texto. En los de antes hay historias largas que nadie va a recortar.
 CABEN_FAMILIA = {"nombre": 120, "fechas": 60, "biografia": 8000, "en_memoria_de": 120, "cancion_favorita": 200}
 CABEN_DE_ANTES = {"nombre": 120, "fechas": 60, "biografia": 40000, "en_memoria_de": 40000, "cancion_favorita": 40000}
-CABE_MENSAJE_FECHA = 300        # lo que la familia escribe para el día de la partida y el del cumpleaños, en los dos tipos
+CABE_MENSAJE_FECHA = 200        # lo que la familia escribe para el día de la partida y el del cumpleaños, en los dos tipos; con 300 el velo no cabía en 390x844
 DE_LA_FAMILIA = [Depends(freno_familia)]
 
 

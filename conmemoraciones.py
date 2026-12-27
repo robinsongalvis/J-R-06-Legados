@@ -284,7 +284,9 @@ def filas(dato, hoy):
             detalle = f"{_cuando(n['faltan'])} cumpliría {_anios(n['cumple'])}" if edad != 0 and n.get("cumple") is not None and not partio_hoy else ""
             lista.append(_fila("fa-sun", "Su cumpleaños", _dia_mes(mes, dia), detalle))
         else:
-            detalle = f"En {hoy.year} cumpliría {_anios(n['este_anio'])}" if edad != 0 and n["este_anio"] is not None else ""
+            # Si partió este mismo año pudo haber cumplido antes de partir: no se inventa un «cumpliría».
+            partio_este_anio = bool(f) and f["fecha"][0] == hoy.year
+            detalle = f"En {hoy.year} cumpliría {_anios(n['este_anio'])}" if edad != 0 and n["este_anio"] is not None and not partio_este_anio else ""
             lista.append(_fila("fa-sun", "Su nacimiento", _mes_anio(anio, mes), detalle))
     if f:
         anio, mes, dia = f["fecha"]

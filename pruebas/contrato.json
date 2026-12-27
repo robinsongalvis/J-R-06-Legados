@@ -12,7 +12,7 @@
     "Las rutas de hoy que no están en esta lista no cambian su entrada ni su respuesta, pero la guardia y los errores comunes también valen para ellas. /docs, /redoc y /openapi.json contestan 404.",
     "POST /api/homenajes/{identificador}/enlace también recibe, si quiere, {\"llave\": 32 hexadecimales}: la llave nueva la pone el celular y, si la respuesta se pierde, ya la tiene.",
     "Un null del ejemplo puede traer un valor en otro momento: ver la tabla de cada objeto en ESPEC_SERVIDOR.md.",
-    "Fechas para recordar (27 dic 2026): PATCH /api/homenajes/{identificador} recibe también mensaje_aniversario, mensaje_cumpleanos (300 letras) y conmemoraciones (true/false); GET los devuelve. POST /dejar_mensaje/{identificador} recibe flor y una; POST /api/encender_vela/{identificador} recibe, si quiere, {\"una\": ...}. Sin rutas nuevas."
+    "Fechas para recordar (27 dic 2026): PATCH /api/homenajes/{identificador} recibe también mensaje_aniversario, mensaje_cumpleanos (200 letras) y conmemoraciones (true/false); GET los devuelve. POST /dejar_mensaje/{identificador} recibe flor y una; POST /api/encender_vela/{identificador} recibe, si quiere, {\"una\": ...}. Sin rutas nuevas."
   ],
   "errores_comunes": {
     "cualquiera": [
@@ -286,7 +286,7 @@
         {
           "codigo": 400,
           "detail": "Sobran {n} letras.",
-          "cuando": "más de 60 en fechas; más de 300 en mensaje_aniversario o mensaje_cumpleanos"
+          "cuando": "más de 60 en fechas; más de 200 en mensaje_aniversario o mensaje_cumpleanos"
         },
         {
           "codigo": 400,
@@ -329,7 +329,7 @@
         "retirado",
         "permiso_para_cambiar"
       ],
-      "nota": "Se manda solo lo que cambió. Fechas para recordar: mensaje_aniversario y mensaje_cumpleanos son una línea de hasta 300 letras (vacío vuelve al texto de fábrica); conmemoraciones true o false enciende o apaga la sección. Vale en los de familia y en los de antes."
+      "nota": "Se manda solo lo que cambió. Fechas para recordar: mensaje_aniversario y mensaje_cumpleanos son una línea de hasta 200 letras (vacío vuelve al texto de fábrica); conmemoraciones true o false enciende o apaga la sección. Vale en los de familia y en los de antes."
     },
     {
       "metodo": "PUT",
