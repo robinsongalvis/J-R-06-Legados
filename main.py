@@ -59,6 +59,16 @@ def ahora_colombia():
     """El instante actual en Colombia. Úsalo para saber en qué día estamos."""
     return datetime.datetime.now(ZONA_COLOMBIA)
 
+# Solo donde se prueba: ver un aniversario sin esperar al año que viene. En Render no existe ALLOW_INSECURE_DEV_AUTH.
+_HOY_FIJO = None
+if os.getenv("ALLOW_INSECURE_DEV_AUTH", "false").lower() == "true" and os.getenv("HOY_DE_PRUEBA"):
+    _HOY_FIJO = datetime.date.fromisoformat(os.environ["HOY_DE_PRUEBA"])
+    print(f"ATENCION: el dia de hoy esta fijado en {_HOY_FIJO} (HOY_DE_PRUEBA)", flush=True)
+
+def dia_de_hoy():
+    """El día de Colombia para lo que se recuerda. Se calcula en cada llamada: así una prueba puede cambiar ahora_colombia."""
+    return _HOY_FIJO or ahora_colombia().date()
+
 def fecha_colombia_str(fecha, formato="%d/%m/%Y", vacio=""):
     """Formatea una fecha guardada en UTC con el día que le corresponde acá."""
     local = a_hora_colombia(fecha)
@@ -214,6 +224,7 @@ cloudinary.config(
 )
 
 import arbol
+import conmemoraciones
 import creacion
 import cuadro
 import database
@@ -1510,6 +1521,11 @@ class RenovarDatos(Escrito):
 class MensajeNuevo(Escrito):
     autor: str
     texto: str
+    flor: bool = False           # con flor, el texto puede ir vacío
+    una: str = ""                # señal del aparato contra el recuerdo doble cuando se pierde la respuesta
+
+class UnaSenal(Escrito):
+    una: str = ""
 
 class MomentoNuevo(Escrito):
     anio: str = ""
@@ -1594,6 +1610,10 @@ class HomenajeCambios(DeLaFamilia):
     contacto_nombre: str = ""
     contacto_telefono: str = ""
     plan: str = ""
+    # Fechas para recordar: lo que se lee el día de la partida y el del cumpleaños, y si la sección se muestra.
+    mensaje_aniversario: str = ""
+    mensaje_cumpleanos: str = ""
+    conmemoraciones: StrictBool = True
 
 class ClaveNueva(DeLaFamilia):
     clave: str
@@ -1896,6 +1916,7 @@ PASOS = ("nombre", "nacio", "fallecio", "foto", "mas-fotos", "frase", "historia"
 # Letras que caben en cada texto. En los de antes hay historias largas que nadie va a recortar.
 CABEN_FAMILIA = {"nombre": 120, "fechas": 60, "biografia": 8000, "en_memoria_de": 120, "cancion_favorita": 200}
 CABEN_DE_ANTES = {"nombre": 120, "fechas": 60, "biografia": 40000, "en_memoria_de": 40000, "cancion_favorita": 40000}
+CABE_MENSAJE_FECHA = 300        # lo que la familia escribe para el día de la partida y el del cumpleaños, en los dos tipos
 DE_LA_FAMILIA = [Depends(freno_familia)]
 
 
@@ -1983,6 +2004,8 @@ def datos_homenaje(request: Request, perfil, db) -> dict:
         "fechas": perfil.fechas or "", "biografia": perfil.biografia or "",
         "en_memoria_de": perfil.en_memoria_de or "", "cancion_favorita": perfil.cancion_favorita or "",
         "paso": perfil.paso or "",
+        "mensaje_aniversario": perfil.mensaje_aniversario or "", "mensaje_cumpleanos": perfil.mensaje_cumpleanos or "",
+        "conmemoraciones": _conmemora_activa(perfil),
         "foto_perfil": _foto_propia(perfil), "portadas": _portadas_propias(perfil),
         "galeria": [{"id": foto.id, "url": foto.url_foto} for foto in fotos],
         "audio_voz": perfil.audio_voz or "", "autorizacion": None,
@@ -2095,6 +2118,10 @@ def _textos_nuevos(perfil, datos: HomenajeCambios, vino: set) -> dict:
     for campo in ("biografia", "en_memoria_de", "cancion_favorita"):
         if campo in vino:
             valores[campo] = _parrafos(getattr(datos, campo))
+    for campo in ("mensaje_aniversario", "mensaje_cumpleanos"):
+        if campo in vino:
+            valores[campo] = creacion.texto_limpio(getattr(datos, campo))
+            _revisar_largo(valores[campo], CABE_MENSAJE_FECHA)
     for campo in caben:
         _revisar_largo(valores.get(campo, ""), caben[campo])
     return valores
@@ -2116,6 +2143,8 @@ def cambiar_homenaje(datos: HomenajeCambios, request: Request):
         if datos.paso not in PASOS:
             raise _mal(NO_SE_LEYO)
         valores["paso"] = datos.paso
+    if "conmemoraciones" in vino:
+        valores["conmemoraciones"] = 1 if datos.conmemoraciones else 0
     if "plan" in vino and (datos.plan not in planes.PLANES or not planes.para_elegir()):
         raise _mal(NO_SE_LEYO)
     for campo, caben in (("contacto_nombre", 120), ("contacto_telefono", 30)):
@@ -2645,6 +2674,30 @@ TOPE_MENSAJES_HOMENAJE = max(1, _entero_env("TOPE_MENSAJES_HOMENAJE", 60))
 TOPE_MENSAJES_DIA = max(1, _entero_env("TOPE_MENSAJES_DIA", 500))
 
 
+# Contra la flor o la vela doble cuando se pierde la respuesta: la página manda una señal suya
+# (`una`) y, si la misma vuelve en menos de 10 minutos, se contesta igual sin guardar otra vez.
+_SENAL = re.compile(r"[a-z0-9]{8,32}")
+_senales = {}                   # (qué, homenaje, señal) -> cuándo se guardó
+_senales_candado = threading.Lock()
+
+
+def _ya_llego(que: str, perfil_id: int, una: str) -> bool:
+    """Si esa misma señal del aparato ya se guardó. Una señal mal formada no cuenta."""
+    if not _SENAL.fullmatch(una or ""):
+        return False
+    ahora = time.time()
+    with _senales_candado:
+        for clave in [c for c, t in _senales.items() if ahora - t > 600]:
+            del _senales[clave]
+        return (que, perfil_id, una) in _senales
+
+
+def _anotar_senal(que: str, perfil_id: int, una: str):
+    if _SENAL.fullmatch(una or ""):
+        with _senales_candado:
+            _senales[(que, perfil_id, una)] = time.time()
+
+
 def _freno_de_visitas(request: Request, que: str, perfil_id: int):
     """En un entierro todos comparten la señal: por conexión caben muchos, y el homenaje tiene su propio tope."""
     rate_limit_check(request, que, max_calls=TOPE_MENSAJES_CONEXION, window=60)
@@ -2659,18 +2712,25 @@ def _freno_de_visitas(request: Request, que: str, perfil_id: int):
 def dejar_mensaje(identificador: str, mensaje: MensajeNuevo, request: Request, tareas: BackgroundTasks, db: Session = Depends(get_db)):
     perfil = db.query(database.PerfilDifunto).filter(database.PerfilDifunto.identificador == identificador).first()
     if not perfil: raise HTTPException(status_code=404)
+    texto = recortar_en_palabra(mensaje.texto, LARGO_RECUERDO)
+    # Con una flor el texto puede ir vacío. Sin ella, la misma frase que ya dice la página.
+    if not texto and not mensaje.flor:
+        raise _mal("Escribe un mensaje, aunque sea corto.")
+    if _ya_llego("flor", perfil.id, mensaje.una):
+        return {"mensaje": "Recuerdo guardado"}
     _freno_de_visitas(request, "dejar_mensaje", perfil.id)
     # Por minuto no basta: en un día alguien alcanzaría a poner miles, y la familia los borra de uno en uno.
     ayer, Mensaje = datetime.datetime.utcnow() - datetime.timedelta(days=1), database.MensajeRecuerdo
     if db.query(Mensaje).filter(Mensaje.perfil_id == perfil.id, Mensaje.fecha_creacion > ayer).count() >= TOPE_MENSAJES_DIA:
         raise HTTPException(status_code=429, detail="Hoy ya llegaron muchos mensajes a este homenaje. Inténtalo mañana.")
-    nuevo_msj = database.MensajeRecuerdo(autor=mensaje.autor[:80], texto=recortar_en_palabra(mensaje.texto, LARGO_RECUERDO), perfil_id=perfil.id)
+    nuevo_msj = database.MensajeRecuerdo(autor=mensaje.autor[:80], texto=texto, flor=1 if mensaje.flor else 0, perfil_id=perfil.id)
     db.add(nuevo_msj)
     # El aviso sale despues de responder: si el correo tarda o falla, el visitante
     # ya vio su recuerdo guardado. Se anota antes de guardar: leer el homenaje después
     # volvería a tomar la base, y no la soltaría hasta que saliera el correo.
-    tareas.add_task(notificaciones.avisar_nuevo_recuerdo, perfil.id, "mensaje", mensaje.autor, mensaje.texto)
+    tareas.add_task(notificaciones.avisar_nuevo_recuerdo, perfil.id, "flor" if mensaje.flor else "mensaje", mensaje.autor, texto)
     registrar_interaccion(perfil, db)
+    _anotar_senal("flor", perfil.id, mensaje.una)
     return {"mensaje": "Recuerdo guardado"}
 
 @app.post("/likear_mensaje/{mensaje_id}")
@@ -2736,9 +2796,13 @@ def eliminar_momento(momento_id: int, request: Request, db: Session = Depends(ge
     return {"mensaje": "Momento eliminado"}
 
 @app.post("/api/encender_vela/{identificador}")
-def encender_vela(identificador: str, request: Request, db: Session = Depends(get_db)):
+def encender_vela(identificador: str, request: Request, datos: Optional[UnaSenal] = None, db: Session = Depends(get_db)):
     perfil = db.query(database.PerfilDifunto).filter(database.PerfilDifunto.identificador == identificador).first()
     if not perfil: raise HTTPException(status_code=404, detail="Perfil no encontrado")
+    # El cuerpo es opcional: la página de siempre no manda ninguno.
+    una = datos.una if datos else ""
+    if _ya_llego("vela", perfil.id, una):
+        return {"velas": perfil.velas or 0}
     _freno_de_visitas(request, "vela", perfil.id)
     if perfil.velas is None: perfil.velas = 0
     perfil.velas += 1
@@ -2758,6 +2822,7 @@ def encender_vela(identificador: str, request: Request, db: Session = Depends(ge
     ))
 
     registrar_interaccion(perfil, db)
+    _anotar_senal("vela", perfil.id, una)
     return {"velas": perfil.velas}
 
 @app.post("/api/likear_foto/{foto_id}")
@@ -2993,6 +3058,34 @@ def obtener_mapa_coords(identificador: str, request: Request, db: Session = Depe
         "descripcion": getattr(perfil, 'mapa_descripcion', '') or '',
     }
 
+def _conmemora_activa(perfil) -> bool:
+    """La sección de fechas se muestra salvo que la familia la apague. Los de antes la tienen encendida."""
+    return perfil.conmemoraciones is None or perfil.conmemoraciones != 0
+
+
+def _conmemora(perfil, nombre: str, hoy: datetime.date, quien: str) -> dict:
+    """Lo que la página recibe sobre las fechas para recordar: siempre un diccionario, nunca None.
+
+    Se calcula al abrir, con el día de Colombia: no se guarda nada, así sirve igual para los
+    homenajes de antes y un aniversario no puede salir dos veces. El aviso a la familia solo
+    va a quien puede cambiar el homenaje.
+    """
+    de_familia, activa = perfil.creado_por == "familia", _conmemora_activa(perfil)
+    # En los que hace la familia, una sola fecha quiere decir que nació y partió ese día. En los de antes no se adivina.
+    dato = conmemoraciones.recuerda(perfil.fechas, hoy, una_vale_por_dos=de_familia)
+    que_hoy = dato["hoy"] if (dato and activa) else None
+    mensajes = {"aniversario": perfil.mensaje_aniversario or "", "cumpleanos": perfil.mensaje_cumpleanos or ""}
+    return {
+        "activa": activa, "hoy_fecha": hoy.isoformat(), "hay_fechas": dato is not None, "hoy": que_hoy,
+        "tambien_cumple": bool(dato and dato.get("tambien_cumple")),
+        "frases": conmemoraciones.frases(dato, nombre, mensajes) if que_hoy else None,
+        "filas": conmemoraciones.filas(dato, hoy),
+        "aviso_familia": conmemoraciones.aviso(perfil.fechas, hoy, de_familia) if quien else "",
+        "mensaje_aniversario": mensajes["aniversario"], "mensaje_cumpleanos": mensajes["cumpleanos"],
+        "velas_caben": creacion.a_la_vista(perfil) or not de_familia,
+    }
+
+
 # 🎬 CONSTRUCCIÓN DE LA VISTA PRINCIPAL 🎬
 @app.get("/perfil/{identificador}", response_class=HTMLResponse)
 def ver_perfil(request: Request, identificador: str, db: Session = Depends(get_db)):
@@ -3046,14 +3139,10 @@ def ver_perfil(request: Request, identificador: str, db: Session = Depends(get_d
     foto_mas_recordada = max(fotos_feed, key=lambda f: f["likes"]) if fotos_feed and total_corazones_galeria > 0 else None
 
     # Un campo nulo en la base salía escrito como "None", o tumbaba la página.
-    mensajes_feed = [{"id": m.id, "autor": m.autor or "", "texto": m.texto or "", "fecha": fecha_colombia_str(m.fecha_creacion), "likes": m.likes or 0} for m in reversed(perfil.mensajes)]
+    mensajes_feed = [{"id": m.id, "autor": m.autor or "", "texto": m.texto or "", "fecha": fecha_colombia_str(m.fecha_creacion), "likes": m.likes or 0,
+                      "flor": bool(m.flor)} for m in reversed(perfil.mensajes)]
     momentos_feed = [{"id": m.id, "anio": m.anio or "", "titulo": m.titulo or "", "descripcion": m.descripcion or "", "icono": obtener_icono_momento(m.titulo or "")} for m in perfil.momentos]
     momentos_feed.sort(key=lambda x: parse_date_for_sorting(x["anio"])) # ✅ CRONOLOGÍA AUTOMÁTICA
-
-    # Aniversario que cae hoy, si hay alguno. Sale de los momentos que ya tenemos:
-    # son el único contenido con fechas de hace décadas, así que es lo único que
-    # puede decir "hace 40 años" en una plataforma que lleva meses en pie.
-    efemeride = efemeride_del_dia(momentos_feed, ahora_colombia().date())
 
     # En los de familia no se pone un retrato gris ni un paisaje ajeno: la página pinta las iniciales.
     familia = perfil.creado_por == "familia"
@@ -3073,6 +3162,15 @@ def ver_perfil(request: Request, identificador: str, db: Session = Depends(get_d
     # formulario y salían en la vista previa del enlace como "Javier Galvis ."
     nombre_limpio = (perfil.nombre or "").strip()
     fechas_limpias = (perfil.fechas or "").strip()
+
+    # Lo que se recuerda hoy sale de las fechas de nacimiento y de partida, nunca de cuándo se creó.
+    hoy = dia_de_hoy()
+    conmemora = _conmemora(perfil, nombre_limpio, hoy, _quien_mira(request, perfil))
+    # Aniversario que cae hoy, si hay alguno. Sale de los momentos que ya tenemos:
+    # son el único contenido con fechas de hace décadas, así que es lo único que
+    # puede decir "hace 40 años" en una plataforma que lleva meses en pie.
+    # El día del aniversario o del cumpleaños se calla: diría «Un día como hoy» dos veces en la misma pantalla.
+    efemeride = None if (conmemora["activa"] and conmemora["hoy"]) else efemeride_del_dia(momentos_feed, hoy)
 
     # La descripción de la vista previa: si la familia escribió su dedicatoria,
     # esa dice mucho más que cualquier frase que pongamos nosotros.
@@ -3097,7 +3195,7 @@ def ver_perfil(request: Request, identificador: str, db: Session = Depends(get_d
         "en_memoria_de": perfil.en_memoria_de or "", "esposa": perfil.esposa or "", "hijos": perfil.hijos or "", 
         "cancion_favorita": perfil.cancion_favorita or "", "juego_favorito": perfil.juego_favorito or "", 
         "fotos": fotos_feed, "mensajes": mensajes_feed, "momentos": momentos_feed, "velas": perfil.velas or 0,
-        "efemeride": efemeride,
+        "efemeride": efemeride, "conmemora": conmemora,
         "interacciones_hoy": perfil.interacciones_hoy or 0,
         "largo_recuerdo": LARGO_RECUERDO,
         "total_corazones_galeria": total_corazones_galeria,

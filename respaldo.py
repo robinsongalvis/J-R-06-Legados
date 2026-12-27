@@ -15,6 +15,8 @@ _NUEVAS = ("estado", "llave_hash", "creado_por", "ultima_edicion", "publicado_en
            "identificador_anterior", "se_borra_en", "estado_previo", "limpieza_en", "limpieza_fallos",
            "contacto_confirmado", "cupo_gastado", "nombre_corto", "paso", "quitado_en", "plan",
            "codigo_qr", "autorizacion_por", "autorizacion_version", "pagado_hasta")
+# Fechas para recordar: los dos mensajes de la familia y si la sección está encendida.
+_FECHAS = ("mensaje_aniversario", "mensaje_cumpleanos", "conmemoraciones")
 
 # Lo único de un homenaje que no viaja. El PIN en claro no debe salir nunca, y lo demás
 # son cuentas de un día.
@@ -35,7 +37,7 @@ def _homenaje(p, datos_familiar) -> dict:
     datos["pin_hash"] = p.pin_hash or ""
     datos.update({campo: _cuando(getattr(p, campo)) for campo in (
         "foto_perfil", "foto_portada", "audio_voz", "tema_visual", "visitas", "velas",
-        "ultima_visita", "fecha_creacion") + _NUEVAS})
+        "ultima_visita", "fecha_creacion") + _NUEVAS + _FECHAS})
     datos["gestion"] = {
         "contacto_nombre": p.contacto_nombre or "", "contacto_telefono": p.contacto_telefono or "",
         "contacto_email": p.contacto_email or "", "estado_pago": p.estado_pago if p.estado_pago in ("pagado", "cortesia") else "pendiente",
@@ -49,8 +51,8 @@ def _homenaje(p, datos_familiar) -> dict:
                          for c in sorted(f.comentarios, key=lambda c: c.id)]}
         for f in p.fotos_galeria
     ]
-    datos["mensajes"] = [{"autor": m.autor, "texto": m.texto, "likes": m.likes, "fecha": _cuando(m.fecha_creacion)}
-                         for m in p.mensajes]
+    datos["mensajes"] = [{"autor": m.autor, "texto": m.texto, "likes": m.likes, "fecha": _cuando(m.fecha_creacion),
+                          "flor": bool(m.flor)} for m in p.mensajes]
     datos["momentos"] = [{"anio": m.anio, "titulo": m.titulo, "descripcion": m.descripcion}
                          for m in sorted(p.momentos, key=lambda m: m.id)]
     # Con id y vínculos: sin ellos se guardarían los nombres pero no la forma del árbol,

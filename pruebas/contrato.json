@@ -11,7 +11,8 @@
     "entrada con entrada_tipo multipart/form-data: las claves son los nombres de los campos y los valores, archivos.",
     "Las rutas de hoy que no están en esta lista no cambian su entrada ni su respuesta, pero la guardia y los errores comunes también valen para ellas. /docs, /redoc y /openapi.json contestan 404.",
     "POST /api/homenajes/{identificador}/enlace también recibe, si quiere, {\"llave\": 32 hexadecimales}: la llave nueva la pone el celular y, si la respuesta se pierde, ya la tiene.",
-    "Un null del ejemplo puede traer un valor en otro momento: ver la tabla de cada objeto en ESPEC_SERVIDOR.md."
+    "Un null del ejemplo puede traer un valor en otro momento: ver la tabla de cada objeto en ESPEC_SERVIDOR.md.",
+    "Fechas para recordar (27 dic 2026): PATCH /api/homenajes/{identificador} recibe también mensaje_aniversario, mensaje_cumpleanos (300 letras) y conmemoraciones (true/false); GET los devuelve. POST /dejar_mensaje/{identificador} recibe flor y una; POST /api/encender_vela/{identificador} recibe, si quiere, {\"una\": ...}. Sin rutas nuevas."
   ],
   "errores_comunes": {
     "cualquiera": [
@@ -198,6 +199,9 @@
         "en_memoria_de": "",
         "cancion_favorita": "",
         "paso": "foto",
+        "mensaje_aniversario": "",
+        "mensaje_cumpleanos": "",
+        "conmemoraciones": true,
         "foto_perfil": "",
         "portadas": [],
         "galeria": [
@@ -281,7 +285,8 @@
         },
         {
           "codigo": 400,
-          "detail": "Sobran {n} letras."
+          "detail": "Sobran {n} letras.",
+          "cuando": "más de 60 en fechas; más de 300 en mensaje_aniversario o mensaje_cumpleanos"
         },
         {
           "codigo": 400,
@@ -324,7 +329,7 @@
         "retirado",
         "permiso_para_cambiar"
       ],
-      "nota": "Se manda solo lo que cambió."
+      "nota": "Se manda solo lo que cambió. Fechas para recordar: mensaje_aniversario y mensaje_cumpleanos son una línea de hasta 300 letras (vacío vuelve al texto de fábrica); conmemoraciones true o false enciende o apaga la sección. Vale en los de familia y en los de antes."
     },
     {
       "metodo": "PUT",
@@ -1869,6 +1874,9 @@
             "autorizacion_por": "Marta Díaz, 300 123 4567",
             "autorizacion_version": "1",
             "pagado_hasta": null,
+            "mensaje_aniversario": "",
+            "mensaje_cumpleanos": "",
+            "conmemoraciones": 1,
             "gestion": {
               "contacto_nombre": "Marta Díaz",
               "contacto_telefono": "300 123 4567",
@@ -1901,7 +1909,8 @@
                 "autor": "Marta",
                 "texto": "Siempre te recordamos.",
                 "likes": 0,
-                "fecha": "2026-12-24T15:06:00"
+                "fecha": "2026-12-24T15:06:00",
+                "flor": false
               }
             ],
             "momentos": [
@@ -2480,13 +2489,19 @@
       "quien": "quien pueda ver el homenaje",
       "entrada": {
         "autor": "Marta",
-        "texto": "Siempre te recordamos."
+        "texto": "Siempre te recordamos.",
+        "flor": false
       },
       "codigo": 200,
       "respuesta": {
         "mensaje": "Recuerdo guardado"
       },
       "errores": [
+        {
+          "codigo": 400,
+          "detail": "Escribe un mensaje, aunque sea corto.",
+          "cuando": "texto vacío y sin flor"
+        },
         {
           "codigo": 429,
           "detail": "Demasiadas solicitudes. Intenta más tarde.",
@@ -2498,7 +2513,8 @@
         "quitado",
         "retirado"
       ],
-      "cambia": "Topes nuevos. autor se corta en 80."
+      "cambia": "Topes nuevos. autor se corta en 80.",
+      "nota": "Con flor true el texto puede ir vacío y el recuerdo queda como una flor. `una` (8 a 32 letras o números, opcional) evita repetir si se pierde la respuesta: la misma `una` en menos de 10 minutos contesta igual sin guardar otra vez."
     },
     {
       "metodo": "POST",
@@ -2523,7 +2539,8 @@
         "quitado",
         "retirado"
       ],
-      "cambia": "Topes nuevos."
+      "cambia": "Topes nuevos.",
+      "nota": "Cuerpo opcional {\"una\": 8 a 32 letras o números}: la misma `una` en menos de 10 minutos contesta las velas que hay sin sumar. El aparato limita la vela por aniversario con localStorage; el servidor solo por minuto."
     },
     {
       "metodo": "POST",
@@ -3270,6 +3287,9 @@
       "en_memoria_de": "",
       "cancion_favorita": "",
       "paso": "foto",
+      "mensaje_aniversario": "",
+      "mensaje_cumpleanos": "",
+      "conmemoraciones": true,
       "foto_perfil": "",
       "portadas": [],
       "galeria": [

@@ -43,7 +43,7 @@ class Omitida(Exception):
 # ==========================================
 _AJENAS = ("PRECIO_", "MESES_", "ANUAL_DESDE", "FOTOS_", "PORTADAS_", "FUNCIONES_", "TOPE_", "MB_", "MEGAPIXELES", "SMTP_", "WHATSAPP_",
            "CLOUDINARY_", "RESPONSABLE_", "DB_", "DATABASE_", "URL_PUBLICA", "CORREO_DUENO", "CREAR_ABIERTO",
-           "PLAN_INICIAL", "DIAS_PARA_PAGAR", "TEXTO_PRECIO", "ADMIN_PASSWORD_HASH", "COOKIE_SECURE")
+           "PLAN_INICIAL", "DIAS_PARA_PAGAR", "TEXTO_PRECIO", "ADMIN_PASSWORD_HASH", "COOKIE_SECURE", "HOY_")
 for _nombre in [n for n in os.environ if n.startswith(_AJENAS)]:
     del os.environ[_nombre]
 os.environ.update(

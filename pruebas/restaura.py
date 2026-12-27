@@ -55,8 +55,10 @@ def cargar(datos: dict, engine=None) -> int:
                     conn.execute(insert(database.ComentarioFoto).values(
                         texto=c["texto"], fecha_creacion=_fecha(c["fecha"]), foto_id=f["id"]))
             for m in p["mensajes"]:
+                # Las copias de antes del 27 de diciembre de 2026 no traen la flor.
                 conn.execute(insert(database.MensajeRecuerdo).values(
-                    autor=m["autor"], texto=m["texto"], likes=m["likes"], fecha_creacion=_fecha(m["fecha"]), **de_este))
+                    autor=m["autor"], texto=m["texto"], likes=m["likes"], fecha_creacion=_fecha(m["fecha"]),
+                    flor=int(bool(m.get("flor", False))), **de_este))
             for m in p["momentos"]:
                 conn.execute(insert(database.MomentoInolvidable).values(**m, **de_este))
             for f in p["familiares"]:

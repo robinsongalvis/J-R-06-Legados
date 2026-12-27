@@ -119,7 +119,6 @@ def recorre(cual, clave, salida):
                 ("hijo de la hija", "POST", "/api/familiar/{identificador}", {"json": dict(pariente, relacion="Nieto", padre_id=h.familiar_id)}),
                 ("sin nombre", "POST", "/api/familiar/{identificador}", {"json": dict(pariente, nombre="")}),
                 ("el árbol", "GET", "/api/arbol/{identificador}", {}), ("la lista", "GET", "/api/familiares/{identificador}", {}),
-                ("vacío", "POST", "/dejar_mensaje/{identificador}", {"json": {"autor": "", "texto": ""}}),
                 ("sin mirar el tipo", "POST", "/dejar_mensaje/{identificador}", {"json": {"autor": "Ana"}}),
                 ("con código", "POST", "/dejar_mensaje/{identificador}", {"json": {"autor": "<b>Ana</b>", "texto": "<script>1</script>"}}),
                 ("un tema raro", "PUT", "/api/tema/{identificador}", {"json": {"tema": "nada"}}),
@@ -151,7 +150,8 @@ def recorre(cual, clave, salida):
                 ("momento sin título", familia, "POST", "/agregar_momento/{identificador}", {"json": dict(momento, titulo="")}),
                 ("momento sin año", familia, "POST", "/agregar_momento/{identificador}", {"json": {"titulo": "Su casa"}}),
                 ("un familiar que lleva a nada", familia, "POST", "/api/familiar/{identificador}", {"json": dict(pariente, memorial_id="no-existe")}),
-                ("un libro entero", familia, "PUT", "/editar_perfil/{identificador}", {"json": ficha})):
+                ("un libro entero", familia, "PUT", "/editar_perfil/{identificador}", {"json": ficha}),
+                ("recuerdo vacío", visita, "POST", "/dejar_mensaje/{identificador}", {"json": {"autor": "", "texto": ""}})):
             p.limpia_frenos()
             pide("distinto:", quien, metodo, direccion, valores, nota, **mas)
         p.limpia_frenos()
@@ -212,6 +212,8 @@ DISTINTO = {
     "cinco portadas": (200, 400), "un PDF como foto": (200, 415), "desde otra página": (200, 403),
     "momento sin título": (200, 400), "momento sin año": (422, 200), "un familiar que lleva a nada": (200, 400),
     "un libro entero": (200, 400), "11 mensajes en un minuto": (429, 200), "/docs": (200, 404),
+    # Fechas para recordar (27 dic 2026): sin flor, un recuerdo vacío ya no se guarda; la página nunca lo mandaba.
+    "recuerdo vacío": (200, 400),
 }
 NUEVOS = {"/api/verificar_pin/{identificador}": {"puede_reconocer"}, "/subir_fotos/{identificador}": {"fallaron"},
           "/api/comentar_foto/{foto_id}": {"id"},            # para poder quitar lo que se acaba de escribir

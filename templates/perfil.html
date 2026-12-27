@@ -6,6 +6,7 @@
     {% set con_permiso = hom and hom.permiso %}
     {% set se_puede = con_permiso and hom.estado != 'retirado' and not hom.se_borra_el and not hom.quitado_el %}
     {% set velas_apagadas = de_familia and not hom.a_la_vista %}
+    {% set conm = conmemora if conmemora is defined and conmemora else none %}
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
     <meta name="theme-color" id="theme-color-meta" content="#101010">
@@ -1354,6 +1355,62 @@
         body .crear .aviso-mas { display: grid; gap: 12px; }
         .pie-familia + .pie-aviso { margin-top: calc(-1 * var(--esp-4)); }
         .pie-aviso a.enlace-clave { display: flex; align-items: center; width: fit-content; }
+        /* ==========================================
+           FECHAS PARA RECORDAR
+           Lo que se recuerda cada año sale de sus fechas de nacimiento y de partida. Todo el color
+           viene de las variables del tema y el único movimiento es la opacidad: el velo entra en
+           --mov-suave y el retrato aparece en 2 s, el tiempo de la atmósfera, no el de un botón.
+           ========================================== */
+        .fechas-section { padding: var(--esp-2) var(--esp-4) var(--esp-7); width: 100%; }
+        .fechas-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--esp-4); }
+        .fecha-fila { display: flex; align-items: flex-start; gap: var(--esp-3); }
+        .fecha-fila .efemeride-icono { margin: 0; flex-shrink: 0; }
+        .fecha-texto { min-width: 0; display: grid; gap: var(--esp-1); }
+        .fecha-titulo { font-family: var(--letra-titulo); font-size: var(--txt-5); font-weight: 600; line-height: 1.15; color: var(--text-main); font-variant-numeric: lining-nums; }
+        .fecha-dia { font-family: var(--letra-titulo); font-size: var(--txt-5); font-weight: 500; line-height: 1.2; color: var(--accent-text); font-variant-numeric: lining-nums; overflow-wrap: anywhere; }
+        .fecha-detalle { font-size: var(--txt-4); line-height: 1.5; color: var(--text-main); }
+        /* La nota del tiempo que ha pasado es discreta: no es un contador y no cambia en vivo. */
+        .fecha-nota { font-size: var(--txt-2); line-height: 1.5; color: var(--text-light); }
+        .fechas-familia { margin-top: var(--esp-4); display: grid; gap: var(--esp-2); justify-items: start; }
+        .fechas-familia .fechas-aviso { margin: 0 0 var(--esp-1); font-size: var(--txt-3); line-height: 1.5; color: var(--text-light); }
+        .fechas-estado { margin: 0; font-size: var(--txt-3); line-height: 1.5; color: var(--text-light); }
+        .fechas-familia .btn-elegant { flex: none; min-width: 0; max-width: none; margin: 0; background: var(--card-bg); color: var(--text-main); border: 1px solid var(--borde-control); }
+        .fechas-enlace, .conmemora-volver { display: inline-block; min-height: 44px; padding: 0 var(--esp-1); border: 0; background: none; color: var(--accent-text); font-family: var(--letra-texto); font-size: var(--txt-3); font-weight: 600; text-decoration: underline; text-underline-offset: 0.3em; cursor: pointer; }
+        .conmemora-volver { display: block; margin: var(--esp-3) auto 0; padding: 0 var(--esp-3); }
+        .conmemora-volver[hidden] { display: none; }
+
+        /* El bloque de hoy y el velo comparten los textos de la efeméride; esto es lo que les falta. */
+        .conmemora-mensaje { margin: var(--esp-3) auto 0; max-width: 36ch; font-size: var(--txt-4); line-height: 1.55; color: var(--text-main); white-space: pre-line; overflow-wrap: anywhere; }
+        .conmemora-gestos { display: flex; flex-direction: column; align-items: stretch; gap: var(--esp-2); margin: var(--esp-4) auto 0; max-width: 360px; }
+        .conmemora-gestos .btn-candle, .conmemora-gestos .btn-elegant, .conmemora-entrar { justify-content: center; width: 100%; max-width: none; min-width: 0; flex: none; min-height: 48px; margin: 0; }
+        /* Un solo botón lleno: el del gesto que se espera ese día. Los demás van con el fondo de la tarjeta y un borde neutro. */
+        .conmemora-gestos .segundo, .conmemora-entrar.segundo { background: var(--card-bg); color: var(--text-main); border: 1px solid var(--borde-control); }
+        .conmemora-gestos .btn-candle.lit { background: rgba(var(--acento-rgb), var(--tinte-velo)); border-color: rgba(var(--acento-rgb), var(--tinte-borde)); color: var(--text-main); }
+
+        .conmemora-velo { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 11500; display: none; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; background: var(--primary-bg); color: var(--text-main); text-align: center; opacity: 0; transition: opacity var(--mov-suave) var(--curva); }
+        .conmemora-velo.abierto { display: flex; }
+        .conmemora-velo.visible { opacity: 1; }
+        .conmemora-velo:not(.visible) { pointer-events: none; }
+        /* El cumpleaños lleva luz de mañana arriba; el aniversario, el fondo sereno del tema y nada más. */
+        .conmemora-velo.de-cumpleanos { background: radial-gradient(ellipse at top, rgba(var(--acento-rgb), var(--tinte-suave)), transparent 60%), var(--primary-bg); }
+        .conmemora-centro { width: 100%; max-width: 600px; margin: auto; padding: calc(var(--esp-6) + env(safe-area-inset-top)) var(--esp-5) calc(var(--esp-6) + env(safe-area-inset-bottom)); }
+        .conmemora-retrato { display: block; margin: 0 auto var(--esp-5); border-color: var(--card-bg); opacity: 0; transition: opacity 2s ease-in-out; }
+        .conmemora-velo.visible .conmemora-retrato { opacity: 1; }
+        .conmemora-velo .efemeride-anios { margin-bottom: var(--esp-2); }
+        .conmemora-entrar { display: flex; margin: var(--esp-5) auto 0; max-width: 360px; }
+        html.conmemora-abierta, html.conmemora-abierta body { overflow: hidden; }
+        @media (prefers-reduced-motion: reduce) {
+            .conmemora-retrato, .conmemora-velo.abierto { opacity: 1; }
+        }
+        @media print { .conmemora-velo, .conmemora-gestos, .conmemora-volver, .fechas-familia { display: none !important; } }
+
+        /* Un recuerdo que es una flor. */
+        .message-card.con-flor .message-text i { color: var(--accent-text); margin-right: var(--esp-1); }
+
+        /* La ventana de la familia: el interruptor es un botón de los de siempre, con su sí o su no a la vista. */
+        body .crear .interruptor { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); width: 100%; min-height: 48px; text-align: left; border: 0; background: none; font: inherit; cursor: pointer; }
+        body .crear .interruptor b { flex: none; padding: var(--esp-1) var(--esp-3); border-radius: var(--radio-pastilla); background: rgba(var(--acento-rgb), var(--tinte-velo)); color: var(--text-light); font-weight: 600; }
+        body .crear .interruptor[aria-checked="true"] b { background: rgba(var(--acento-rgb), var(--tinte-borde)); color: var(--text-main); }
     </style>
 {% if con_permiso %}    <link rel="stylesheet" href="/static/crear/comun.css{% if version_estatica is defined %}?v={{ version_estatica('crear/comun.css') }}{% endif %}">
 {% endif %}</head>
@@ -1387,6 +1444,27 @@
 
     <div id="avisoPagina" class="aviso" role="status" aria-live="polite"></div>
     <div id="avisoLectores" class="solo-lectores" aria-live="polite"></div>
+    <!-- El velo del día: la misma experiencia a pantalla completa, una vez al día por aparato. Lo abre y lo cierra Conmemora. -->
+    {% if conm and conm.hoy and conm.frases %}
+    <div id="conmemoraVelo" class="conmemora-velo{% if conm.hoy == 'cumpleanos' %} de-cumpleanos{% endif %}" role="dialog" aria-modal="true" aria-labelledby="conmemoraTitulo">
+        <div class="conmemora-centro">
+            {% if foto_perfil and not es_video_perfil %}<img class="profile-pic conmemora-retrato" src="{{ foto_perfil | liviano(320) }}" alt="">{% else %}<div class="profile-pic sin-foto conmemora-retrato" aria-hidden="true"></div>{% endif %}
+            <span class="efemeride-etiqueta">{{ conm.frases.etiqueta }}</span>
+            <h2 class="efemeride-anios" id="conmemoraTitulo">{{ conm.frases.titulo }}</h2>
+            <p class="efemeride-titulo">{{ conm.frases.linea }}</p>
+            {% if conm.frases.extra %}<span class="efemeride-cuando">{{ conm.frases.extra }}</span>{% endif %}
+            <p class="conmemora-mensaje">{{ conm.frases.mensaje }}</p>
+            <div class="conmemora-gestos">
+                {% for g in conm.frases.gestos %}
+                {% if g == 'vela' %}<button type="button" class="btn-candle conmemora-vela{% if not loop.first %} segundo{% endif %}" onclick="Conmemora.vela(this)"{% if not conm.velas_caben %} disabled{% endif %}><i class="fas fa-fire candle-icon" aria-hidden="true"></i><span>Encender una vela</span></button>
+                {% elif g == 'flor' %}<button type="button" class="btn-elegant conmemora-flor{% if not loop.first %} segundo{% endif %}" onclick="Conmemora.flor(this)"{% if not conm.velas_caben %} disabled{% endif %}><i class="fas fa-spa" aria-hidden="true"></i><span>Dejar una flor</span></button>
+                {% else %}<button type="button" class="btn-elegant conmemora-recuerdo{% if not loop.first %} segundo{% endif %}" onclick="Conmemora.recuerdo(this)"{% if not conm.velas_caben %} disabled{% endif %}><i class="fas fa-pen-fancy" aria-hidden="true"></i><span>Escribir un recuerdo</span></button>{% endif %}
+                {% endfor %}
+            </div>
+            <button type="button" class="btn-elegant segundo conmemora-entrar" id="btnConmemoraEntrar" onclick="Conmemora.cierra()">Entrar al homenaje</button>
+        </div>
+    </div>
+    {% endif %}
     <div id="deleteTopBar" class="delete-top-bar"><button type="button" class="cancel-btn" onclick="cancelarEliminar()">Cancelar</button><span class="delete-title">1 seleccionada</span><button type="button" class="trash-btn" aria-label="Eliminar la foto" onclick="abrirConfirmacionGlobal()"><i class="fas fa-trash"></i></button></div>
     <div id="confirmModal" class="system-modal"><div class="modal-body" style="text-align: center;"><h2 style="color: var(--rojo);">Eliminar</h2><p id="confirmText" style="color: var(--text-light); font-size: var(--txt-3); margin-bottom: var(--esp-5);">¿Estás seguro de que deseas eliminar esto?</p><div class="confirm-actions"><button class="btn-cancel-modal" onclick="cerrarModal('confirmModal')">Cancelar</button><button class="btn-delete-confirm" id="btnDeleteGlobal" onclick="ejecutarEliminacionGlobal()">Eliminar</button></div></div></div>
     <button id="btnAccesoFamiliar" class="escondido" onclick="abrirModal('modalLoginFamiliar')" aria-label="Acceso familiar" title="Acceso familiar"><i class="fas fa-lock"></i></button>
@@ -1468,6 +1546,26 @@
            Portada, retrato, nombre y epitafio ya vinieron arriba. La
            efeméride cierra la presentación: es lo más emotivo del producto y
            estaba enterrada en el puesto 12, entre el mapa y los momentos. #}
+
+        <!-- LO QUE SE RECUERDA HOY: el aniversario de su partida o su cumpleaños. Sin JavaScript se lee aquí mismo. -->
+        {% if conm and conm.hoy and conm.frases %}
+        <div id="conmemoraHoy" class="efemeride-card conmemora-hoy" data-hoy="{{ conm.hoy }}" data-fecha="{{ conm.hoy_fecha }}" data-aos="fade-up">
+            <span class="efemeride-etiqueta">{{ conm.frases.etiqueta }}</span>
+            <div class="efemeride-icono"><i class="fas {{ 'fa-dove' if conm.hoy == 'aniversario' else 'fa-sun' }}" aria-hidden="true"></i></div>
+            <p class="efemeride-anios">{{ conm.frases.titulo }}</p>
+            <p class="efemeride-titulo">{{ conm.frases.linea }}</p>
+            {% if conm.frases.extra %}<span class="efemeride-cuando">{{ conm.frases.extra }}</span>{% endif %}
+            <p class="conmemora-mensaje">{{ conm.frases.mensaje }}</p>
+            <div class="conmemora-gestos">
+                {% for g in conm.frases.gestos %}
+                {% if g == 'vela' %}<button type="button" class="btn-candle conmemora-vela{% if not loop.first %} segundo{% endif %}" onclick="Conmemora.vela(this)"{% if not conm.velas_caben %} disabled{% endif %}><i class="fas fa-fire candle-icon" aria-hidden="true"></i><span>Encender una vela</span></button>
+                {% elif g == 'flor' %}<button type="button" class="btn-elegant conmemora-flor{% if not loop.first %} segundo{% endif %}" onclick="Conmemora.flor(this)"{% if not conm.velas_caben %} disabled{% endif %}><i class="fas fa-spa" aria-hidden="true"></i><span>Dejar una flor</span></button>
+                {% else %}<button type="button" class="btn-elegant conmemora-recuerdo{% if not loop.first %} segundo{% endif %}" onclick="Conmemora.recuerdo(this)"{% if not conm.velas_caben %} disabled{% endif %}><i class="fas fa-pen-fancy" aria-hidden="true"></i><span>Escribir un recuerdo</span></button>{% endif %}
+                {% endfor %}
+            </div>
+            <button type="button" class="conmemora-volver" id="btnConmemoraVolver" hidden onclick="Conmemora.abre()">Volver a verlo</button>
+        </div>
+        {% endif %}
 
         <!-- EFEMÉRIDE: UN DÍA COMO HOY -->
         {% if efemeride %}
@@ -1643,6 +1741,39 @@
             {% endif %}
         </div>
 
+        {# ─────────────────────────────────────────────────────────
+           FECHAS PARA RECORDAR
+           Salen de sus fechas de nacimiento y de partida, calculadas al abrir la página con el día
+           de Colombia. La visita las ve si la familia no las apagó; la familia las ve siempre, con
+           el estado y el botón para cambiarlas. #}
+        {% if conm and ((conm.activa and conm.filas) or (se_puede and (conm.filas or conm.aviso_familia))) %}
+        <div class="fechas-section{% if not conm.activa %} admin-only{% endif %}" id="fechasSection" data-aos="fade-up">
+            <h2 class="section-title">Fechas para recordar</h2>
+            {% if conm.filas %}
+            <ul class="fechas-lista">
+                {% for f in conm.filas %}
+                <li class="fecha-fila">
+                    <div class="efemeride-icono"><i class="fas {{ f.icono }}" aria-hidden="true"></i></div>
+                    <div class="fecha-texto">
+                        <span class="fecha-titulo">{{ f.titulo }}</span>
+                        <span class="fecha-dia">{{ f.fecha }}</span>
+                        {% if f.detalle %}<span class="fecha-detalle">{{ f.detalle }}</span>{% endif %}
+                        {% if f.nota %}<span class="fecha-nota">{{ f.nota }}</span>{% endif %}
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+            {% if se_puede %}
+            <div class="fechas-familia solo-familia">
+                {% if conm.aviso_familia %}<p class="nota fechas-aviso">{{ conm.aviso_familia }} <button type="button" class="fechas-enlace" id="btnCompletarFechas">Completar las fechas</button></p>{% endif %}
+                {% if conm.filas %}<p class="fechas-estado" id="fechasEstado">{% if conm.activa %}Las visitas ven estas fechas cada año.{% else %}Apagada: las visitas no ven estas fechas.{% endif %}</p>
+                <button type="button" class="btn-elegant fechas-cambiar" id="btnFechasCambiar">Cambiar</button>{% endif %}
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
         {% if foto_aleatoria or foto_mas_recordada %}
         <div class="highlights-row">
             {% if foto_aleatoria %}
@@ -1705,10 +1836,10 @@
             <div class="collapsible-wrapper" id="recuerdosWrapper">
                 <div class="messages-list">
                     {% for msj in mensajes %}
-                    <div class="message-card">
+                    <div class="message-card{% if msj.flor %} con-flor{% endif %}">
                         <button type="button" class="msg-delete-btn admin-only" aria-label="Eliminar este mensaje" onclick="event.stopPropagation(); prepararEliminarMensaje('{{ msj.id }}')"><i class="fas fa-times"></i></button>
-                        <div class="message-text">“{{ msj.texto }}”</div>
-                        {% if msj.autor %}<span class="message-author">— {{ msj.autor }}</span>{% endif %}
+                        <div class="message-text">{% if msj.flor %}<i class="fas fa-spa" aria-hidden="true"></i> {% endif %}{% if msj.flor and not msj.texto %}Dejó una flor.{% else %}“{{ msj.texto }}”{% endif %}</div>
+                        {% if msj.autor %}<span class="message-author">— {{ msj.autor }}</span>{% elif msj.flor %}<span class="message-author">— Alguien</span>{% endif %}
                         <div class="message-footer"><span><i class="far fa-clock"></i> {{ msj.fecha }}</span><button type="button" class="like-btn {% if msj.likes > 0 %}liked{% endif %}" aria-label="Me gusta este recuerdo{% if msj.likes %}, {{ msj.likes }}{% endif %}" onclick="event.stopPropagation(); darLikeMensaje('{{ msj.id }}', this)"><i class="fas fa-heart"></i> <span class="like-count">{{ msj.likes }}</span></button></div>
                     </div>
                     {% else %}
@@ -2326,9 +2457,15 @@
         // =====================================
         // 🕯️ VELA VIRTUAL
         // =====================================
+        // El día del aniversario la vela se puede volver a encender: en la llave del aparato queda la fecha
+        // y solo cuenta la de hoy. Los demás días se comporta exactamente como siempre.
+        function diaDeVela() { const c = document.getElementById('conmemoraHoy'); return { hoy: c ? c.dataset.fecha : '', aniversario: !!c && c.dataset.hoy === 'aniversario' }; }
+        function yaEncendida(v) { const d = diaDeVela(); return !!v && !(d.aniversario && v !== d.hoy); }
+        function marcaDeVela() { const d = diaDeVela(); return d.aniversario ? d.hoy : 'encendida'; }
+        function senalDeVela() { const b = new Uint8Array(8); crypto.getRandomValues(b); return Array.from(b, x => ('0' + x.toString(16)).slice(-2)).join(''); }
         document.addEventListener('DOMContentLoaded', () => {
             const btnVela = document.getElementById('btnEncenderVela');
-            if (localStorage.getItem('vela_' + ID_PERFIL) === 'encendida') {
+            if (yaEncendida(localStorage.getItem('vela_' + ID_PERFIL))) {
                 btnVela.classList.add('lit'); document.getElementById('textoVela').innerText = "Vela encendida";
             }
         });
@@ -2341,13 +2478,16 @@
         function encenderVela() {
             const btnVela = document.getElementById('btnEncenderVela');
             const contadorVelas = document.getElementById('contadorVelas');
-            if (localStorage.getItem('vela_' + ID_PERFIL) === 'encendida') return;
+            if (yaEncendida(localStorage.getItem('vela_' + ID_PERFIL))) return;
             const textoAntes = document.getElementById('textoVela').innerText;
             btnVela.classList.add('lit'); document.getElementById('textoVela').innerText = "Vela encendida";
             cuentaVelas(parseInt(contadorVelas.innerText) + 1);
-            localStorage.setItem('vela_' + ID_PERFIL, 'encendida');
+            localStorage.setItem('vela_' + ID_PERFIL, marcaDeVela());
             if (navigator.vibrate) navigator.vibrate([30, 50, 30]);
-            fetch(`/api/encender_vela/${ID_PERFIL}`, { method: 'POST' }).then(res => { if (!res.ok) throw new Error(); return res.json(); }).then(data => { cuentaVelas(data.velas); if (DE_FAMILIA) avisar('Tu vela quedó encendida.'); })
+            // Con señal mala se vuelve a intentar a 1 s y a 3 s con la misma señal: el servidor no la suma dos veces.
+            const una = senalDeVela(), pide = () => fetch(`/api/encender_vela/${ID_PERFIL}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ una: una }) }).then(res => { if (!res.ok) throw res; return res.json(); });
+            const insiste = n => pide().catch(e => { if (n >= 2 || (e && e.status && e.status < 500)) throw e; return new Promise(s => setTimeout(s, n ? 3000 : 1000)).then(() => insiste(n + 1)); });
+            insiste(0).then(data => { cuentaVelas(data.velas); if (DE_FAMILIA) avisar('Tu vela quedó encendida.'); })
                 .catch(() => {
                     // No quedó guardada: se apaga, para que se pueda volver a intentar.
                     btnVela.classList.remove('lit'); document.getElementById('textoVela').innerText = textoAntes;
@@ -4598,6 +4738,148 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <script>if (window.L) L.Control.Zoom.mergeOptions({ zoomInTitle: 'Acercar', zoomOutTitle: 'Alejar' });</script>
+    <script>
+        // ──── Fechas para recordar: la experiencia del día ────
+        // El servidor ya dijo qué se recuerda hoy (#conmemoraHoy). Aquí solo se abre el velo una vez al día por aparato,
+        // se cierra como la persona quiera (nunca solo) y se cuidan la flor y la vela para que ni se pierdan ni queden dobles.
+        window.Conmemora = (function () {
+            'use strict';
+            const velo = document.getElementById('conmemoraVelo'), tarjeta = document.getElementById('conmemoraHoy');
+            const nada = () => {};
+            if (!velo || !tarjeta) return { abre: nada, cierra: nada, vela: nada, flor: nada, recuerdo: () => abrirModal('mensajeModal') };
+            const LLAVE = 'conmemora_' + ID_PERFIL, FECHA = tarjeta.dataset.fecha;
+            const entrar = document.getElementById('btnConmemoraEntrar'), volver = document.getElementById('btnConmemoraVolver');
+            const guarda = (que, valor) => { try { return valor === undefined ? localStorage.getItem(que) : localStorage.setItem(que, valor); } catch (e) { return null; } };
+            const espera = ms => new Promise(s => setTimeout(s, ms));
+            const todos = que => Array.from(document.querySelectorAll('#conmemoraHoy .' + que + ', #conmemoraVelo .' + que));
+            let abierto = false, enHistorial = false, antes = null, inertes = [], senal = '', florPuesta = false, florEnCamino = false, luego = null;
+
+            // Una señal por apertura: con ella el servidor sabe que el reintento es la misma flor y no la suma dos veces.
+            function nuevaSenal() {
+                const b = new Uint8Array(8);
+                crypto.getRandomValues(b);
+                return Array.from(b, x => ('0' + x.toString(16)).slice(-2)).join('');
+            }
+            function recarga(texto) {
+                if (window.recargar) return recargar(texto);
+                try { sessionStorage.setItem('aviso_' + ID_PERFIL, texto); } catch (e) { /* se recarga igual */ }
+                window.location.reload();
+            }
+
+            // ──── Abrir y cerrar ────
+            function abre() {
+                if (abierto) return;
+                abierto = true; florPuesta = false; senal = nuevaSenal();
+                antes = document.activeElement;
+                guarda(LLAVE, FECHA);
+                // Lo demás no se toca mientras el velo está puesto, y se devuelve tal como estaba.
+                inertes = Array.from(document.body.children).filter(el => el !== velo && !/^(SCRIPT|LINK|STYLE)$/.test(el.tagName) && !el.matches('.aviso, .solo-lectores')).map(el => [el, el.inert]);
+                inertes.forEach(p => { p[0].inert = true; });
+                document.documentElement.classList.add('conmemora-abierta');
+                velo.classList.add('abierto'); velo.getBoundingClientRect(); velo.classList.add('visible');
+                velo.scrollTop = 0;
+                sincronizaVela();
+                try { history.pushState(Object.assign({}, history.state, { conmemora: true }), ''); enHistorial = true; } catch (e) { enHistorial = false; }
+                entrar.focus({ preventScroll: true });
+                volver.hidden = false;
+            }
+            function cierra() {
+                if (!abierto) return;
+                if (enHistorial && history.state && history.state.conmemora) history.back();      // el atrás hace el resto
+                else quita();
+            }
+            function quita() {
+                if (!abierto) return;
+                abierto = false; enHistorial = false;
+                velo.classList.remove('visible');
+                setTimeout(() => { if (!abierto) velo.classList.remove('abierto'); }, msDeToken('--mov-suave', 400));
+                inertes.forEach(p => { p[0].inert = p[1]; }); inertes = [];
+                document.documentElement.classList.remove('conmemora-abierta');
+                const sigue = luego; luego = null;
+                if (sigue) return sigue();
+                // La flor tiene que verse en «Recuerdos»: se recarga con el aviso pendiente.
+                if (florPuesta) return recarga('Tu flor quedó puesta.');
+                if (antes && antes !== document.body && document.contains(antes)) antes.focus({ preventScroll: true });
+                antes = null;
+            }
+            window.addEventListener('popstate', () => { if (abierto && !(history.state && history.state.conmemora)) quita(); });
+            document.addEventListener('keydown', e => {
+                if (!abierto) return;
+                if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cierra(); return; }
+                if (e.key !== 'Tab') return;
+                // El foco da la vuelta dentro del velo.
+                const lista = Array.from(velo.querySelectorAll('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')).filter(x => x.getClientRects().length);
+                if (!lista.length) return e.preventDefault();
+                const i = lista.indexOf(document.activeElement), ultimo = lista.length - 1;
+                if (e.shiftKey ? i <= 0 : (i === ultimo || i === -1)) { e.preventDefault(); lista[e.shiftKey ? ultimo : 0].focus(); }
+            }, true);
+
+            // ──── Los gestos ────
+            // La vela es la de la página: aquí solo se toca y se refleja su estado.
+            const suya = document.getElementById('btnEncenderVela');
+            function sincronizaVela() {
+                if (!suya) return;
+                const lit = suya.classList.contains('lit');
+                todos('conmemora-vela').forEach(b => { b.classList.toggle('lit', lit); b.querySelector('span').textContent = lit ? 'Vela encendida' : 'Encender una vela'; });
+            }
+            if (suya) new MutationObserver(sincronizaVela).observe(suya, { attributes: true, attributeFilter: ['class'] });
+            function vela(b) {
+                if (b.disabled || b.classList.contains('lit')) return;
+                encenderVela();
+                sincronizaVela();
+            }
+            function flor(b) {
+                if (b.disabled || florEnCamino) return;
+                florEnCamino = true;
+                const una = senal || (senal = nuevaSenal()), botones = todos('conmemora-flor');
+                botones.forEach(x => { x.disabled = true; x.querySelector('span').textContent = 'Dejando la flor…'; });
+                const manda = () => fetch('/dejar_mensaje/' + ID_PERFIL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ autor: '', texto: '', flor: true, una: una }) });
+                const intenta = () => window.unaSolaVez ? unaSolaVez('', '', manda, true) : manda();
+                (async () => {
+                    let r = null;
+                    // Si la red falla o el servidor no pudo, se vuelve a intentar a 1 s y a 3 s con la misma señal.
+                    for (const pausa of [0, 1000, 3000]) {
+                        if (pausa) await espera(pausa);
+                        try { r = await intenta(); } catch (e) { r = null; }
+                        if (r && (r.ok || r.status < 500)) break;
+                    }
+                    florEnCamino = false;
+                    if (r && r.ok) {
+                        florPuesta = true;
+                        botones.forEach(x => { x.querySelector('span').textContent = 'Flor dejada'; });
+                        if (!abierto) recarga('Tu flor quedó puesta.');
+                        return;
+                    }
+                    botones.forEach(x => { x.disabled = false; x.querySelector('span').textContent = 'Dejar una flor'; });
+                    let porque = '';
+                    if (r && r.status < 500) { try { porque = (await r.json()).detail; } catch (e) { porque = ''; } }
+                    avisar(typeof porque === 'string' && porque ? porque : 'No se pudo dejar la flor. Revisa tu conexión e inténtalo de nuevo.');
+                })();
+            }
+            function recuerdo() {
+                if (!abierto) return abrirModal('mensajeModal');
+                // La ventana del recuerdo va sobre la página, no sobre el velo: primero se cierra.
+                luego = () => abrirModal('mensajeModal');
+                cierra();
+            }
+
+            // ──── Una vez al día ────
+            function cuandoTermineLaIntro(f) {
+                if (document.body.classList.contains('intro-finished')) return f();
+                const o = new MutationObserver(() => { if (document.body.classList.contains('intro-finished')) { o.disconnect(); f(); } });
+                o.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+            }
+            const otraCosaAbierta = () => (window.Ventana && Ventana.hay) || hayAlgoAbierto();
+            cuandoTermineLaIntro(() => {
+                volver.hidden = false;
+                if (guarda(LLAVE) === FECHA) return;
+                // Si la familia volvió a su lista tras guardar algo, hoy se abre desde «Volver a verlo».
+                if (otraCosaAbierta()) return;
+                setTimeout(() => { if (!otraCosaAbierta()) abre(); }, msDeToken('--mov-suave', 400));
+            });
+            return { abre: abre, cierra: cierra, vela: vela, flor: flor, recuerdo: recuerdo };
+        })();
+    </script>
     {% if hom and not con_permiso %}<link rel="stylesheet" href="/static/crear/comun.css{% if version_estatica is defined %}?v={{ version_estatica('crear/comun.css') }}{% endif %}">{% endif %}
     {% if hom %}
     {% if con_permiso %}<script src="/static/crear/fechas.js{% if version_estatica is defined %}?v={{ version_estatica('crear/fechas.js') }}{% endif %}"></script>{% endif %}
@@ -4688,13 +4970,14 @@
         const junto = t => String(t || '').replace(/\s+/g, ' ').trim();
         const cuantos = (pagina, m) => [...pagina.querySelectorAll('.message-card')].filter(c => {
             const dice = que => junto((c.querySelector(que) || {}).textContent);
-            return dice('.message-text') === '“' + junto(m.texto) + '”' && dice('.message-author') === (m.autor ? '— ' + junto(m.autor) : '');
+            if (c.classList.contains('con-flor') !== !!m.flor) return false;      // una flor y un mensaje no son lo mismo
+            return dice('.message-text') === (m.flor && !junto(m.texto) ? 'Dejó una flor.' : '“' + junto(m.texto) + '”') && dice('.message-author') === (m.autor ? '— ' + junto(m.autor) : (m.flor ? '— Alguien' : ''));
         }).length;
         let perdido = null;
-        window.unaSolaVez = async (autor, texto, manda) => {
-            if (!DE_FAMILIA) return manda();
-            const este = { autor: autor, texto: texto };
-            if (perdido && perdido.autor === autor && perdido.texto === texto) {
+        window.unaSolaVez = async (autor, texto, manda, flor) => {
+            if (!DE_FAMILIA && !flor) return manda();      // la flor siempre pasa por aquí: también en los de antes
+            const este = { autor: autor, texto: texto, flor: !!flor };
+            if (perdido && perdido.autor === autor && perdido.texto === texto && perdido.flor === !!flor) {
                 const r = await fetch(location.pathname, { cache: 'no-store' });
                 if (!r.ok) throw r;      // sin saber si está, no se manda a ciegas
                 if (cuantos(new DOMParser().parseFromString(await r.text(), 'text/html'), este) > cuantos(document, este)) return { ok: true };
@@ -4855,7 +5138,8 @@
             clave: 'M14.500 13.500a5 5 0 1 0-4.200-2.300L4 17.500V20h3v-2.500h2.500V15l1.700-1.700a5 5 0 0 0 3.300.2zM16 8h.01', responsable: 'M12 11.500a3.700 3.700 0 1 0 0-7.400 3.700 3.700 0 0 0 0 7.400zM5 20c.4-4 2.900-6 7-6s6.600 2 7 6', plan: 'M4 6.500h16v11H4zM4 10.500h16M7.500 14.500h3.500',
             video: 'M3.5 5.5h17v13h-17zM10.3 9.2v5.6l4.6-2.8z', arbol: 'M9 3.5h6v4.5H9zM3 16h6v4.5H3zM15 16h6v4.5h-6zM12 8v4M6 16v-4h12v4',
             ocultar: 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3', quitar: 'M5 7h14M9.500 7V4.500h5V7M7 7l.8 12.500h8.400L17 7M10.500 10.500v5.500M13.500 10.500v5.500', visita: 'M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
-            reconocer: 'M7.500 3h9v18h-9zM11 18h2M10 10l1.500 1.500L14.500 8.500', salir: 'M14 4.500H5v15h9M10 12h10.500M17 8.500l3.500 3.500-3.500 3.500', seguir: 'M9 5.500 15.500 12 9 18.500', cerrar: 'M6 6l12 12M18 6 6 18', guia: 'M12 20.500a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17zM9.700 9.800a2.400 2.400 0 1 1 3.500 2.100c-.8.400-1.200.900-1.200 1.900M12 16.500h.01', listo: 'M5 12.500 10 17.500 19.500 7'
+            reconocer: 'M7.500 3h9v18h-9zM11 18h2M10 10l1.500 1.500L14.500 8.500', salir: 'M14 4.500H5v15h9M10 12h10.500M17 8.500l3.500 3.500-3.500 3.500', seguir: 'M9 5.500 15.500 12 9 18.500', cerrar: 'M6 6l12 12M18 6 6 18', guia: 'M12 20.500a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17zM9.700 9.800a2.400 2.400 0 1 1 3.500 2.100c-.8.400-1.200.900-1.200 1.900M12 16.500h.01', listo: 'M5 12.500 10 17.500 19.500 7',
+            fechas: 'M4 6.500h16v13H4zM4 10.500h16M8 4v4M16 4v4M8 14h.01M12 14h.01M16 14h.01'
         };
         function icono(nombre) {
             const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
@@ -6586,6 +6870,86 @@
             titulo: h => h.estado === 'borrador' ? 'Borrar lo que llevo' : 'Quitar este homenaje',
             se_ve: h => F.deFamilia && h.permiso !== 'dueno', abre: quitar
         });
+    })();
+    </script>
+    <script>
+    // Las fechas para recordar, desde la lista de la familia: apagarlas o encenderlas y cambiar los dos mensajes del día.
+    (function () {
+        'use strict';
+        const F = window.Familia, n = Comun.nodo, boton = Comun.boton;
+        if (!document.body.classList.contains('con-familia')) return;      // en revisión o quitado no se cambia nada
+        const porId = id => document.getElementById(id);
+        // Las mismas frases de fábrica de conmemoraciones.py: salen cuando la familia no escribió las suyas.
+        const FABRICA = { aniversario: 'Hoy recordamos su vida contigo.', cumpleanos: 'Hoy recordamos con cariño el día en que nació.' };
+        const estadoTexto = si => si ? 'Las visitas ven estas fechas cada año.' : 'Apagada: las visitas no ven estas fechas.';
+        const puesto = { conmemoraciones: {{ (conm.activa if conm else true) | tojson }}, mensaje_aniversario: {{ (conm.mensaje_aniversario if conm else '') | tojson }}, mensaje_cumpleanos: {{ (conm.mensaje_cumpleanos if conm else '') | tojson }} };
+
+        // Mientras viaja, el botón lo dice y no vuelve a mandar: con la red lenta se toca dos veces.
+        async function manda(b, mientras, hacer) {
+            if (b.hasAttribute('aria-disabled')) return;
+            const decia = b.textContent;
+            b.setAttribute('aria-disabled', 'true'); b.textContent = mientras;
+            try { return await hacer(); } finally { b.removeAttribute('aria-disabled'); b.textContent = decia; }
+        }
+
+        // Lo guardado se ve sin volver a cargar la página.
+        function pinta() {
+            const estado = porId('fechasEstado'), seccion = porId('fechasSection'), hoy = porId('conmemoraHoy');
+            if (estado) estado.textContent = estadoTexto(puesto.conmemoraciones);
+            if (seccion) { seccion.classList.remove('admin-only'); seccion.classList.toggle('solo-familia', !puesto.conmemoraciones); }
+            if (hoy) {
+                hoy.hidden = !puesto.conmemoraciones;
+                if (!puesto.conmemoraciones) Conmemora.cierra();
+                document.querySelectorAll('#conmemoraHoy .conmemora-mensaje, #conmemoraVelo .conmemora-mensaje').forEach(p => { p.textContent = puesto['mensaje_' + hoy.dataset.hoy] || FABRICA[hoy.dataset.hoy]; });
+            }
+        }
+
+        function abreFechas(op) {
+            const si = n('b', puesto.conmemoraciones ? 'Sí' : 'No');
+            const interruptor = n('button.opcion.interruptor', { type: 'button', role: 'switch', 'aria-checked': String(puesto.conmemoraciones), onclick: () => {
+                const ahora = interruptor.getAttribute('aria-checked') !== 'true';
+                interruptor.setAttribute('aria-checked', String(ahora)); si.textContent = ahora ? 'Sí' : 'No';
+            } }, [n('span', 'Recordar estas fechas cada año'), si]);
+            const unaLinea = que => ({ type: 'text', maxlength: '300', autocomplete: 'off', autocapitalize: 'sentences', placeholder: FABRICA[que], value: puesto['mensaje_' + que] });
+            const aniv = F.campo('Lo que leerán el día de su partida', 'input', Object.assign(unaLinea('aniversario'), { enterkeyhint: 'next' }));
+            const cumple = F.campo('Lo que leerán el día de su cumpleaños', 'input', Object.assign(unaLinea('cumpleanos'), { enterkeyhint: 'done' }));
+            const e = F.caja();
+            const guardar = boton('Guardar', 'btn-gold', () => guarda());
+            // Se manda solo lo que cambió. Los errores del servidor se muestran con sus palabras.
+            async function guarda() {
+                if (guardar.hasAttribute('aria-disabled')) return;
+                Comun.calla(null, e);
+                const r = {}, encendidas = interruptor.getAttribute('aria-checked') === 'true';
+                if (encendidas !== puesto.conmemoraciones) r.conmemoraciones = encendidas;
+                [['mensaje_aniversario', aniv], ['mensaje_cumpleanos', cumple]].forEach(([que, c]) => { const t = c.campo.value.trim(); if (t !== puesto[que]) r[que] = t; });
+                if (!Object.keys(r).length) return void Ventana.cierra();
+                await manda(guardar, 'Guardando…', async () => {
+                    try { await F.pide('/api/homenajes/' + ID_PERFIL, { metodo: 'PATCH', datos: r }); } catch (x) {
+                        if (!('codigo' in x)) throw x;
+                        return Comun.falla(null, e, x.texto);
+                    }
+                    Object.assign(puesto, r);
+                    pinta();
+                    F.actualiza(r);
+                    await Ventana.cierra();
+                    F.aviso('Listo. El cambio quedó guardado.');
+                });
+            }
+            // Enter pasa al otro campo y en el último guarda.
+            aniv.campo.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); cumple.campo.focus(); } });
+            cumple.campo.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); guarda(); } });
+            F.abre('Fechas para recordar', [
+                n('p', 'Cada año, el día de su partida y el de su cumpleaños, el homenaje los recuerda con quien lo abra.'),
+                interruptor, aniv, cumple, e, guardar,
+                boton('Cancelar', 'btn-texto', () => Ventana.cierra())
+            ], op);
+        }
+        F.parte('fechas_recordar', { titulo: 'Fechas para recordar', icono: 'fechas', estado: () => puesto.conmemoraciones ? 'Encendidas' : 'Apagadas', abre: abreFechas });
+
+        // Los dos botones de la sección.
+        const cambiar = porId('btnFechasCambiar'), completar = porId('btnCompletarFechas');
+        if (cambiar) cambiar.addEventListener('click', () => abreFechas({ antes: cambiar }));
+        if (completar) completar.addEventListener('click', () => { if (F.partes.nombre) F.partes.nombre.abre({ antes: completar }); });
     })();
     </script>
     {% endif %}

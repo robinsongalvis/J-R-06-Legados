@@ -298,6 +298,7 @@ def avisar_dueno(asunto: str, texto: str) -> None:
 ETIQUETAS = {
     "mensaje": ("un recuerdo", "Nuevo recuerdo en el homenaje de"),
     "vela": ("una vela", "Encendieron una vela por"),
+    "flor": ("una flor", "Dejaron una flor para"),
     "comentario": ("un comentario en una foto", "Nuevo comentario en el homenaje de"),
 }
 

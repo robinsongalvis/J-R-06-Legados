@@ -159,6 +159,10 @@ class PerfilDifunto(Base):
     codigo_qr = Column(String, default="")
     autorizacion_por = Column(String, default="")       # nombre y teléfono, como estaban ese día
     autorizacion_version = Column(String, default="")
+    # Fechas para recordar: lo que lee la familia el día de la partida y el del cumpleaños, y si lo quiere ver.
+    mensaje_aniversario = Column(String, default="")
+    mensaje_cumpleanos = Column(String, default="")
+    conmemoraciones = Column(Integer, default=1)        # 1 encendida (también en los de antes), 0 apagada por la familia
 
     # Relaciones con otras tablas
     #
@@ -201,6 +205,7 @@ class MensajeRecuerdo(Base):
     texto = Column(Text)
     likes = Column(Integer, default=0)
     fecha_creacion = Column(DateTime, default=datetime.datetime.utcnow)
+    flor = Column(Integer, default=0)                   # 1 si se dejó una flor; puede ir sin texto
     perfil_id = Column(Integer, ForeignKey("perfiles.id"))
     perfil = relationship("PerfilDifunto", back_populates="mensajes")
 
@@ -413,6 +418,15 @@ COLUMNAS_CREACION = [
     ("pagado_hasta", "DATE"),
 ]
 
+# Fechas para recordar (27 dic 2026). Un homenaje que ya existía queda con la sección
+# encendida y sin mensajes propios: se le leen las fechas que ya tenía.
+COLUMNAS_FECHAS = [
+    ("perfiles", "mensaje_aniversario", "VARCHAR DEFAULT ''"),
+    ("perfiles", "mensaje_cumpleanos", "VARCHAR DEFAULT ''"),
+    ("perfiles", "conmemoraciones", "INTEGER DEFAULT 1"),
+    ("mensajes_recuerdo", "flor", "INTEGER DEFAULT 0"),
+]
+
 # El de la llave impide que dos toques seguidos creen dos homenajes, y el del
 # código que dos homenajes compartan una placa. Sin esos dos no se arranca.
 INDICES = [
@@ -435,7 +449,7 @@ def migrar() -> int:
     _con_tope(lambda conn: Base.metadata.create_all(bind=conn))
 
     _columnas_vistas.clear()
-    todas = COLUMNAS_ANTES + [("perfiles", nombre, tipo) for nombre, tipo in COLUMNAS_CREACION]
+    todas = COLUMNAS_ANTES + [("perfiles", nombre, tipo) for nombre, tipo in COLUMNAS_CREACION] + COLUMNAS_FECHAS
     agregadas = 0
     for tabla, nombre, tipo in todas:
         try:
