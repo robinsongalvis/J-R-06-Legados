@@ -57,9 +57,11 @@ def _arma(nombres, grupos):
     dia = p.get("d")
     dia = (1 if dia == "primero" else int(dia)) if dia else None
     anio = int(p["a"]) if p.get("a") else None
-    if mes and not 1 <= mes <= 12:
+    # Se compara con None y no con «si hay número»: un 0 escrito («12/00/1950») no es un mes
+    # desconocido, es algo que no se entiende, y a calendar lo tumba.
+    if mes is not None and not 1 <= mes <= 12:
         return None
-    if dia and not 1 <= dia <= _limite(anio, mes):
+    if dia is not None and not 1 <= dia <= _limite(anio, mes):
         return None
     return (anio, mes, dia)
 
@@ -173,7 +175,7 @@ def fecha_completa(f):
 
 
 def _aniversario(f, hoy):
-    """Lo que se sabe de una fecha que se repite cada año, hasta donde la fecha alcance."""
+    """Lo que se sabe de una fecha que se repite todos los años, hasta donde la fecha alcance."""
     anio, mes, dia = f
     dato = {"fecha": f, "este_anio": hoy.year - anio if anio and hoy.year > anio else None}
     if mes and dia:
@@ -202,7 +204,8 @@ def recuerda(texto, hoy, una_vale_por_dos=False):
         "hoy": None,
     }
     es_aniversario = bool(fallecio) and dato["fallecimiento"].get("faltan") == 0
-    es_cumple = bool(nacio) and dato["nacimiento"].get("faltan") == 0
+    # El día mismo de la partida no se recuerda nada: ese día «cumpliría» no es cierto, los cumplió.
+    es_cumple = bool(nacio) and dato["nacimiento"].get("faltan") == 0 and d_f != hoy
     # Un solo recuerdo al día: si caen juntos manda la partida, y nombra el nacimiento.
     if es_aniversario:
         dato["hoy"] = "aniversario"
@@ -220,9 +223,9 @@ ETIQUETA = "Un día como hoy"
 FRASE_ANIVERSARIO = "Hoy recordamos su vida contigo."
 FRASE_CUMPLEANOS = "Hoy recordamos con cariño el día en que nació."
 AVISOS = {
-    "sin_fechas": "Si nos cuentas sus fechas, cada año las recordaremos contigo.",
-    "no_se_leen": "No pudimos leer estas fechas. Si las escribes con día, mes y año, cada año las recordaremos contigo.",
-    "a_medias": "Si nos cuentas el día y el mes, cada año lo recordaremos contigo.",
+    "sin_fechas": "Si nos cuentas sus fechas, las recordaremos contigo todos los años.",
+    "no_se_leen": "No pudimos leer estas fechas. Si las escribes con día, mes y año, las recordaremos contigo todos los años.",
+    "a_medias": "Si nos cuentas el día y el mes, lo recordaremos contigo todos los años.",
 }
 
 
@@ -272,12 +275,13 @@ def filas(dato, hoy):
     if not dato:
         return []
     n, f, edad = dato["nacimiento"], dato["fallecimiento"], dato["edad_al_fallecer"]
+    partio_hoy = bool(f) and fecha_completa(f["fecha"]) == hoy
     lista = []
     if n:
         anio, mes, dia = n["fecha"]
-        # Con un niño que no cumplió el año (edad 0) no se dice «cumpliría».
+        # Con un niño que no cumplió el año (edad 0) no se dice «cumpliría»; el día mismo de la partida tampoco.
         if mes and dia:
-            detalle = f"{_cuando(n['faltan'])} cumpliría {_anios(n['cumple'])}" if edad != 0 and n.get("cumple") is not None else ""
+            detalle = f"{_cuando(n['faltan'])} cumpliría {_anios(n['cumple'])}" if edad != 0 and n.get("cumple") is not None and not partio_hoy else ""
             lista.append(_fila("fa-sun", "Su cumpleaños", _dia_mes(mes, dia), detalle))
         else:
             detalle = f"En {hoy.year} cumpliría {_anios(n['este_anio'])}" if edad != 0 and n["este_anio"] is not None else ""

@@ -57,6 +57,9 @@ A_MANO = [
     ("25 de diciembre de 2011", None, None), ("2020 al 1954", None, None), ("30 de febrero de 1949 - 2020", None, None),
     ("03/25/1948 - 2020", None, None), ("a los 72 años, 1948 - 2020", None, None), ("1948 - 1990 - 2020", None, None),
     ("29 de febrero de 2011 - 2020", None, None),
+    # Un cero escrito no es «sin mes» ni «sin día»: no se entiende (y a calendar lo tumbaba)
+    ("12/00/1950 - 2020", None, None), ("31/00/1950 - 2020", None, None), ("12-0-1950 - 2020", None, None), ("1950-00-12 a 2020", None, None),
+    ("0 de mayo de 1950 - 2020", None, None), ("00/05/1950 - 2020", None, None), ("mayo 0 de 1950 - 2020", None, None),
 ]
 
 
@@ -66,6 +69,8 @@ def prueba_1_lee_lo_escrito_a_mano():
         _ok(("lee", t), lee(t), (a, b))
     _ok("una sola, de familia", lee("3 de junio de 2023", True), ((2023, 6, 3), (2023, 6, 3)))
     _ok("una sola, de antes", lee("3 de junio de 2023", False), (None, None))
+    _ok("mes 00, de familia", lee("1950-00-12", True), (None, None))
+    _ok("día 0, de familia", lee("0 de mayo de 1950", True), (None, None))
 
 
 def prueba_1_las_cuentas_del_ejemplo():
@@ -83,6 +88,11 @@ def prueba_1_las_cuentas_del_ejemplo():
     r = recuerda("3 de junio de 1950 - 3 de junio de 2023", D(2026, 6, 3))
     _ok("caen juntos", (r["hoy"], r["tambien_cumple"]), ("aniversario", True))
     _ok("el mismo día que falleció", recuerda("3 de junio de 1950 - 5 de junio de 2026", D(2026, 6, 5))["hoy"], None)
+    r, hoy = recuerda("3 de junio de 1950 - 3 de junio de 2026", D(2026, 6, 3)), D(2026, 6, 3)
+    _ok("el mismo día que falleció, aunque sea su cumpleaños", (r["hoy"], _fila(filas(r, hoy), "Su cumpleaños")["detalle"], _fila(filas(r, hoy), "Su vida")["detalle"]), (None, "", "Vivió 76 años"))
+    _ok("y al año siguiente sí", recuerda("3 de junio de 1950 - 3 de junio de 2026", D(2027, 6, 3))["hoy"], "aniversario")
+    _ok("el 29 de febrero en que partió", recuerda("29 de febrero de 1952 - 29 de febrero de 2020", D(2020, 2, 29))["hoy"], None)
+    _ok("un cumpleaños que no cae el día de la partida sí se recuerda", recuerda("2 de junio de 1950 - 3 de junio de 2026", D(2027, 6, 2))["hoy"], "cumpleanos")
     _ok("fecha del futuro", recuerda("1950 - 2030", D(2026, 6, 3)), None)
     _ok("29 feb en año normal", recuerda("1940 - 29 de febrero de 2012", D(2027, 2, 28))["hoy"], "aniversario")
     _ok("29 feb en bisiesto, el 28", recuerda("1940 - 29 de febrero de 2012", D(2028, 2, 28))["hoy"], None)
@@ -253,13 +263,13 @@ def prueba_1_los_textos_de_la_seccion_y_de_las_experiencias():
 def prueba_1_el_aviso_a_la_familia():
     """1. La línea para quien puede cambiar el homenaje (5.4): sin fechas, no se leen, a medias; nada con una del futuro o completas."""
     hoy = D(2026, 6, 1)
-    _ok("vacío", aviso("", hoy), "Si nos cuentas sus fechas, cada año las recordaremos contigo.")
-    _ok("espacios", aviso("   ", hoy), "Si nos cuentas sus fechas, cada año las recordaremos contigo.")
-    _ok("no se lee", aviso("Q.E.P.D.", hoy), "No pudimos leer estas fechas. Si las escribes con día, mes y año, cada año las recordaremos contigo.")
-    _ok("una sola de antes", aviso("25 de diciembre de 2011", hoy), "No pudimos leer estas fechas. Si las escribes con día, mes y año, cada año las recordaremos contigo.")
+    _ok("vacío", aviso("", hoy), "Si nos cuentas sus fechas, las recordaremos contigo todos los años.")
+    _ok("espacios", aviso("   ", hoy), "Si nos cuentas sus fechas, las recordaremos contigo todos los años.")
+    _ok("no se lee", aviso("Q.E.P.D.", hoy), "No pudimos leer estas fechas. Si las escribes con día, mes y año, las recordaremos contigo todos los años.")
+    _ok("una sola de antes", aviso("25 de diciembre de 2011", hoy), "No pudimos leer estas fechas. Si las escribes con día, mes y año, las recordaremos contigo todos los años.")
     _ok("una sola de familia", aviso("25 de diciembre de 2011", hoy, True), "")
-    _ok("a medias", aviso("Nació el 12 de marzo de 1948 · Falleció en 2023", hoy), "Si nos cuentas el día y el mes, cada año lo recordaremos contigo.")
-    _ok("solo años", aviso("1954 al 2020", hoy), "Si nos cuentas el día y el mes, cada año lo recordaremos contigo.")
+    _ok("a medias", aviso("Nació el 12 de marzo de 1948 · Falleció en 2023", hoy), "Si nos cuentas el día y el mes, lo recordaremos contigo todos los años.")
+    _ok("solo años", aviso("1954 al 2020", hoy), "Si nos cuentas el día y el mes, lo recordaremos contigo todos los años.")
     _ok("del futuro", aviso("1950 - 2030", hoy), "")
     _ok("completas", aviso(EJEMPLO, hoy), "")
 
@@ -403,7 +413,7 @@ def prueba_5_quien_ve_el_aniversario():
                 if codigo == 404:
                     _ok((estado, papel), visto, 404)
                     continue
-                caben = estado in ("publicado", "antes") or (estado == "antes_retirado")
+                caben = estado in ("publicado", "antes")       # en los retirados, también los de antes, toda escritura da 403
                 _ok((estado, papel), visto[:6], (True, "aniversario", True, 3, True, caben))
                 _ok((estado, papel, "aviso"), visto[6], "")       # las fechas de siembra están completas: nada que pedir
         # Apagada por la familia: la visita no ve ni el día ni la sección y sí la efeméride; la familia ve las filas
@@ -413,11 +423,11 @@ def prueba_5_quien_ve_el_aniversario():
         # Sin fechas que se entiendan: nada hoy, ninguna fila, y a la familia se le dice
         h = siembra("publicado", fechas="Q.E.P.D.", **CON_CLAVE)
         _ok("raras, visita", _mira(extrano(), h), (True, None, False, 0, False, True, ""))
-        _ok("raras, familia", _mira(con_clave(h), h)[6], "No pudimos leer estas fechas. Si las escribes con día, mes y año, cada año las recordaremos contigo.")
+        _ok("raras, familia", _mira(con_clave(h), h)[6], "No pudimos leer estas fechas. Si las escribes con día, mes y año, las recordaremos contigo todos los años.")
         h = siembra("publicado", fechas="", **CON_CLAVE)
-        _ok("vacías, familia", _mira(con_llave(h), h)[6], "Si nos cuentas sus fechas, cada año las recordaremos contigo.")
+        _ok("vacías, familia", _mira(con_llave(h), h)[6], "Si nos cuentas sus fechas, las recordaremos contigo todos los años.")
         h = siembra("publicado", fechas="Nació el 12 de marzo de 1948 · Falleció en 2023", **CON_CLAVE)
-        _ok("a medias, panel", _mira(en_el_panel(), h), (True, None, False, 2, False, True, "Si nos cuentas el día y el mes, cada año lo recordaremos contigo."))
+        _ok("a medias, panel", _mira(en_el_panel(), h), (True, None, False, 2, False, True, "Si nos cuentas el día y el mes, lo recordaremos contigo todos los años."))
         # Un borrador sin publicar: la familia lo ve, los gestos van apagados
         h = siembra("borrador", **CON_CLAVE)
         _ok("borrador, llave", _mira(con_llave(h), h), (True, "aniversario", True, 3, True, False, ""))
@@ -435,6 +445,36 @@ def prueba_5_quien_ve_el_aniversario():
         r = extrano().get(f"/perfil/{h.identificador}")
         print("\n           ejemplo:", json.dumps({k: r.context["conmemora"][k] for k in ("hoy_fecha", "hoy", "frases", "filas")}, ensure_ascii=False), end="")
     print(f"\n           {vistas} casillas", end="")
+
+
+def prueba_5_un_cero_en_lo_escrito_no_tumba_la_pagina():
+    """5. Un mes o un día en cero («12/00/1950») no se lee: la página abre en 200 sin sección y a la familia se le dice; y si leer fallara, igual."""
+    main = base.sitio()
+    sin_efemeride = lambda visto: visto[:4] + visto[5:]      # la efeméride de los momentos no es lo que se mira aquí
+    with base.anota_avisos(), _en_colombia(main, 2026, 6, 1, 10, 0, 0):
+        h = siembra("publicado", **CON_CLAVE)
+        c = con_clave(h)
+        for raro in ("12/00/1950 - 2020", "1950-00-12 al 2020", "0 de mayo de 1950 - 2020"):
+            dice(c.patch(f"/api/homenajes/{h.identificador}", json={"fechas": raro}), 200)
+            _ok((raro, "visita"), sin_efemeride(_mira(extrano(), h)), (True, None, False, 0, True, ""))
+            _ok((raro, "familia"), sin_efemeride(_mira(c, h)), (True, None, False, 0, True, cm.AVISOS["no_se_leen"]))
+            _ok((raro, "sin sección ni bloque"), (SECCION in _pagina(extrano(), h), HOY in _pagina(c, h), 'id="btnCompletarFechas"' in _seccion(_pagina(c, h))), (False, False, True))
+        # Uno de antes, por /editar_perfil con la clave de siempre
+        a = siembra("publicado", familia=False, pin_familia="clavel1948", pin_hash="")
+        ca = base.cliente(headers={"X-Family-Pin": "clavel1948"})
+        dice(ca.put(f"/editar_perfil/{a.identificador}", json={"identificador": a.identificador, "nombre": "Pedro Pérez", "fechas": "12-0-1950 - 2020",
+                                                               "en_memoria_de": "", "cancion_favorita": "", "biografia": ""}), 200)
+        _ok("de antes, visita", sin_efemeride(_mira(extrano(), a)), (True, None, False, 0, True, ""))
+        _ok("de antes, con la clave", _mira(ca, a)[6], cm.AVISOS["no_se_leen"])
+        # La red de seguridad de main._conmemora: si leer fallara por lo que fuera, la página queda como hoy
+        h = siembra("publicado", **CON_CLAVE)
+
+        def se_cae(*a, **k):
+            raise ValueError("de mentira")
+        with base.cambia(cm, recuerda=se_cae):
+            _ok("si leer falla, visita", sin_efemeride(_mira(extrano(), h)), (True, None, False, 0, True, ""))
+            _ok("si leer falla, familia", _mira(con_clave(h), h)[6], cm.AVISOS["no_se_leen"])
+        _ok("y sin la falla vuelve todo", _mira(extrano(), h)[3], 3)
 
 
 # ==========================================
@@ -462,6 +502,9 @@ def prueba_6_flor_y_vela_con_senal_mala():
     _ok("el recuerdo con texto", _mensajes(h)[-1], ("Con cariño.", 0, "Luis"))
     dice(c.post(f"/dejar_mensaje/{h.identificador}", json={"autor": "Luis", "texto": "   "}), 400, "Escribe un mensaje, aunque sea corto.")
     dice(c.post(f"/dejar_mensaje/{h.identificador}", json={"autor": "", "texto": ""}), 400, "Escribe un mensaje, aunque sea corto.")
+    for invisible in ("\u200b ", "\u200b\u200b", " \u200d\ufeff "):      # lo que se cuela al pegar desde el celular
+        dice(c.post(f"/dejar_mensaje/{h.identificador}", json={"autor": "", "texto": invisible}), 400, "Escribe un mensaje, aunque sea corto.")
+    _ok("ninguna tarjeta con comillas vacías", len(_mensajes(h)), 6)
     dice(c.post(f"/dejar_mensaje/{h.identificador}", json={"autor": "Ana", "texto": "Una flor con palabras.", "flor": True}), 200)
     _ok("flor con texto", _mensajes(h)[-1], ("Una flor con palabras.", 1, "Ana"))
     _ok("sin flor ni una, como siempre", dice(c.post(f"/dejar_mensaje/{h.identificador}", json={"autor": "Luis", "texto": "Hola"}), 200), {"mensaje": "Recuerdo guardado"})
@@ -636,14 +679,14 @@ def prueba_3_la_seccion_completa_a_medias_rara_y_vacia():
         _ok("completas, visita sin controles", ('id="fechasEstado"' in s, 'btnFechasCambiar' in s, 'btnCompletarFechas' in s), (False, False, False))
         _ok("completas, va entre los momentos y la galería", t.index('id="timelineSection"') < t.index(SECCION) < t.index('class="gallery-header'), True)
         f = _pagina(con_clave(h), h)
-        _ok("completas, familia", ("Las visitas ven estas fechas cada año." in _seccion(f), 'id="btnFechasCambiar"' in _seccion(f), 'btnCompletarFechas' in _seccion(f)), (True, True, False))
+        _ok("completas, familia", ("Las visitas ven estas fechas todos los años." in _seccion(f), 'id="btnFechasCambiar"' in _seccion(f), 'btnCompletarFechas' in _seccion(f)), (True, True, False))
         # A medias: dos filas, y a la familia se le pide el día y el mes
         h = siembra("publicado", fechas="Nació el 12 de marzo de 1948 · Falleció en 2023", **CON_CLAVE)
         t = _pagina(extrano(), h)
         _ok("a medias, filas", _filas(t)[0], ["Su cumpleaños", "Su partida"])
         _ok("a medias, la visita no ve el aviso", "Si nos cuentas el día y el mes" in t, False)
         s = _seccion(_pagina(con_clave(h), h))
-        _ok("a medias, familia", ("Si nos cuentas el día y el mes, cada año lo recordaremos contigo." in s, 'id="btnCompletarFechas"' in s, 'id="fechasEstado"' in s), (True, True, True))
+        _ok("a medias, familia", ("Si nos cuentas el día y el mes, lo recordaremos contigo todos los años." in s, 'id="btnCompletarFechas"' in s, 'id="fechasEstado"' in s), (True, True, True))
         # Raras: nada para la visita; la familia ve el aviso y ninguna fila
         h = siembra("publicado", fechas="Q.E.P.D.", **CON_CLAVE)
         _ok("raras, visita", SECCION in _pagina(extrano(), h), False)
@@ -652,7 +695,7 @@ def prueba_3_la_seccion_completa_a_medias_rara_y_vacia():
         # Sin fechas
         h = siembra("publicado", fechas="", **CON_CLAVE)
         _ok("sin fechas, visita", SECCION in _pagina(extrano(), h), False)
-        _ok("sin fechas, familia", "Si nos cuentas sus fechas, cada año las recordaremos contigo." in _seccion(_pagina(con_llave(h), h)), True)
+        _ok("sin fechas, familia", "Si nos cuentas sus fechas, las recordaremos contigo todos los años." in _seccion(_pagina(con_llave(h), h)), True)
         # Uno de antes, solo con años: dos filas y sin «Su vida»
         a = siembra("publicado", familia=False, fechas="1954 al 2020", pin_familia="clavel1948", pin_hash="")
         t = _pagina(extrano(), a)
@@ -665,7 +708,7 @@ def prueba_3_la_seccion_completa_a_medias_rara_y_vacia():
 def prueba_3_un_dia_normal_el_aniversario_y_el_cumpleanos():
     """3. Un día normal no hay bloque ni velo; el aniversario trae los dos con vela, flor y recuerdo; el cumpleaños con luz de mañana y sin vela."""
     main = base.sitio()
-    h = siembra("publicado", fechas=EJEMPLO, **CON_CLAVE)
+    h = siembra("publicado", fechas=EJEMPLO, nombre="Rosalba Díaz", **CON_CLAVE)     # el nombre del ejemplo de ESPEC 5.2
     with _en_colombia(main, 2026, 6, 1, 10, 0, 0):
         t = _pagina(extrano(), h)
         _ok("día normal", (HOY in t, VELO in t, SECCION in t, "window.Conmemora = " in t, t.count('class="efemeride-card" data-aos')), (False, False, True, True, 1))
@@ -673,7 +716,7 @@ def prueba_3_un_dia_normal_el_aniversario_y_el_cumpleanos():
         t = _pagina(extrano(), h)
         hoy, velo = _hoy(t), _velo(t)
         _ok("aniversario, el bloque", ('data-hoy="aniversario"' in hoy, 'data-fecha="2026-12-25"' in hoy, 'class="fas fa-dove"' in hoy), (True, True, True))
-        for texto in ("Un día como hoy", "15 años de su partida", f"Un día como hoy, en 2011, partió Rosalba Díaz {h.id}.", "Tenía 71 años.", "Hoy recordamos su vida contigo."):
+        for texto in ("Un día como hoy", "15 años de su partida", "Un día como hoy, en 2011, partió Rosalba Díaz.", "Tenía 71 años.", "Hoy recordamos su vida contigo."):
             _ok(("aniversario dice", texto), (texto in hoy, texto in velo), (True, True))
         _ok("aniversario, gestos del bloque", _gestos(hoy), [("conmemora-vela", False, False), ("conmemora-flor", True, False), ("conmemora-recuerdo", True, False)])
         _ok("aniversario, gestos del velo", _gestos(velo), _gestos(hoy))
@@ -712,7 +755,7 @@ def prueba_3_visitante_y_familia():
         t = _pagina(extrano(), h)
         _ok("visita", ('id="fechasEstado"' in t, "F.parte('fechas_recordar'" in t, "Hoy recordamos su vida contigo." in t, t.count('<p class="conmemora-mensaje">Te seguimos queriendo.</p>')), (False, False, False, 2))
         f = _pagina(con_clave(h), h)
-        _ok("familia", ("F.parte('fechas_recordar'" in f, 'id="btnFechasCambiar"' in f, "Las visitas ven estas fechas cada año." in f,
+        _ok("familia", ("F.parte('fechas_recordar'" in f, 'id="btnFechasCambiar"' in f, "Las visitas ven estas fechas todos los años." in f,
                         'puesto = { conmemoraciones: true, mensaje_aniversario: "Te seguimos queriendo.", mensaje_cumpleanos: "Feliz d\\u00eda, abuela." }' in f), (True, True, True, True))
         _ok("las frases de fábrica de la ventana son las del servidor", (f"aniversario: '{cm.FRASE_ANIVERSARIO}'" in f, f"cumpleanos: '{cm.FRASE_CUMPLEANOS}'" in f), (True, True))
         _ok("el trazo de la fila", "fechas: 'M4 6.500h16v13H4z" in f, True)

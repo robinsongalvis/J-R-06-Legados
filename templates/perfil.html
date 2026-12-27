@@ -1357,7 +1357,7 @@
         .pie-aviso a.enlace-clave { display: flex; align-items: center; width: fit-content; }
         /* ==========================================
            FECHAS PARA RECORDAR
-           Lo que se recuerda cada año sale de sus fechas de nacimiento y de partida. Todo el color
+           Lo que se recuerda todos los años sale de sus fechas de nacimiento y de partida. Todo el color
            viene de las variables del tema y el único movimiento es la opacidad: el velo entra en
            --mov-suave y el retrato aparece en 2 s, el tiempo de la atmósfera, no el de un botón.
            ========================================== */
@@ -1369,8 +1369,9 @@
         .fecha-titulo { font-family: var(--letra-titulo); font-size: var(--txt-5); font-weight: 600; line-height: 1.15; color: var(--text-main); font-variant-numeric: lining-nums; }
         .fecha-dia { font-family: var(--letra-titulo); font-size: var(--txt-5); font-weight: 500; line-height: 1.2; color: var(--accent-text); font-variant-numeric: lining-nums; overflow-wrap: anywhere; }
         .fecha-detalle { font-size: var(--txt-4); line-height: 1.5; color: var(--text-main); }
-        /* La nota del tiempo que ha pasado es discreta: no es un contador y no cambia en vivo. */
-        .fecha-nota { font-size: var(--txt-2); line-height: 1.5; color: var(--text-light); }
+        /* La nota del tiempo que ha pasado es discreta: no es un contador y no cambia en vivo. Va en el cuerpo (15 px): en
+           gris claro y más chica, una hija de 60 años con el celular no la lee. */
+        .fecha-nota { font-size: var(--txt-3); line-height: 1.5; color: var(--text-light); }
         .fechas-familia { margin-top: var(--esp-4); display: grid; gap: var(--esp-2); justify-items: start; }
         .fechas-familia .fechas-aviso { margin: 0 0 var(--esp-1); font-size: var(--txt-3); line-height: 1.5; color: var(--text-light); }
         .fechas-estado { margin: 0; font-size: var(--txt-3); line-height: 1.5; color: var(--text-light); }
@@ -1380,6 +1381,10 @@
         .conmemora-volver[hidden] { display: none; }
 
         /* El bloque de hoy y el velo comparten los textos de la efeméride; esto es lo que les falta. */
+        /* Las líneas más íntimas («Tenía 75 años.») van un paso más grandes que en la tarjeta de siempre, que no se toca:
+           los tokens son px y el ajuste de letra del sistema no los agranda. */
+        .conmemora-hoy .efemeride-etiqueta, .conmemora-velo .efemeride-etiqueta { font-size: var(--txt-2); }
+        .conmemora-hoy .efemeride-cuando, .conmemora-velo .efemeride-cuando { font-size: var(--txt-3); }
         .conmemora-mensaje { margin: var(--esp-3) auto 0; max-width: 36ch; font-size: var(--txt-4); line-height: 1.55; color: var(--text-main); white-space: pre-line; overflow-wrap: anywhere; }
         .conmemora-gestos { display: flex; flex-direction: column; align-items: stretch; gap: var(--esp-2); margin: var(--esp-4) auto 0; max-width: 360px; }
         .conmemora-gestos .btn-candle, .conmemora-gestos .btn-elegant, .conmemora-entrar { justify-content: center; width: 100%; max-width: none; min-width: 0; flex: none; min-height: 48px; margin: 0; }
@@ -1767,7 +1772,7 @@
             {% if se_puede %}
             <div class="fechas-familia solo-familia">
                 {% if conm.aviso_familia %}<p class="nota fechas-aviso">{{ conm.aviso_familia }} <button type="button" class="fechas-enlace" id="btnCompletarFechas">Completar las fechas</button></p>{% endif %}
-                {% if conm.filas %}<p class="fechas-estado" id="fechasEstado">{% if conm.activa %}Las visitas ven estas fechas cada año.{% else %}Apagada: las visitas no ven estas fechas.{% endif %}</p>
+                {% if conm.filas %}<p class="fechas-estado" id="fechasEstado">{% if conm.activa %}Las visitas ven estas fechas todos los años.{% else %}Apagada: las visitas no ven estas fechas.{% endif %}</p>
                 <button type="button" class="btn-elegant fechas-cambiar" id="btnFechasCambiar">Cambiar</button>{% endif %}
             </div>
             {% endif %}
@@ -6881,7 +6886,7 @@
         const porId = id => document.getElementById(id);
         // Las mismas frases de fábrica de conmemoraciones.py: salen cuando la familia no escribió las suyas.
         const FABRICA = { aniversario: 'Hoy recordamos su vida contigo.', cumpleanos: 'Hoy recordamos con cariño el día en que nació.' };
-        const estadoTexto = si => si ? 'Las visitas ven estas fechas cada año.' : 'Apagada: las visitas no ven estas fechas.';
+        const estadoTexto = si => si ? 'Las visitas ven estas fechas todos los años.' : 'Apagada: las visitas no ven estas fechas.';
         const puesto = { conmemoraciones: {{ (conm.activa if conm else true) | tojson }}, mensaje_aniversario: {{ (conm.mensaje_aniversario if conm else '') | tojson }}, mensaje_cumpleanos: {{ (conm.mensaje_cumpleanos if conm else '') | tojson }} };
 
         // Mientras viaja, el botón lo dice y no vuelve a mandar: con la red lenta se toca dos veces.
@@ -6909,7 +6914,7 @@
             const interruptor = n('button.opcion.interruptor', { type: 'button', role: 'switch', 'aria-checked': String(puesto.conmemoraciones), onclick: () => {
                 const ahora = interruptor.getAttribute('aria-checked') !== 'true';
                 interruptor.setAttribute('aria-checked', String(ahora)); si.textContent = ahora ? 'Sí' : 'No';
-            } }, [n('span', 'Recordar estas fechas cada año'), si]);
+            } }, [n('span', 'Recordar estas fechas todos los años'), si]);
             const unaLinea = que => ({ type: 'text', maxlength: '300', autocomplete: 'off', autocapitalize: 'sentences', placeholder: FABRICA[que], value: puesto['mensaje_' + que] });
             const aniv = F.campo('Lo que leerán el día de su partida', 'input', Object.assign(unaLinea('aniversario'), { enterkeyhint: 'next' }));
             const cumple = F.campo('Lo que leerán el día de su cumpleaños', 'input', Object.assign(unaLinea('cumpleanos'), { enterkeyhint: 'done' }));
@@ -6939,7 +6944,7 @@
             aniv.campo.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); cumple.campo.focus(); } });
             cumple.campo.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); guarda(); } });
             F.abre('Fechas para recordar', [
-                n('p', 'Cada año, el día de su partida y el de su cumpleaños, el homenaje los recuerda con quien lo abra.'),
+                n('p', 'Todos los años, el día de su partida y el de su cumpleaños, el homenaje los recuerda con quien lo abra.'),
                 interruptor, aniv, cumple, e, guardar,
                 boton('Cancelar', 'btn-texto', () => Ventana.cierra())
             ], op);

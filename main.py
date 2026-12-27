@@ -2714,7 +2714,8 @@ def dejar_mensaje(identificador: str, mensaje: MensajeNuevo, request: Request, t
     if not perfil: raise HTTPException(status_code=404)
     texto = recortar_en_palabra(mensaje.texto, LARGO_RECUERDO)
     # Con una flor el texto puede ir vacío. Sin ella, la misma frase que ya dice la página.
-    if not texto and not mensaje.flor:
+    # Se mira con _se_lee: solo espacios o caracteres invisibles (como los que se cuelan al pegar) es vacío.
+    if not _se_lee(texto) and not mensaje.flor:
         raise _mal("Escribe un mensaje, aunque sea corto.")
     if _ya_llego("flor", perfil.id, mensaje.una):
         return {"mensaje": "Recuerdo guardado"}
@@ -2728,9 +2729,10 @@ def dejar_mensaje(identificador: str, mensaje: MensajeNuevo, request: Request, t
     # El aviso sale despues de responder: si el correo tarda o falla, el visitante
     # ya vio su recuerdo guardado. Se anota antes de guardar: leer el homenaje después
     # volvería a tomar la base, y no la soltaría hasta que saliera el correo.
-    tareas.add_task(notificaciones.avisar_nuevo_recuerdo, perfil.id, "flor" if mensaje.flor else "mensaje", mensaje.autor, texto)
+    numero = perfil.id
+    tareas.add_task(notificaciones.avisar_nuevo_recuerdo, numero, "flor" if mensaje.flor else "mensaje", mensaje.autor, texto)
     registrar_interaccion(perfil, db)
-    _anotar_senal("flor", perfil.id, mensaje.una)
+    _anotar_senal("flor", numero, mensaje.una)      # con el número ya leído: pedírselo al homenaje volvería a tomar la base
     return {"mensaje": "Recuerdo guardado"}
 
 @app.post("/likear_mensaje/{mensaje_id}")
@@ -3072,7 +3074,13 @@ def _conmemora(perfil, nombre: str, hoy: datetime.date, quien: str) -> dict:
     """
     de_familia, activa = perfil.creado_por == "familia", _conmemora_activa(perfil)
     # En los que hace la familia, una sola fecha quiere decir que nació y partió ese día. En los de antes no se adivina.
-    dato = conmemoraciones.recuerda(perfil.fechas, hoy, una_vale_por_dos=de_familia)
+    # Red de seguridad: las fechas son texto libre; lo que no se entiende no se lee y la página queda
+    # como hoy. Nunca un 500, porque entonces la familia no podría ni entrar a corregirlas.
+    try:
+        dato = conmemoraciones.recuerda(perfil.fechas, hoy, una_vale_por_dos=de_familia)
+        aviso_familia = conmemoraciones.aviso(perfil.fechas, hoy, de_familia) if quien else ""
+    except Exception:
+        dato, aviso_familia = None, (conmemoraciones.AVISOS["no_se_leen"] if quien else "")
     que_hoy = dato["hoy"] if (dato and activa) else None
     mensajes = {"aniversario": perfil.mensaje_aniversario or "", "cumpleanos": perfil.mensaje_cumpleanos or ""}
     return {
@@ -3080,9 +3088,10 @@ def _conmemora(perfil, nombre: str, hoy: datetime.date, quien: str) -> dict:
         "tambien_cumple": bool(dato and dato.get("tambien_cumple")),
         "frases": conmemoraciones.frases(dato, nombre, mensajes) if que_hoy else None,
         "filas": conmemoraciones.filas(dato, hoy),
-        "aviso_familia": conmemoraciones.aviso(perfil.fechas, hoy, de_familia) if quien else "",
+        "aviso_familia": aviso_familia,
         "mensaje_aniversario": mensajes["aniversario"], "mensaje_cumpleanos": mensajes["cumpleanos"],
-        "velas_caben": creacion.a_la_vista(perfil) or not de_familia,
+        # En uno de antes retirado toda escritura contesta 403: los gestos del día van apagados, como en los de familia.
+        "velas_caben": creacion.a_la_vista(perfil) or (not de_familia and creacion.estado_de(perfil) != "retirado"),
     }
 
 
