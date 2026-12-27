@@ -73,10 +73,18 @@ def _las_de_antes_siguen_igual(despues):
     assert len(codigos) == len(despues["perfiles"]) > 0
 
 
+def _faltan(motor):
+    """Cuántas de las columnas que agrega migrar() no están todavía en esa base, en cualquier tabla."""
+    como_esta = MetaData()
+    como_esta.reflect(bind=motor)
+    todas = database.COLUMNAS_ANTES + [("perfiles", n, t) for n, t in database.COLUMNAS_CREACION] + database.COLUMNAS_FECHAS
+    return len([1 for tabla, nombre, _ in todas if tabla not in como_esta.tables or nombre not in como_esta.tables[tabla].c])
+
+
 def _migra_dos_veces(url, motor, **entorno):
     antes = base.vuelca(motor)
+    faltaban = _faltan(motor)
     motor.dispose()
-    faltaban = len([c for c in NUEVAS if c not in next(iter(antes["perfiles"].values()))])
     for columnas, codigos in ((faltaban, len(antes["perfiles"])), (0, 0)):
         hecho = base.en_otro_proceso(ABRE, DATABASE_URL=url, **entorno)
         assert hecho.returncode == 0, hecho.stderr
@@ -107,7 +115,8 @@ def prueba_57_con_la_copia_del_taller():
     copia = os.path.join(base.CARPETA, "taller.db")
     shutil.copy(original, copia)
     motor = create_engine("sqlite:///" + copia)
-    assert _migra_dos_veces("sqlite:///" + copia, motor) == 21
+    # Esa copia es de antes de las fechas para recordar: a las 21 de la creación se suman las 3 de perfiles y la flor.
+    assert _migra_dos_veces("sqlite:///" + copia, motor) == 25
     print(f"           {len(base.vuelca(motor)['perfiles'])} memoriales, los mismos datos")
 
 
