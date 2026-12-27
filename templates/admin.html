@@ -8,8 +8,6 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
     <title>Dashboard PRO | Memorial Digital</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>if (window.tailwind) tailwind.config = { future: { hoverOnlyWhenSupported: true } };</script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     
@@ -384,6 +382,8 @@
             button:active:not(:disabled), .btn-premium:active, .accion:active, .btn-suave:active { transform: none; }
         }
     </style>
+    <!-- De ultimo a proposito: el CDN ponia su <style> aqui y el orden decide quien gana entre reglas iguales. -->
+    <link rel="stylesheet" href="/static/admin.css?v={{ version_estatica('admin.css') }}">
 </head>
 <body class="flex flex-col h-screen overflow-hidden">
 
@@ -535,7 +535,7 @@
                 <input type="password" id="passwordInput" placeholder="Contraseña" aria-label="Contraseña de administrador" class="w-full pl-11 pr-4 py-3 bg-white/5 border border-white/10 text-white placeholder-gray-400 rounded-xl focus:ring-2 focus:ring-blue-400 focus:bg-white/10 outline-none text-base md:text-lg">
             </div>
             <button onclick="verificarPassword()" class="btn-premium w-full">Ingresar al sistema</button>
-            <p id="errorMsg" role="alert" class="text-red-400 text-xs md:text-sm mt-4 hidden bg-red-900/30 py-2 rounded-lg border border-red-500/30"><i class="fas fa-exclamation-circle"></i> Contraseña incorrecta.</p>
+            <p id="errorMsg" role="alert" class="text-red-400 text-xs md:text-sm mt-4 hidden bg-red-900/30 py-2 rounded-lg border border-red-500/30"><i class="fas fa-exclamation-circle"></i> <span id="errorTexto">Contraseña incorrecta.</span></p>
         </div>
     </div>
 
@@ -932,6 +932,7 @@
             document.querySelectorAll('.modal-overlay').forEach(v => { v.inert = conClave || abiertas.slice(0, -1).includes(v); });
             return abiertas[abiertas.length - 1];
         }
+        soloLaDeArriba();          // al cargar ya esta pidiendo la contrasena: el fondo espera desde el principio
         document.querySelectorAll('.modal-overlay').forEach(m => {
             const caja = m.querySelector('.modal-content');
             caja.setAttribute('role', 'dialog');
@@ -973,11 +974,14 @@
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({password: password})
             }).then(res => {
-                if (!res.ok) throw new Error('Wrong password');
-                return res.json();
+                if (res.ok) return res.json();
+                // Tras seis fallos seguidos el sitio cierra la puerta un rato (429) y dice cuánto falta.
+                if (res.status === 429) return res.json().then(d => { throw Object.assign(new Error('bloqueo'), { detalle: d.detail }); });
+                throw new Error('Wrong password');
             }).then(() => {
                 mostrarDashboard();
-            }).catch(() => {
+            }).catch(e => {
+                document.getElementById('errorTexto').textContent = (e && e.detalle) || 'Contraseña incorrecta.';
                 document.getElementById('errorMsg').classList.remove('hidden');
                 let box = document.querySelector('.login-box');
                 if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {

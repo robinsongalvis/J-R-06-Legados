@@ -331,6 +331,60 @@ def prueba_los_avisos_en_el_panel():
     dice(base.cliente().get("/api/admin/reportes"), 401)
 
 
+def prueba_el_panel_lleva_sus_estilos_adentro():
+    """El aspecto del panel ya no depende del CDN de Tailwind: va en /static/admin.css, con el cache de los demas estaticos."""
+    pagina = dice(p.en_el_panel().get("/admin/"), 200)
+    assert "cdn.tailwindcss.com" not in pagina and "tailwind.config" not in pagina
+    assert re.search(r'<link rel="stylesheet" href="/static/admin\.css\?v=[0-9a-f]{12}">', pagina), "el panel no enlaza /static/admin.css con su version"
+    # El CDN dejaba su <style> de ultimo en el <head>; el enlace va en ese mismo lugar o cambia quien gana entre reglas iguales.
+    assert pagina.rindex("</style>") < pagina.index("/static/admin.css") < pagina.index("</head>"), "admin.css tiene que ir despues del ultimo </style>"
+    assert pagina.index("font-awesome/6.0.0/css/all.min.css") < pagina.index("/static/admin.css") and "fonts.googleapis.com" in pagina   # esos se quedan como estaban, antes
+    css = base.cliente().get("/static/admin.css")
+    assert css.status_code == 200 and css.headers["content-type"].startswith("text/css") and len(css.content) < 300 * 1024, len(css.content)
+    comun = base.cliente().get("/static/crear/comun.css")
+    for r in (css, comun):      # los estaticos salen con ETag y sin cache-control: el ?v= del enlace es lo que renueva
+        assert re.fullmatch(r'"?[0-9a-f]{8,}"?', r.headers.get("etag", "")) and "cache-control" not in r.headers, dict(r.headers)
+    assert "tailwindcss v3.4.17" in css.text and "*, ::before, ::after{" in css.text and "box-sizing:border-box" in css.text     # el preflight
+    for regla in (".hidden{display:none}", ".md\\:flex{display:flex}", ".md\\:text-sm{", "@media (min-width: 768px)", "@media (hover: hover)", ".sm\\:inline{"):
+        assert regla in css.text, regla
+    # Las clases de la plantilla se arman solo con texto fijo: el CSS generado las cubre todas.
+    with open(os.path.join(base.REPO, "templates", "admin.html"), encoding="utf-8") as f:
+        plantilla = f.read()
+    armadas = re.findall(r'class="[^"]*\$\{[^"]*"', plantilla)
+    assert all(re.match(r'class="(fas|badge-pago|insignias|acciones|accion)\b', a) for a in armadas), armadas
+
+
+def prueba_el_fondo_del_panel_espera_mientras_pide_la_contrasena():
+    """Al cargar, el velo de la contrasena ya esta encima: el guion deja inerte el fondo desde el principio, no solo al volver a pedirla."""
+    with open(os.path.join(base.REPO, "templates", "admin.html"), encoding="utf-8") as f:
+        guion = f.read()
+    definicion = guion.index("function soloLaDeArriba()")
+    # La llamada suelta (8 espacios, fuera de toda funcion) va justo despues de la definicion y antes de window.onload.
+    suelta = re.search(r"\n {8}soloLaDeArriba\(\);", guion)
+    assert suelta and definicion < suelta.start() < guion.index("window.onload"), "falta llamar soloLaDeArriba() al cargar"
+    assert "f.inert = conClave || abiertas.length > 0" in guion
+
+
+def prueba_la_puerta_del_panel_se_cierra_tras_seis_fallos():
+    """Seis contrasenas malas, 401 cada una; la septima, 429 con cuanto esperar. El panel muestra ese texto y no «Contraseña incorrecta»."""
+    limpia_frenos()
+    cliente = base.cliente()
+    for _ in range(6):
+        dice(cliente.post("/api/admin/login", json={"password": "no-es"}), 401, "Contraseña incorrecta")
+    r = dice(cliente.post("/api/admin/login", json={"password": "no-es"}), 429)
+    assert re.fullmatch(r"Demasiados intentos fallidos\. Vuelve a intentarlo en \d+ minutos\.", r["detail"]), r
+    dice(cliente.post("/api/admin/login", json={"password": "admin123"}), 429)       # ni la buena entra mientras dure
+    limpia_frenos()
+    dice(cliente.post("/api/admin/login", json={"password": "admin123"}), 200)
+    # El JavaScript del panel pone el detail del 429 en el mismo aviso de siempre, sin ventanas emergentes.
+    with open(os.path.join(base.REPO, "templates", "admin.html"), encoding="utf-8") as f:
+        plantilla = f.read()
+    funcion = plantilla[plantilla.index("function verificarPassword()"):plantilla.index("function cerrarSesion()")]
+    assert "res.status === 429" in funcion and "detalle: d.detail" in funcion and "alert(" not in funcion
+    assert "getElementById('errorTexto').textContent = (e && e.detalle) || 'Contraseña incorrecta.'" in funcion
+    assert '<span id="errorTexto">Contraseña incorrecta.</span>' in plantilla
+
+
 def prueba_todo_lo_anterior_en_postgres():
     """Lo mismo contra Postgres, que es el motor del sitio publicado."""
     if not EN_POSTGRES:
