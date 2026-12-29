@@ -1466,7 +1466,7 @@
            llama puesta, luz y chispas a cero, mensaje y opciones a la vista; las clases de etapa tapan lo que todavía
            no llega y santuario.js anima «desde» con element.animate, solo transform y opacity, así cancelar deja el final.
            ========================================== */
-        .santuario { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 11800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--esp-4); padding: var(--esp-4); background: rgba(0, 0, 0, 0.6); visibility: hidden; opacity: 0; pointer-events: none; transition: opacity var(--mov-base) var(--curva), visibility var(--mov-base) var(--curva); }
+        .santuario { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 11800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--esp-4); padding: var(--esp-4); background: rgba(0, 0, 0, 0.9); visibility: hidden; opacity: 0; pointer-events: none; transition: opacity var(--mov-base) var(--curva), visibility var(--mov-base) var(--curva); }
         /* Al abrir solo se funde la opacidad: visible al instante, así el foco llega en el toque mismo (con visibility en
            transición la capa sigue hidden hasta el cuadro siguiente). Al cerrar manda la regla de arriba: hidden al final. */
         .santuario.show { visibility: visible; opacity: 1; pointer-events: auto; transition: opacity var(--mov-base) var(--curva); }
@@ -5133,7 +5133,8 @@
             const LLAVE_MIA = 'vela_muro_' + ID_PERFIL;
             const ETAPAS = ['apagada', 'callada', 'sin-opciones'];
             const ANCHO_CUATRO = window.matchMedia ? window.matchMedia('(min-width: 600px)') : null;      // el mismo corte que la hoja
-            let capa = null, relojes = [], abierta = false, lista = false, inertAntes = false, origen = null, miaReciente = null;
+            const FUERA = '.container, #btnAccesoFamiliar, .barra-familia, .volver-familia';      // lo mismo que las ventanas de la casa dejan inerte
+            let capa = null, relojes = [], abierta = false, lista = false, inertes = [], origen = null, miaReciente = null;
             const A = (el, cuadros, ms, curva, extra) => el.animate(cuadros, Object.assign({ duration: ms, easing: curva }, extra || {}));
             const en = (ms, f) => relojes.push(setTimeout(f, ms));
             const limpia = () => { relojes.forEach(clearTimeout); relojes = []; };
@@ -5159,8 +5160,7 @@
                 origen = document.activeElement && document.activeElement.matches && document.activeElement.matches('button') ? document.activeElement : btn;
                 ETAPAS.forEach(c => capa.classList.add(c));
                 llamasDePagina().forEach(l => { l.style.opacity = '0'; });      // nace cuando se levanta el velo, no debajo
-                const cont = document.querySelector('.container');
-                if (cont) { inertAntes = cont.inert; cont.inert = true; }
+                inertes = Array.from(document.querySelectorAll(FUERA)).map(el => [el, el.inert]); inertes.forEach(p => { p[0].inert = true; });
                 capa.inert = false;      // el velo del aniversario deja inerte a todo lo que no es él; la ceremonia va encima
                 capa.classList.add('show'); capa.focus({ preventScroll: true });
                 const escena = pieza('.santuario-escena'), llama = pieza('.santuario-vela .llama'), luz = pieza('.santuario-luz'), texto = pieza('.santuario-texto'), opciones = pieza('.santuario-opciones');
@@ -5191,8 +5191,7 @@
             function levanta() {
                 limpia(); abierta = false; lista = false;
                 capa.classList.remove('show');
-                const cont = document.querySelector('.container');
-                if (cont) cont.inert = inertAntes;
+                inertes.forEach(p => { p[0].inert = p[1]; }); inertes = [];
                 const btn = origen && document.contains(origen) ? origen : document.getElementById('btnEncenderVela');
                 if (btn) btn.focus({ preventScroll: true });
                 en(MS_VELA_BASE, () => ETAPAS.forEach(c => capa.classList.add(c)));      // ya escondida, queda lista para la próxima
